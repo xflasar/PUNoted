@@ -8,7 +8,12 @@ import {
 import type { BasePlanRecord, PlannerPlanet } from "../types";
 import type { StorageState } from "../../storage/types";
 
-function makePlan(id: string, name: string, planetId: string, natId: string): BasePlanRecord {
+function makePlan(
+	id: string,
+	name: string,
+	planetId: string,
+	natId: string,
+): BasePlanRecord {
 	return {
 		id,
 		empire_id: "emp-1",
@@ -34,7 +39,8 @@ const PRICES: Record<string, number> = {
 	RAT: 200,
 };
 const getPrice = (t: string) => PRICES[t] || 0;
-const getMatProps = (t: string) => (t === "FEO" ? { weight: 2, volume: 1 } : { weight: 0.5, volume: 0.5 });
+const getMatProps = (t: string) =>
+	t === "FEO" ? { weight: 2, volume: 1 } : { weight: 0.5, volume: 0.5 };
 
 describe("empireAnalytics", () => {
 	const planA = makePlan("p-a", "Extractor Hub", "planet-1", "XK-001a");
@@ -93,7 +99,11 @@ describe("empireAnalytics", () => {
 	];
 
 	it("aggregates Empire Production Plan with producers and consumers", () => {
-		const prod = computeEmpireProductionAnalysis(evaluatedPlans, getPrice, getMatProps);
+		const prod = computeEmpireProductionAnalysis(
+			evaluatedPlans,
+			getPrice,
+			getMatProps,
+		);
 		expect(prod.totals.planCount).toBe(2);
 		expect(prod.totals.totalBuildings).toBe(7);
 		expect(prod.totals.totalWorkforce).toBe(300);
@@ -111,8 +121,38 @@ describe("empireAnalytics", () => {
 
 	it("computes inter-base Supply routes and storage coverage days", () => {
 		const planetById = new Map<string, PlannerPlanet>([
-			["planet-1", { planetid: "planet-1", naturalid: "XK-001a", name: "XK-001a", systemid: "sys-1", cogc: null, surface: true, gravity: 1, temperature: 20, pressure: 1, radiation: 0, resources: [] }],
-			["planet-2", { planetid: "planet-2", naturalid: "XK-002b", name: "XK-002b", systemid: "sys-1", cogc: null, surface: true, gravity: 1, temperature: 20, pressure: 1, radiation: 0, resources: [] }],
+			[
+				"planet-1",
+				{
+					planetid: "planet-1",
+					naturalid: "XK-001a",
+					name: "XK-001a",
+					systemid: "sys-1",
+					cogc: null,
+					surface: true,
+					gravity: 1,
+					temperature: 20,
+					pressure: 1,
+					radiation: 0,
+					resources: [],
+				},
+			],
+			[
+				"planet-2",
+				{
+					planetid: "planet-2",
+					naturalid: "XK-002b",
+					name: "XK-002b",
+					systemid: "sys-1",
+					cogc: null,
+					surface: true,
+					gravity: 1,
+					temperature: 20,
+					pressure: 1,
+					radiation: 0,
+					resources: [],
+				},
+			],
 		]);
 
 		const storageState: StorageState = {
@@ -179,9 +219,9 @@ describe("empireAnalytics", () => {
 		expect(mkt.totalRepairCost).toBe(3000);
 		// Net Profit = 9500 - 3000 - 3000 = 3500 === 2000 + 1500
 		expect(mkt.totalDailyProfit).toBe(3500);
-		expect(mkt.externalSalesRevenue - mkt.externalPurchaseCost - mkt.totalRepairCost).toBe(
-			mkt.totalDailyProfit,
-		);
+		expect(
+			mkt.externalSalesRevenue - mkt.externalPurchaseCost - mkt.totalRepairCost,
+		).toBe(mkt.totalDailyProfit);
 	});
 
 	it("allocates scarce internal production by planPriorities and reports full/partial/none coverage", () => {
@@ -208,9 +248,24 @@ describe("empireAnalytics", () => {
 			cogc: null,
 		};
 		const plans: EmpireEvaluatedPlan[] = [
-			{ ...baseMeta, plan: producer, materialIO: { RAT: { prod: 100, cons: 0, delta: 100 } } },
-			{ ...baseMeta, plan: consumerHigh, materialIO: { RAT: { prod: 0, cons: 80, delta: -80 }, LST: { prod: 0, cons: 10, delta: -10 } } },
-			{ ...baseMeta, plan: consumerLow, materialIO: { RAT: { prod: 0, cons: 80, delta: -80 } } },
+			{
+				...baseMeta,
+				plan: producer,
+				materialIO: { RAT: { prod: 100, cons: 0, delta: 100 } },
+			},
+			{
+				...baseMeta,
+				plan: consumerHigh,
+				materialIO: {
+					RAT: { prod: 0, cons: 80, delta: -80 },
+					LST: { prod: 0, cons: 10, delta: -10 },
+				},
+			},
+			{
+				...baseMeta,
+				plan: consumerLow,
+				materialIO: { RAT: { prod: 0, cons: 80, delta: -80 } },
+			},
 		];
 		const supply = computeEmpireSupplyAnalysis(
 			plans,
@@ -222,7 +277,9 @@ describe("empireAnalytics", () => {
 			{ "p-high": 1, "p-low": 5 },
 		);
 		expect(supply.coverageByPlanTicker["p-high::RAT"].status).toBe("full");
-		expect(supply.coverageByPlanTicker["p-high::RAT"].allocated).toBeCloseTo(80);
+		expect(supply.coverageByPlanTicker["p-high::RAT"].allocated).toBeCloseTo(
+			80,
+		);
 		expect(supply.coverageByPlanTicker["p-low::RAT"].status).toBe("partial");
 		expect(supply.coverageByPlanTicker["p-low::RAT"].allocated).toBeCloseTo(20);
 		expect(supply.coverageByPlanTicker["p-low::RAT"].short).toBeCloseTo(60);

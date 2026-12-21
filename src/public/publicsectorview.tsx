@@ -110,12 +110,15 @@ export const PublicSectorView: React.FC = () => {
 			.then(async (res) => {
 				const json = await res.json();
 				if (!res.ok || !json?.success) {
-					throw new Error(json?.detail || "Sector link not found or sharing is disabled.");
+					throw new Error(
+						json?.detail || "Sector link not found or sharing is disabled.",
+					);
 				}
 				if (!cancelled) setData(json);
 			})
 			.catch((err) => {
-				if (!cancelled) setError(err?.message || "Failed to load shared sector.");
+				if (!cancelled)
+					setError(err?.message || "Failed to load shared sector.");
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -144,15 +147,29 @@ export const PublicSectorView: React.FC = () => {
 	}, [cxCode]);
 
 	const cxLiquidityByTicker = useMemo(() => {
-		const map: Record<string, { dailyTraded?: number; askSupply?: number; filteredAskAmt?: number; price?: number }> = {};
+		const map: Record<
+			string,
+			{
+				dailyTraded?: number;
+				askSupply?: number;
+				filteredAskAmt?: number;
+				price?: number;
+			}
+		> = {};
 		for (const row of rawCxRows) {
-			const tkr = String(row?.Ticker || row?.ticker || "").split(".")[0].trim().toUpperCase();
+			const tkr = String(row?.Ticker || row?.ticker || "")
+				.split(".")[0]
+				.trim()
+				.toUpperCase();
 			if (!tkr) continue;
 			map[tkr] = {
 				dailyTraded: Number(row[`${cxCode}-Traded`]) || 0,
 				askSupply: Number(row[`${cxCode}-AskDepth`]) || 0,
 				filteredAskAmt: Number(row[`${cxCode}-FilteredAskAmt`]) || 0,
-				price: Number(row[`${cxCode}-AskPrice`]) || Number(row[`${cxCode}-Average`]) || 0,
+				price:
+					Number(row[`${cxCode}-AskPrice`]) ||
+					Number(row[`${cxCode}-Average`]) ||
+					0,
 			};
 		}
 		return map;
@@ -164,7 +181,10 @@ export const PublicSectorView: React.FC = () => {
 		};
 		const fallbacks = [cxCode, "IC1", "NC1", "CI1", "AI1"];
 		for (const row of rawCxRows) {
-			const ticker = String(row?.Ticker || row?.ticker || "").split(".")[0].trim().toUpperCase();
+			const ticker = String(row?.Ticker || row?.ticker || "")
+				.split(".")[0]
+				.trim()
+				.toUpperCase();
 			if (!ticker) continue;
 			let market = 0;
 			let corp = 0;
@@ -210,7 +230,8 @@ export const PublicSectorView: React.FC = () => {
 	);
 
 	const activeBuildings = useMemo(
-		() => (staticData?.buildings?.length ? staticData.buildings : FALLBACK_BUILDINGS),
+		() =>
+			staticData?.buildings?.length ? staticData.buildings : FALLBACK_BUILDINGS,
 		[staticData],
 	);
 
@@ -244,7 +265,8 @@ export const PublicSectorView: React.FC = () => {
 				const madeIn = String(r.madeIn || "").toUpperCase();
 				if (madeIn === "EXT" || madeIn === "RIG" || madeIn === "COL") {
 					for (const o of actualOutputs) {
-						if (o?.ticker) extCoveredTickers.add(String(o.ticker).toUpperCase());
+						if (o?.ticker)
+							extCoveredTickers.add(String(o.ticker).toUpperCase());
 					}
 				}
 				list.push({
@@ -269,7 +291,10 @@ export const PublicSectorView: React.FC = () => {
 			for (const res of p?.resources || []) {
 				const tkr = String(res?.ticker || "").toUpperCase();
 				if (tkr && !resourceTypeByTicker.has(tkr)) {
-					resourceTypeByTicker.set(tkr, String(res?.type || "MINERAL").toUpperCase());
+					resourceTypeByTicker.set(
+						tkr,
+						String(res?.type || "MINERAL").toUpperCase(),
+					);
 				}
 			}
 		}
@@ -285,8 +310,10 @@ export const PublicSectorView: React.FC = () => {
 			const synthId = `ext-${tkr}`;
 			if (seenIds.has(synthId)) continue;
 			seenIds.add(synthId);
-			const madeIn = rType === "GASEOUS" ? "COL" : rType === "LIQUID" ? "RIG" : "EXT";
-			const durSecs = madeIn === "COL" ? 21600 : madeIn === "RIG" ? 17280 : 43200;
+			const madeIn =
+				rType === "GASEOUS" ? "COL" : rType === "LIQUID" ? "RIG" : "EXT";
+			const durSecs =
+				madeIn === "COL" ? 21600 : madeIn === "RIG" ? 17280 : 43200;
 			list.push({
 				id: synthId,
 				name: `Extract ${tkr}`,
@@ -349,7 +376,10 @@ export const PublicSectorView: React.FC = () => {
 						planetById.get(p.planet_natural_id.toUpperCase())
 					: undefined);
 			const planRecipes = planetMeta?.resources?.length
-				? [...buildPlanetExtractionRecipes(planetMeta.resources), ...activeRecipes]
+				? [
+						...buildPlanetExtractionRecipes(planetMeta.resources),
+						...activeRecipes,
+					]
 				: activeRecipes;
 
 			const normFaction = normalizeFactionName(pd.faction);
@@ -375,7 +405,10 @@ export const PublicSectorView: React.FC = () => {
 			});
 
 			const mult = Math.max(1, Math.round(Number(pd.planMultiplier) || 1));
-			const scaledMaterialIO: Record<string, { prod: number; cons: number; delta: number }> = {};
+			const scaledMaterialIO: Record<
+				string,
+				{ prod: number; cons: number; delta: number }
+			> = {};
 			Object.entries(metrics.materialIO || {}).forEach(
 				([ticker, val]: [string, any]) => {
 					const prod = (Number(val?.prod) || 0) * mult;
@@ -385,7 +418,8 @@ export const PublicSectorView: React.FC = () => {
 			);
 
 			const wfCost =
-				computeWorkforceDailyCost(metrics.workforce, resolvedNeeds, getPrice) * mult;
+				computeWorkforceDailyCost(metrics.workforce, resolvedNeeds, getPrice) *
+				mult;
 			const planRecord: any = {
 				id: p.id,
 				empire_id: p.empire_id || "public",
@@ -431,10 +465,24 @@ export const PublicSectorView: React.FC = () => {
 				cogc: normCogc,
 			};
 		});
-	}, [data?.plans, defaultPricingMode, pricesMap, planetById, activeRecipes, activeBuildings, getMatProps, cxCode]);
+	}, [
+		data?.plans,
+		defaultPricingMode,
+		pricesMap,
+		planetById,
+		activeRecipes,
+		activeBuildings,
+		getMatProps,
+		cxCode,
+	]);
 
 	const productionAnalysis = useMemo(
-		() => computeEmpireProductionAnalysis(evaluatedPlans, empireGetPrice, getMatProps),
+		() =>
+			computeEmpireProductionAnalysis(
+				evaluatedPlans,
+				empireGetPrice,
+				getMatProps,
+			),
 		[evaluatedPlans, empireGetPrice, getMatProps],
 	);
 
@@ -488,7 +536,9 @@ export const PublicSectorView: React.FC = () => {
 		return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
 	}, [evaluatedPlans]);
 
-	const sectorGuides = Array.isArray(data?.sector?.guides) ? data.sector.guides : [];
+	const sectorGuides = Array.isArray(data?.sector?.guides)
+		? data.sector.guides
+		: [];
 	const mergedGuide = useMemo(() => {
 		if (sectorGuides.length === 0) return null;
 		try {
@@ -543,7 +593,9 @@ export const PublicSectorView: React.FC = () => {
 			const mult = Math.max(1, Math.round(Number(pd.planMultiplier) || 1));
 			const platforms = extractPlanPlatforms(pd);
 			for (const pl of platforms) {
-				const bt = String(pl?.buildingTicker || "").trim().toUpperCase();
+				const bt = String(pl?.buildingTicker || "")
+					.trim()
+					.toUpperCase();
 				const amt = (Number(pl?.amount) || 1) * mult;
 				if (!bt || amt <= 0) continue;
 				const recList = Array.isArray(pl?.activeRecipes)
@@ -559,14 +611,20 @@ export const PublicSectorView: React.FC = () => {
 						for (const o of foundRec.outputs) {
 							if (o?.ticker) rawOutTickers.push(String(o.ticker).toUpperCase());
 						}
-					} else if (typeof rid === "string" && rid.toLowerCase().startsWith("ext-")) {
+					} else if (
+						typeof rid === "string" &&
+						rid.toLowerCase().startsWith("ext-")
+					) {
 						rawOutTickers.push(rid.slice(4).toUpperCase());
 					} else if (typeof rid === "string" && rid.startsWith("PLANET-EXT-")) {
 						rawOutTickers.push(rid.split("-").slice(3).join("-").toUpperCase());
 					}
 					for (const outTkr of rawOutTickers) {
 						if (!map[outTkr]) map[outTkr] = [];
-						if (map[outTkr].some((x) => x.id === ep.plan.id && x.building === bt)) continue;
+						if (
+							map[outTkr].some((x) => x.id === ep.plan.id && x.building === bt)
+						)
+							continue;
 						map[outTkr].push({
 							id: ep.plan.id,
 							name: ep.plan.name,
@@ -588,7 +646,15 @@ export const PublicSectorView: React.FC = () => {
 
 	if (loading) {
 		return (
-			<Box sx={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", bgcolor: "#090915" }}>
+			<Box
+				sx={{
+					minHeight: "100vh",
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "center",
+					bgcolor: "#090915",
+				}}
+			>
 				<CircularProgress />
 			</Box>
 		);
@@ -596,7 +662,16 @@ export const PublicSectorView: React.FC = () => {
 
 	if (error || !data) {
 		return (
-			<Box sx={{ minHeight: "100vh", p: 4, bgcolor: "#090915", display: "flex", alignItems: "center", justifyContent: "center" }}>
+			<Box
+				sx={{
+					minHeight: "100vh",
+					p: 4,
+					bgcolor: "#090915",
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "center",
+				}}
+			>
 				<Alert severity="error" sx={{ maxWidth: 480 }}>
 					{error || "Public sector not found."}
 				</Alert>
@@ -607,7 +682,10 @@ export const PublicSectorView: React.FC = () => {
 	const { sector, empireName, plans } = data;
 	const coop = sector.coopAssignments || [];
 	const paybackDays = totals.profit > 0 ? totals.capex / totals.profit : null;
-	const areaPct = totals.permitArea > 0 ? Math.round((totals.area / totals.permitArea) * 100) : 0;
+	const areaPct =
+		totals.permitArea > 0
+			? Math.round((totals.area / totals.permitArea) * 100)
+			: 0;
 	const sectorObj: EmpireSector = {
 		id: sector.id,
 		name: sector.name,
@@ -617,10 +695,13 @@ export const PublicSectorView: React.FC = () => {
 		recipeOverrides: sector.recipeOverrides || {},
 		plannedContracts: sector.plannedContracts || [],
 	};
-	const planSectorsMap = Object.fromEntries(plans.map((p) => [p.id, sector.id]));
+	const planSectorsMap = Object.fromEntries(
+		plans.map((p) => [p.id, sector.id]),
+	);
 	const inputSourcingRules: Record<string, "produce" | "cx_buy"> = {};
 	for (const [tkr, cfg] of Object.entries(sector.sourcing || {})) {
-		if ((cfg as any)?.mode === "cx") inputSourcingRules[tkr.toUpperCase()] = "cx_buy";
+		if ((cfg as any)?.mode === "cx")
+			inputSourcingRules[tkr.toUpperCase()] = "cx_buy";
 	}
 
 	return (
@@ -649,7 +730,9 @@ export const PublicSectorView: React.FC = () => {
 					overflowY: "auto",
 				}}
 			>
-				<Box sx={{ borderLeft: `3px solid ${sector.color || "#8b7cf6"}`, pl: 1 }}>
+				<Box
+					sx={{ borderLeft: `3px solid ${sector.color || "#8b7cf6"}`, pl: 1 }}
+				>
 					<Typography variant="subtitle1" fontWeight={800} noWrap>
 						{sector.name}
 					</Typography>
@@ -657,27 +740,67 @@ export const PublicSectorView: React.FC = () => {
 						{empireName} · {cxCode} · {defaultPricingMode.toUpperCase()}
 					</Typography>
 					<Stack direction="row" spacing={0.5} sx={{ mt: 0.5 }} flexWrap="wrap">
-						<Chip size="small" label="View Only" color="info" variant="outlined" sx={{ height: 18, fontSize: "0.62rem" }} />
+						<Chip
+							size="small"
+							label="View Only"
+							color="info"
+							variant="outlined"
+							sx={{ height: 18, fontSize: "0.62rem" }}
+						/>
 						{sector.anonymized && (
-							<Chip size="small" label="Anonymized" color="warning" variant="outlined" sx={{ height: 18, fontSize: "0.62rem" }} />
+							<Chip
+								size="small"
+								label="Anonymized"
+								color="warning"
+								variant="outlined"
+								sx={{ height: 18, fontSize: "0.62rem" }}
+							/>
 						)}
 						{sector.hideLive && (
-							<Chip size="small" label="Snapshot" color="secondary" variant="outlined" sx={{ height: 18, fontSize: "0.62rem" }} />
+							<Chip
+								size="small"
+								label="Snapshot"
+								color="secondary"
+								variant="outlined"
+								sx={{ height: 18, fontSize: "0.62rem" }}
+							/>
 						)}
 					</Stack>
 				</Box>
 
-				<Typography variant="caption" sx={{ fontWeight: 800, color: "text.secondary", letterSpacing: 0.5 }}>
+				<Typography
+					variant="caption"
+					sx={{ fontWeight: 800, color: "text.secondary", letterSpacing: 0.5 }}
+				>
 					PLANS ({plans.length})
 				</Typography>
 
 				<Stack spacing={0.75}>
 					{plansByPlanet.map(([planetCode, list]) => {
-						const planetProfit = list.reduce((s, e) => s + (e.dailyProfit || 0), 0);
+						const planetProfit = list.reduce(
+							(s, e) => s + (e.dailyProfit || 0),
+							0,
+						);
 						return (
-							<Paper key={planetCode} variant="outlined" sx={{ p: 0.9, bgcolor: "rgba(255,255,255,0.03)" }}>
-								<Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-									<Typography sx={{ fontSize: "0.74rem", fontWeight: 800, color: "#e2e8f0" }}>
+							<Paper
+								key={planetCode}
+								variant="outlined"
+								sx={{ p: 0.9, bgcolor: "rgba(255,255,255,0.03)" }}
+							>
+								<Box
+									sx={{
+										display: "flex",
+										justifyContent: "space-between",
+										alignItems: "center",
+									}}
+								>
+									<Typography
+										sx={{
+											fontSize: "0.74rem",
+											fontWeight: 800,
+											color: "#e2e8f0",
+										}}
+									>
 										{planetCode} ({list.length})
 									</Typography>
 									<Typography
@@ -708,8 +831,20 @@ export const PublicSectorView: React.FC = () => {
 												"&:hover": { bgcolor: "rgba(255,255,255,0.06)" },
 											}}
 										>
-											<Stack direction="row" spacing={0.5} alignItems="center" sx={{ minWidth: 0 }}>
-												<Typography sx={{ fontSize: "0.68rem", color: "#93c5fd", fontWeight: 700 }} noWrap>
+											<Stack
+												direction="row"
+												spacing={0.5}
+												alignItems="center"
+												sx={{ minWidth: 0 }}
+											>
+												<Typography
+													sx={{
+														fontSize: "0.68rem",
+														color: "#93c5fd",
+														fontWeight: 700,
+													}}
+													noWrap
+												>
 													{ep.plan.owner_name}
 												</Typography>
 												{Boolean(ep.plan.plan_data?.isLiveSync) && (
@@ -747,11 +882,35 @@ export const PublicSectorView: React.FC = () => {
 			</Box>
 
 			{/* Main Content Area — Reuses real Base Planner KPIs & Tabs in read-only mode */}
-			<Box sx={{ flex: 1, minWidth: 0, minHeight: 0, p: { xs: 1.5, md: 2 }, display: "flex", flexDirection: "column", gap: 1.25 }}>
+			<Box
+				sx={{
+					flex: 1,
+					minWidth: 0,
+					minHeight: 0,
+					p: { xs: 1.5, md: 2 },
+					display: "flex",
+					flexDirection: "column",
+					gap: 1.25,
+				}}
+			>
 				{/* Top 3 KPI Cards */}
-				<Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" }, gap: 1.25, flexShrink: 0 }}>
-					<Card variant="outlined" sx={{ p: 1.35, bgcolor: "rgba(14, 14, 30, 0.8)" }}>
-						<Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: 0.4 }}>
+				<Box
+					sx={{
+						display: "grid",
+						gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+						gap: 1.25,
+						flexShrink: 0,
+					}}
+				>
+					<Card
+						variant="outlined"
+						sx={{ p: 1.35, bgcolor: "rgba(14, 14, 30, 0.8)" }}
+					>
+						<Typography
+							variant="caption"
+							color="text.secondary"
+							sx={{ fontWeight: 800, letterSpacing: 0.4 }}
+						>
 							DAILY FINANCIAL
 						</Typography>
 						<Typography
@@ -763,31 +922,48 @@ export const PublicSectorView: React.FC = () => {
 							{formatCurrency(Math.abs(totals.profit))}/d
 						</Typography>
 						<Typography variant="caption" color="text.secondary">
-							Gross {formatCurrency(totals.gross)}/d · Repair -{formatCurrency(totals.repair)}/d
+							Gross {formatCurrency(totals.gross)}/d · Repair -
+							{formatCurrency(totals.repair)}/d
 						</Typography>
 					</Card>
 
-					<Card variant="outlined" sx={{ p: 1.35, bgcolor: "rgba(14, 14, 30, 0.8)" }}>
-						<Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: 0.4 }}>
+					<Card
+						variant="outlined"
+						sx={{ p: 1.35, bgcolor: "rgba(14, 14, 30, 0.8)" }}
+					>
+						<Typography
+							variant="caption"
+							color="text.secondary"
+							sx={{ fontWeight: 800, letterSpacing: 0.4 }}
+						>
 							TOTAL CAPEX
 						</Typography>
 						<Typography variant="h5" fontWeight={800}>
 							{formatCurrency(totals.capex)}
 						</Typography>
 						<Typography variant="caption" color="text.secondary">
-							{paybackDays ? `Payback ${paybackDays.toFixed(1)}d` : "Payback —"} · {plans.length} bases
+							{paybackDays ? `Payback ${paybackDays.toFixed(1)}d` : "Payback —"}{" "}
+							· {plans.length} bases
 						</Typography>
 					</Card>
 
-					<Card variant="outlined" sx={{ p: 1.35, bgcolor: "rgba(14, 14, 30, 0.8)" }}>
-						<Typography variant="caption" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: 0.4 }}>
+					<Card
+						variant="outlined"
+						sx={{ p: 1.35, bgcolor: "rgba(14, 14, 30, 0.8)" }}
+					>
+						<Typography
+							variant="caption"
+							color="text.secondary"
+							sx={{ fontWeight: 800, letterSpacing: 0.4 }}
+						>
 							BUILDINGS / WORKFORCE
 						</Typography>
 						<Typography variant="h5" fontWeight={800}>
 							{totals.buildings.toLocaleString()} / {totals.wf.toLocaleString()}
 						</Typography>
 						<Typography variant="caption" color="text.secondary">
-							Area {totals.area.toLocaleString()} / {totals.permitArea.toLocaleString()} ({areaPct}%)
+							Area {totals.area.toLocaleString()} /{" "}
+							{totals.permitArea.toLocaleString()} ({areaPct}%)
 						</Typography>
 					</Card>
 				</Box>
@@ -801,10 +977,17 @@ export const PublicSectorView: React.FC = () => {
 						minHeight: 36,
 						flexShrink: 0,
 						borderBottom: "1px solid rgba(255,255,255,0.08)",
-						"& .MuiTab-root": { minHeight: 36, fontSize: "0.78rem", fontWeight: 700 },
+						"& .MuiTab-root": {
+							minHeight: 36,
+							fontSize: "0.78rem",
+							fontWeight: 700,
+						},
 					}}
 				>
-					<Tab value="production" label={`Material Summary (${productionAnalysis.materials.length})`} />
+					<Tab
+						value="production"
+						label={`Material Summary (${productionAnalysis.materials.length})`}
+					/>
 					<Tab value="chainGraph" label="Chain Graph" />
 					{hasGuide && <Tab value="chainGuide" label="Chain Guide" />}
 					<Tab value="market" label="Market Analysis" />
@@ -815,7 +998,12 @@ export const PublicSectorView: React.FC = () => {
 					sx={{
 						flex: 1,
 						minHeight: 0,
-						overflowY: tab === "production" || tab === "chainGraph" || tab === "chainGuide" ? "hidden" : "auto",
+						overflowY:
+							tab === "production" ||
+							tab === "chainGraph" ||
+							tab === "chainGuide"
+								? "hidden"
+								: "auto",
 						display: "flex",
 						flexDirection: "column",
 					}}
@@ -884,7 +1072,17 @@ export const PublicSectorView: React.FC = () => {
 					)}
 					{tab === "plans" && (
 						<Stack spacing={1.25}>
-							<Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(3, 1fr)" }, gap: 1.25 }}>
+							<Box
+								sx={{
+									display: "grid",
+									gridTemplateColumns: {
+										xs: "1fr",
+										sm: "repeat(2, 1fr)",
+										lg: "repeat(3, 1fr)",
+									},
+									gap: 1.25,
+								}}
+							>
 								{evaluatedPlans.map((ep) => (
 									<Paper
 										key={ep.plan.id}
@@ -897,38 +1095,85 @@ export const PublicSectorView: React.FC = () => {
 											"&:hover": { borderColor: "rgba(139,124,246,0.55)" },
 										}}
 									>
-										<Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
-											<Typography variant="body2" fontWeight={800} noWrap>{ep.plan.name}</Typography>
+										<Stack
+											direction="row"
+											spacing={1}
+											alignItems="center"
+											justifyContent="space-between"
+										>
+											<Typography variant="body2" fontWeight={800} noWrap>
+												{ep.plan.name}
+											</Typography>
 											<Typography
 												variant="caption"
 												fontWeight={800}
-												sx={{ color: ep.dailyProfit >= 0 ? "#4ade80" : "#f87171" }}
+												sx={{
+													color: ep.dailyProfit >= 0 ? "#4ade80" : "#f87171",
+												}}
 											>
 												{ep.dailyProfit >= 0 ? "+" : "-"}
 												{formatCurrency(Math.abs(ep.dailyProfit))}/d
 											</Typography>
 										</Stack>
-										<Typography variant="caption" color="text.secondary" display="block">
+										<Typography
+											variant="caption"
+											color="text.secondary"
+											display="block"
+										>
 											{ep.plan.planet_natural_id}
-											{ep.plan.planet_name && ep.plan.planet_name !== ep.plan.planet_natural_id ? ` (${ep.plan.planet_name})` : ""}
+											{ep.plan.planet_name &&
+											ep.plan.planet_name !== ep.plan.planet_natural_id
+												? ` (${ep.plan.planet_name})`
+												: ""}
 										</Typography>
-										<Typography variant="caption" sx={{ color: "#93c5fd", fontWeight: 700 }}>{ep.plan.owner_name}</Typography>
+										<Typography
+											variant="caption"
+											sx={{ color: "#93c5fd", fontWeight: 700 }}
+										>
+											{ep.plan.owner_name}
+										</Typography>
 									</Paper>
 								))}
 							</Box>
 							{coop.length > 0 && (
 								<Stack spacing={0.75}>
-									<Typography variant="subtitle2" fontWeight={800}>Assignments ({coop.length})</Typography>
+									<Typography variant="subtitle2" fontWeight={800}>
+										Assignments ({coop.length})
+									</Typography>
 									{coop.map((c) => (
-										<Paper key={c.id} variant="outlined" sx={{ px: 1.5, py: 0.9, bgcolor: "rgba(14,14,30,0.78)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+										<Paper
+											key={c.id}
+											variant="outlined"
+											sx={{
+												px: 1.5,
+												py: 0.9,
+												bgcolor: "rgba(14,14,30,0.78)",
+												display: "flex",
+												alignItems: "center",
+												justifyContent: "space-between",
+												gap: 1,
+											}}
+										>
 											<Stack direction="row" spacing={1} alignItems="center">
-												<Box sx={{ transform: "scale(0.72)", transformOrigin: "left center", mr: -1 }}>
+												<Box
+													sx={{
+														transform: "scale(0.72)",
+														transformOrigin: "left center",
+														mr: -1,
+													}}
+												>
 													<MaterialBadge ticker={c.ticker} />
 												</Box>
-												<Typography variant="body2" fontWeight={700}>{c.playerName}</Typography>
-												<Typography variant="caption" color="text.secondary">{c.amount}× {c.building}</Typography>
+												<Typography variant="body2" fontWeight={700}>
+													{c.playerName}
+												</Typography>
+												<Typography variant="caption" color="text.secondary">
+													{c.amount}× {c.building}
+												</Typography>
 											</Stack>
-											<Typography variant="caption" color="text.secondary">{c.mode.toUpperCase()}</Typography>
+											<Typography variant="caption" color="text.secondary">
+												{c.mode.toUpperCase()}
+											</Typography>
 										</Paper>
 									))}
 								</Stack>
@@ -953,14 +1198,18 @@ export const PublicSectorView: React.FC = () => {
 						status: "manual",
 						permitLevel: bd.permitLevel ?? 1,
 						platforms: Array.isArray(bd.platforms) ? bd.platforms : [],
-						infrastructure: Array.isArray(bd.infrastructure) ? bd.infrastructure : [],
+						infrastructure: Array.isArray(bd.infrastructure)
+							? bd.infrastructure
+							: [],
 						orderQueue: Array.isArray(bd.orderQueue) ? bd.orderQueue : [],
 						storage: Array.isArray(bd.storage) ? bd.storage : [],
 					},
 					activeNeeds: pd.activeNeeds || {},
 					experts: pd.experts || {},
 					planetFactor: pd.planetFactor ?? 100,
-					activeCogc: pd.activeCogc ? normalizeCogcProgram(pd.activeCogc) || null : null,
+					activeCogc: pd.activeCogc
+						? normalizeCogcProgram(pd.activeCogc) || null
+						: null,
 					faction: normalizeFactionName(pd.faction),
 					usedPermits: pd.usedPermits ?? 1,
 					totalPermits: pd.totalPermits ?? 1,
@@ -968,10 +1217,14 @@ export const PublicSectorView: React.FC = () => {
 					globalMatPrices: pd.globalMatPrices || {},
 					ioDisplayMode: pd.ioDisplayMode || "profit",
 				};
-				const planetDisplayName = snap.plan.planet_name && snap.plan.planet_name !== snap.plan.planet_natural_id
-					? `${snap.plan.planet_natural_id} (${snap.plan.planet_name})`
-					: snap.plan.planet_natural_id || snap.plan.planet_id;
-				const planetEnvTags = snap.planet ? getPlanetEnvironmentTags(snap.planet) : [];
+				const planetDisplayName =
+					snap.plan.planet_name &&
+					snap.plan.planet_name !== snap.plan.planet_natural_id
+						? `${snap.plan.planet_natural_id} (${snap.plan.planet_name})`
+						: snap.plan.planet_natural_id || snap.plan.planet_id;
+				const planetEnvTags = snap.planet
+					? getPlanetEnvironmentTags(snap.planet)
+					: [];
 				return (
 					<Box
 						sx={{

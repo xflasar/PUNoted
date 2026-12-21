@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { useNavigate } from "react-router-dom";
 import {
 	Accordion,
@@ -37,7 +43,10 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import MaterialBadge from "../../../cosm/components/materialbadge";
 import { fetchEmpireChainExternalFlowsApi } from "../api";
-import type { EmpireEvaluatedPlan, EmpireSupplyRoute } from "../empireAnalytics";
+import type {
+	EmpireEvaluatedPlan,
+	EmpireSupplyRoute,
+} from "../empireAnalytics";
 import {
 	buildEmpireChainGraph,
 	buildWcbCoopDemoData,
@@ -49,7 +58,10 @@ import {
 	type ChainGraphNodeKind,
 	type MaterialAllocationRule,
 } from "../empireChainGraph";
-import type { ChainBuildingDef, ChainRecipeDef } from "../productionChainBuilder";
+import type {
+	ChainBuildingDef,
+	ChainRecipeDef,
+} from "../productionChainBuilder";
 import type {
 	EmpireChainExternalFlows,
 	EmpireContractFlow,
@@ -75,7 +87,10 @@ export interface EmpireChainGraphProps {
 	onSetInputSourcing?: (ticker: string, mode: "produce" | "cx_buy") => void;
 	onClearAllInputRules?: () => void;
 	allocationRules?: Record<string, MaterialAllocationRule>;
-	onUpdateAllocationRule?: (ticker: string, next: MaterialAllocationRule | null) => void;
+	onUpdateAllocationRule?: (
+		ticker: string,
+		next: MaterialAllocationRule | null,
+	) => void;
 	onClearAllAllocationRules?: () => void;
 	planPriorities?: Record<string, number>;
 	onSetPlanPriority?: (planId: string, priority: number) => void;
@@ -88,17 +103,32 @@ export interface EmpireChainGraphProps {
 	savingSettings?: boolean;
 	skipExternalFlows?: boolean;
 	storageState?: StorageState | null;
-	collabCursors?: Array<{ userId: string; displayName: string; x: number; y: number }>;
+	collabCursors?: Array<{
+		userId: string;
+		displayName: string;
+		x: number;
+		y: number;
+	}>;
 	onWorldCursorMove?: (worldX: number, worldY: number) => void;
-	remoteNodeMove?: { nodeId: string; x: number; y: number; nonce: number } | null;
+	remoteNodeMove?: {
+		nodeId: string;
+		x: number;
+		y: number;
+		nonce: number;
+	} | null;
 	onNodeMove?: (nodeId: string, x: number, y: number) => void;
 	/** DB-persisted node positions loaded from the focused sector. */
 	initialNodePositions?: Record<string, { x: number; y: number }>;
 	/** Persists dragged node positions back to DB (owner/admin only). */
-	onSaveNodePositions?: (positions: Record<string, { x: number; y: number }>) => void;
+	onSaveNodePositions?: (
+		positions: Record<string, { x: number; y: number }>,
+	) => void;
 }
 
-const NODE_KIND_META: Record<ChainGraphNodeKind, { badge: string; color: string }> = {
+const NODE_KIND_META: Record<
+	ChainGraphNodeKind,
+	{ badge: string; color: string }
+> = {
 	base: { badge: "BASE", color: "#8b7cf6" },
 	sector: { badge: "SECTOR", color: "#38bdf8" },
 	cx_buy: { badge: "CX BUY", color: "#38bdf8" },
@@ -184,7 +214,8 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 	// Data state from backend (read-only)
 	const [days, setDays] = useState<number>(30);
 	const [includeMembers, setIncludeMembers] = useState<boolean>(false);
-	const [externalFlows, setExternalFlows] = useState<EmpireChainExternalFlows | null>(null);
+	const [externalFlows, setExternalFlows] =
+		useState<EmpireChainExternalFlows | null>(null);
 	const [loading, setLoading] = useState<boolean>(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -198,7 +229,9 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 	const [vcbDemoMode, setVcbDemoMode] = useState<boolean>(false);
 	const [showAllLabels, setShowAllLabels] = useState<boolean>(false);
 	const [showFreight, setShowFreight] = useState<boolean>(true);
-	const [lineMode, setLineMode] = useState<"grouped" | "per_material">("grouped");
+	const [lineMode, setLineMode] = useState<"grouped" | "per_material">(
+		"grouped",
+	);
 	const [viewMode, setViewMode] = useState<"plans" | "sectors">("plans");
 	const [selectedSectorIds, setSelectedSectorIds] = useState<string[]>([]);
 	const [showSectorLinksBar, setShowSectorLinksBar] = useState<boolean>(false);
@@ -211,14 +244,22 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 	const [showMissingBar, setShowMissingBar] = useState<boolean>(false);
 
 	// Per-empire pre-selected material allocation rules (DB-backed via BasePlanner, local fallback if standalone)
-	const allocStorageKey = empireId ? `punoted_chain_alloc_v1:${empireId}` : null;
-	const [localAllocationRules, setLocalAllocationRules] = useState<Record<string, MaterialAllocationRule>>({});
+	const allocStorageKey = empireId
+		? `punoted_chain_alloc_v1:${empireId}`
+		: null;
+	const [localAllocationRules, setLocalAllocationRules] = useState<
+		Record<string, MaterialAllocationRule>
+	>({});
 	const allocationRules = controlledAllocRules ?? localAllocationRules;
 	const planPriorities = controlledPlanPriorities ?? {};
 
 	// Per-empire explicit input sourcing rules ("cx_buy" approves CX buying; otherwise unmatched deficits trigger warnings!)
-	const inputStorageKey = empireId ? `punoted_chain_inputs_v1:${empireId}` : null;
-	const [localInputSourcingRules, setLocalInputSourcingRules] = useState<Record<string, "produce" | "cx_buy">>({});
+	const inputStorageKey = empireId
+		? `punoted_chain_inputs_v1:${empireId}`
+		: null;
+	const [localInputSourcingRules, setLocalInputSourcingRules] = useState<
+		Record<string, "produce" | "cx_buy">
+	>({});
 
 	useEffect(() => {
 		if (controlledInputRules !== undefined) return;
@@ -278,7 +319,8 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 	}, [inputStorageKey, controlledClearAllInputRules]);
 
 	const cxBuyRuleCount = useMemo(
-		() => Object.values(inputSourcingRules).filter((v) => v === "cx_buy").length,
+		() =>
+			Object.values(inputSourcingRules).filter((v) => v === "cx_buy").length,
 		[inputSourcingRules],
 	);
 
@@ -307,7 +349,10 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 				if (!next || next.mode === "auto") {
 					delete copy[ticker];
 				} else {
-					const cxPct = Math.max(0, Math.min(100, Math.round(Number(next.cxPct) || 0)));
+					const cxPct = Math.max(
+						0,
+						Math.min(100, Math.round(Number(next.cxPct) || 0)),
+					);
 					const contractPct = Math.max(
 						0,
 						Math.min(100 - cxPct, Math.round(Number(next.contractPct) || 0)),
@@ -343,15 +388,21 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 	}, [allocStorageKey, controlledClearAllAllocRules]);
 
 	const fixedRuleCount = useMemo(
-		() => Object.values(allocationRules).filter((r) => r.mode === "fixed").length,
+		() =>
+			Object.values(allocationRules).filter((r) => r.mode === "fixed").length,
 		[allocationRules],
 	);
 
 	// Local view-only layout & camera state (future WebSocket sync attaches here)
 	const nodePosStorageKey = `punoted_chain_node_pos_v1:${empireId || "default"}:${(selectedSectorIds || []).slice().sort().join(",") || "all"}`;
-	const hasDbPositions = Boolean(initialNodePositions && Object.keys(initialNodePositions).length > 0);
-	const [nodeOverrides, setNodeOverrides] = useState<Record<string, { x: number; y: number }>>(() => {
-		if (hasDbPositions && initialNodePositions) return { ...initialNodePositions };
+	const hasDbPositions = Boolean(
+		initialNodePositions && Object.keys(initialNodePositions).length > 0,
+	);
+	const [nodeOverrides, setNodeOverrides] = useState<
+		Record<string, { x: number; y: number }>
+	>(() => {
+		if (hasDbPositions && initialNodePositions)
+			return { ...initialNodePositions };
 		try {
 			const raw = localStorage.getItem(nodePosStorageKey);
 			if (!raw) return {};
@@ -403,14 +454,23 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 		}, 700);
 		return () => window.clearTimeout(timer);
 	}, [nodePosStorageKey, nodeOverrides, onSaveNodePositions]);
-	const [view, setView] = useState<{ x: number; y: number; k: number }>({ x: 24, y: 24, k: 0.85 });
+	const [view, setView] = useState<{ x: number; y: number; k: number }>({
+		x: 24,
+		y: 24,
+		k: 0.85,
+	});
 	const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 	const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
 	const [isPanning, setIsPanning] = useState<boolean>(false);
 
 	// rAF throttle ref for butter-smooth panning / dragging even while tracing
 	const rafRef = useRef<number | null>(null);
-	const pendingDragRef = useRef<{ mode: "pan" | "node"; nodeId?: string; x: number; y: number } | null>(null);
+	const pendingDragRef = useRef<{
+		mode: "pan" | "node";
+		nodeId?: string;
+		x: number;
+		y: number;
+	} | null>(null);
 
 	// Drag interaction tracking so panning/dragging never triggers accidental deselect
 	const dragRef = useRef<{
@@ -462,7 +522,9 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 			});
 			setExternalFlows(data);
 		} catch (err: any) {
-			setError(err?.message || "Failed to load CX & contract flows from backend.");
+			setError(
+				err?.message || "Failed to load CX & contract flows from backend.",
+			);
 		} finally {
 			setLoading(false);
 		}
@@ -556,7 +618,9 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 			currentUserName,
 			lineMode,
 			allocationRules: vcbDemo ? {} : allocationRules,
-			inputSourcingRules: vcbDemo ? vcbDemo.inputSourcingRules : inputSourcingRules,
+			inputSourcingRules: vcbDemo
+				? vcbDemo.inputSourcingRules
+				: inputSourcingRules,
 			planPriorities: vcbDemo ? {} : planPriorities,
 			sectors: vcbDemo ? vcbDemo.sectors : sectors,
 			planSectors: vcbDemo ? vcbDemo.planSectors : effectivePlanSectors,
@@ -606,20 +670,30 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 					if (rule?.mode === "cx") cxMats.set(tkr, "full");
 					else if (rule?.shortfallMode === "cx") cxMats.set(tkr, "partial");
 					if (rule?.mode === "contract") ctrInMats.set(tkr, "full");
-					else if (rule?.shortfallMode === "contract") ctrInMats.set(tkr, "partial");
+					else if (rule?.shortfallMode === "contract")
+						ctrInMats.set(tkr, "partial");
 				}
 			}
 			const cxList = Array.from(cxMats.keys());
 			const ctrList = Array.from(ctrInMats.keys());
-			const cxMatEntries = Array.from(cxMats.entries()).map(([ticker, mode]) => ({ ticker, mode }));
-			const ctrMatEntries = Array.from(ctrInMats.entries()).map(([ticker, mode]) => ({ ticker, mode }));
+			const cxMatEntries = Array.from(cxMats.entries()).map(
+				([ticker, mode]) => ({ ticker, mode }),
+			);
+			const ctrMatEntries = Array.from(ctrInMats.entries()).map(
+				([ticker, mode]) => ({ ticker, mode }),
+			);
 
 			ensureHub(
 				`cx-buy-${(primaryExchange || "IC1").toUpperCase()}`,
 				"cx_buy",
 				`CX Buy · ${(primaryExchange || "IC1").toUpperCase()}`,
-				cxList.length > 0 ? `${cxList.length} mat${cxList.length === 1 ? "" : "s"} · sector-scoped` : "Sector-scoped CX buys",
-				cxList.length > 0 ? cxList.slice(0, 5).join(", ") + (cxList.length > 5 ? ` +${cxList.length - 5}` : "") : "0 materials",
+				cxList.length > 0
+					? `${cxList.length} mat${cxList.length === 1 ? "" : "s"} · sector-scoped`
+					: "Sector-scoped CX buys",
+				cxList.length > 0
+					? cxList.slice(0, 5).join(", ") +
+							(cxList.length > 5 ? ` +${cxList.length - 5}` : "")
+					: "0 materials",
 				cxList.length > 0 ? "From Chain Guide sourcing" : "No CX materials set",
 				"#38bdf8",
 				80,
@@ -634,9 +708,16 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 				"contracts-in",
 				"contract_buy",
 				"Contracts In",
-				ctrList.length > 0 ? `${ctrList.length} mat${ctrList.length === 1 ? "" : "s"} · sector-scoped` : "Sector-scoped contracts",
-				ctrList.length > 0 ? ctrList.slice(0, 5).join(", ") + (ctrList.length > 5 ? ` +${ctrList.length - 5}` : "") : "0 materials",
-				ctrList.length > 0 ? "From Chain Guide sourcing" : "No contract materials set",
+				ctrList.length > 0
+					? `${ctrList.length} mat${ctrList.length === 1 ? "" : "s"} · sector-scoped`
+					: "Sector-scoped contracts",
+				ctrList.length > 0
+					? ctrList.slice(0, 5).join(", ") +
+							(ctrList.length > 5 ? ` +${ctrList.length - 5}` : "")
+					: "0 materials",
+				ctrList.length > 0
+					? "From Chain Guide sourcing"
+					: "No contract materials set",
 				"#22d3ee",
 				80,
 				260,
@@ -675,26 +756,53 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 		// Guarantee clean Left (Inputs) -> Center (Bases/Sectors) -> Right (Outputs) columns with ZERO overlap:
 		//   Left:  CX Buy, Contracts In
 		//   Right: CX Sell, Contracts Out, Overflow Storage
-		const middleNodes = built.nodes.filter((n) => n.kind === "base" || n.kind === "sector");
+		const middleNodes = built.nodes.filter(
+			(n) => n.kind === "base" || n.kind === "sector",
+		);
 		const leftNodes = built.nodes
 			.filter((n) => n.kind === "cx_buy" || n.kind === "contract_buy")
-			.sort((a, b) => (a.kind === "cx_buy" ? -1 : 1) - (b.kind === "cx_buy" ? -1 : 1));
-		const rightOrder: Record<string, number> = { cx_sell: 0, contract_sell: 1, storage: 2 };
+			.sort(
+				(a, b) =>
+					(a.kind === "cx_buy" ? -1 : 1) - (b.kind === "cx_buy" ? -1 : 1),
+			);
+		const rightOrder: Record<string, number> = {
+			cx_sell: 0,
+			contract_sell: 1,
+			storage: 2,
+		};
 		const rightNodes = built.nodes
-			.filter((n) => n.kind === "cx_sell" || n.kind === "contract_sell" || n.kind === "storage")
+			.filter(
+				(n) =>
+					n.kind === "cx_sell" ||
+					n.kind === "contract_sell" ||
+					n.kind === "storage",
+			)
 			.sort((a, b) => (rightOrder[a.kind] ?? 9) - (rightOrder[b.kind] ?? 9));
 
 		const HUB_GAP_X = 96;
 		const HUB_GAP_Y = 28;
-		const minMidX = middleNodes.length > 0 ? Math.min(...middleNodes.map((n) => n.x)) : 380;
-		const maxMidRight = middleNodes.length > 0 ? Math.max(...middleNodes.map((n) => n.x + (n.width || 220))) : 600;
-		const minMidY = middleNodes.length > 0 ? Math.min(...middleNodes.map((n) => n.y)) : 120;
-		const maxMidBottom = middleNodes.length > 0 ? Math.max(...middleNodes.map((n) => n.y + (n.height || 92))) : 420;
+		const minMidX =
+			middleNodes.length > 0 ? Math.min(...middleNodes.map((n) => n.x)) : 380;
+		const maxMidRight =
+			middleNodes.length > 0
+				? Math.max(...middleNodes.map((n) => n.x + (n.width || 220)))
+				: 600;
+		const minMidY =
+			middleNodes.length > 0 ? Math.min(...middleNodes.map((n) => n.y)) : 120;
+		const maxMidBottom =
+			middleNodes.length > 0
+				? Math.max(...middleNodes.map((n) => n.y + (n.height || 92)))
+				: 420;
 		const midCenterY = (minMidY + maxMidBottom) / 2;
 
-		const leftW = leftNodes.length > 0 ? Math.max(...leftNodes.map((n) => n.width || 220)) : 220;
+		const leftW =
+			leftNodes.length > 0
+				? Math.max(...leftNodes.map((n) => n.width || 220))
+				: 220;
 		const leftX = minMidX - leftW - HUB_GAP_X;
-		const leftTotalH = leftNodes.reduce((s, n) => s + (n.height || 92), 0) + Math.max(0, leftNodes.length - 1) * HUB_GAP_Y;
+		const leftTotalH =
+			leftNodes.reduce((s, n) => s + (n.height || 92), 0) +
+			Math.max(0, leftNodes.length - 1) * HUB_GAP_Y;
 		let curLY = midCenterY - leftTotalH / 2;
 		for (const ln of leftNodes) {
 			ln.x = leftX;
@@ -703,7 +811,9 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 		}
 
 		const rightX = maxMidRight + HUB_GAP_X;
-		const rightTotalH = rightNodes.reduce((s, n) => s + (n.height || 92), 0) + Math.max(0, rightNodes.length - 1) * HUB_GAP_Y;
+		const rightTotalH =
+			rightNodes.reduce((s, n) => s + (n.height || 92), 0) +
+			Math.max(0, rightNodes.length - 1) * HUB_GAP_Y;
 		let curRY = midCenterY - rightTotalH / 2;
 		for (const rn of rightNodes) {
 			rn.x = rightX;
@@ -713,44 +823,58 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 
 		return built;
 	}, [
-			vcbDemo,
-			evaluatedPlans,
-			internalRoutes,
-			primaryExchange,
-			externalFlows,
-			getMatProps,
-			getPrice,
-			hideCxBuys,
-			hideCxSells,
-			hideContracts,
-			hideContractsOut,
-			showStorage,
-			currentUserName,
-			lineMode,
-			allocationRules,
-			inputSourcingRules,
-			planPriorities,
-			sectors,
-			planSectors,
-			sectorTransfers,
-			selectedSectorIds,
-			viewMode,
-		],
-	);
+		vcbDemo,
+		evaluatedPlans,
+		internalRoutes,
+		primaryExchange,
+		externalFlows,
+		getMatProps,
+		getPrice,
+		hideCxBuys,
+		hideCxSells,
+		hideContracts,
+		hideContractsOut,
+		showStorage,
+		currentUserName,
+		lineMode,
+		allocationRules,
+		inputSourcingRules,
+		planPriorities,
+		sectors,
+		planSectors,
+		sectorTransfers,
+		selectedSectorIds,
+		viewMode,
+	]);
 
 	const missingChecklist = useMemo(() => {
-		const map = new Map<string, { ticker: string; totalDeficit: number; dailyCost: number; bases: string[] }>();
+		const map = new Map<
+			string,
+			{
+				ticker: string;
+				totalDeficit: number;
+				dailyCost: number;
+				bases: string[];
+			}
+		>();
 		for (const n of graph.nodes) {
 			if (n.kind !== "base" || !n.missingInputs) continue;
 			for (const mi of n.missingInputs) {
-				const cur = map.get(mi.ticker) || { ticker: mi.ticker, totalDeficit: 0, dailyCost: 0, bases: [] };
+				const cur = map.get(mi.ticker) || {
+					ticker: mi.ticker,
+					totalDeficit: 0,
+					dailyCost: 0,
+					bases: [],
+				};
 				cur.totalDeficit += mi.missingPerDay;
 				cur.dailyCost += mi.dailyCost;
 				if (!cur.bases.includes(n.label)) cur.bases.push(n.label);
 				map.set(mi.ticker, cur);
 			}
 		}
-		return Array.from(map.values()).sort((a, b) => b.dailyCost - a.dailyCost || b.totalDeficit - a.totalDeficit);
+		return Array.from(map.values()).sort(
+			(a, b) => b.dailyCost - a.dailyCost || b.totalDeficit - a.totalDeficit,
+		);
 	}, [graph.nodes]);
 
 	const positionedNodes = useMemo<ChainGraphNode[]>(() => {
@@ -766,7 +890,13 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 			const padBottom = 16;
 			const gap = 24;
 
-			const boxes: Array<{ id: string; x: number; y: number; maxX: number; maxY: number }> = [];
+			const boxes: Array<{
+				id: string;
+				x: number;
+				y: number;
+				maxX: number;
+				maxY: number;
+			}> = [];
 			const bySector = new Map<string, ChainGraphNode[]>();
 			for (const n of nodes) {
 				if (n.kind !== "base" || !n.sectorId) continue;
@@ -795,7 +925,12 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 						const ny1 = n.y;
 						const nx2 = n.x + n.width;
 						const ny2 = n.y + n.height;
-						if (nx2 > b.x - gap && nx1 < b.maxX + gap && ny2 > b.y - gap && ny1 < b.maxY + gap) {
+						if (
+							nx2 > b.x - gap &&
+							nx1 < b.maxX + gap &&
+							ny2 > b.y - gap &&
+							ny1 < b.maxY + gap
+						) {
 							const pushLeft = nx2 - (b.x - gap);
 							const pushRight = b.maxX + gap - nx1;
 							const pushUp = ny2 - (b.y - gap);
@@ -825,12 +960,19 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 	const sectorBoundaries = useMemo(() => {
 		const activeSectors = vcbDemo ? vcbDemo.sectors : sectors;
 		if (viewMode !== "plans" || activeSectors.length === 0) return [];
-		const groups = new Map<string, { name: string; color: string; nodes: ChainGraphNode[] }>();
+		const groups = new Map<
+			string,
+			{ name: string; color: string; nodes: ChainGraphNode[] }
+		>();
 		for (const n of positionedNodes) {
 			if (n.kind !== "base" || !n.sectorId) continue;
 			const sec = activeSectors.find((s) => s.id === n.sectorId);
 			if (!sec) continue;
-			const g = groups.get(sec.id) || { name: sec.name, color: sec.color, nodes: [] };
+			const g = groups.get(sec.id) || {
+				name: sec.name,
+				color: sec.color,
+				nodes: [],
+			};
 			g.nodes.push(n);
 			groups.set(sec.id, g);
 		}
@@ -908,19 +1050,29 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 		return null;
 	}, [selectedNodeId, selectedEdgeId, nodeById, edgeById, graph.edges]);
 
-	const selectedNode = selectedNodeId ? nodeById.get(selectedNodeId) || null : null;
-	const selectedEdge = selectedEdgeId ? edgeById.get(selectedEdgeId) || null : null;
+	const selectedNode = selectedNodeId
+		? nodeById.get(selectedNodeId) || null
+		: null;
+	const selectedEdge = selectedEdgeId
+		? edgeById.get(selectedEdgeId) || null
+		: null;
 
 	const maxEdgeWeight = useMemo(
-		() => Math.max(1, ...graph.edges.map((e) => Math.max(e.totalWeightT, e.totalVolumeM3))),
+		() =>
+			Math.max(
+				1,
+				...graph.edges.map((e) => Math.max(e.totalWeightT, e.totalVolumeM3)),
+			),
 		[graph.edges],
 	);
 
 	// Order edges so selected / traced edges paint on top without hover-triggered re-sorting
 	const orderedEdges = useMemo(() => {
 		return graph.edges.slice().sort((a, b) => {
-			const scoreA = (selectedEdgeId === a.id ? 2 : 0) + (traced?.edgeIds.has(a.id) ? 1 : 0);
-			const scoreB = (selectedEdgeId === b.id ? 2 : 0) + (traced?.edgeIds.has(b.id) ? 1 : 0);
+			const scoreA =
+				(selectedEdgeId === a.id ? 2 : 0) + (traced?.edgeIds.has(a.id) ? 1 : 0);
+			const scoreB =
+				(selectedEdgeId === b.id ? 2 : 0) + (traced?.edgeIds.has(b.id) ? 1 : 0);
 			return scoreA - scoreB;
 		});
 	}, [graph.edges, selectedEdgeId, traced]);
@@ -939,7 +1091,10 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 		e.currentTarget.setPointerCapture(e.pointerId);
 	};
 
-	const handleNodePointerDown = (e: React.PointerEvent<SVGGElement>, node: ChainGraphNode) => {
+	const handleNodePointerDown = (
+		e: React.PointerEvent<SVGGElement>,
+		node: ChainGraphNode,
+	) => {
 		e.stopPropagation();
 		if (e.button !== 0) return;
 		dragRef.current = {
@@ -951,7 +1106,9 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 			originY: node.y,
 			didDrag: false,
 		};
-		(e.currentTarget.ownerSVGElement as SVGSVGElement | null)?.setPointerCapture(e.pointerId);
+		(
+			e.currentTarget.ownerSVGElement as SVGSVGElement | null
+		)?.setPointerCapture(e.pointerId);
 	};
 
 	const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -979,7 +1136,12 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 		pendingDragRef.current =
 			drag.mode === "pan"
 				? { mode: "pan", x: drag.originX + dx, y: drag.originY + dy }
-				: { mode: "node", nodeId: drag.nodeId, x: drag.originX + dx / view.k, y: drag.originY + dy / view.k };
+				: {
+						mode: "node",
+						nodeId: drag.nodeId,
+						x: drag.originX + dx / view.k,
+						y: drag.originY + dy / view.k,
+					};
 		if (rafRef.current === null) {
 			rafRef.current = window.requestAnimationFrame(() => {
 				rafRef.current = null;
@@ -990,7 +1152,10 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 					setView((prev) => ({ ...prev, x: next.x, y: next.y }));
 				} else if (next.nodeId) {
 					const id = next.nodeId;
-					setNodeOverrides((prev) => ({ ...prev, [id]: { x: next.x, y: next.y } }));
+					setNodeOverrides((prev) => ({
+						...prev,
+						[id]: { x: next.x, y: next.y },
+					}));
 					if (onNodeMove) {
 						const now = Date.now();
 						if (now - lastNodeMoveSentRef.current >= 50) {
@@ -1023,7 +1188,10 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 				setView((prev) => ({ ...prev, x: pending.x, y: pending.y }));
 			} else if (pending.nodeId) {
 				const id = pending.nodeId;
-				setNodeOverrides((prev) => ({ ...prev, [id]: { x: pending.x, y: pending.y } }));
+				setNodeOverrides((prev) => ({
+					...prev,
+					[id]: { x: pending.x, y: pending.y },
+				}));
 			}
 		}
 		const drag = dragRef.current;
@@ -1087,11 +1255,17 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 	};
 
 	const selectedNodeInbound = useMemo(
-		() => (selectedNode ? graph.edges.filter((e) => e.target === selectedNode.id) : []),
+		() =>
+			selectedNode
+				? graph.edges.filter((e) => e.target === selectedNode.id)
+				: [],
 		[selectedNode, graph.edges],
 	);
 	const selectedNodeOutbound = useMemo(
-		() => (selectedNode ? graph.edges.filter((e) => e.source === selectedNode.id) : []),
+		() =>
+			selectedNode
+				? graph.edges.filter((e) => e.source === selectedNode.id)
+				: [],
 		[selectedNode, graph.edges],
 	);
 
@@ -1124,7 +1298,11 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 					spacing={0.75}
 					flexWrap="wrap"
 					useFlexGap
-					sx={{ width: "100%", alignItems: "center", justifyContent: "space-evenly" }}
+					sx={{
+						width: "100%",
+						alignItems: "center",
+						justifyContent: "space-evenly",
+					}}
 				>
 					<TextField
 						size="small"
@@ -1134,11 +1312,17 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 						InputProps={{
 							startAdornment: (
 								<InputAdornment position="start">
-									<SearchIcon fontSize="small" sx={{ color: "text.secondary" }} />
+									<SearchIcon
+										fontSize="small"
+										sx={{ color: "text.secondary" }}
+									/>
 								</InputAdornment>
 							),
 						}}
-						sx={{ width: 210, "& .MuiInputBase-input": { py: 0.55, fontSize: "0.78rem" } }}
+						sx={{
+							width: 210,
+							"& .MuiInputBase-input": { py: 0.55, fontSize: "0.78rem" },
+						}}
 					/>
 
 					{!skipExternalFlows && (
@@ -1164,10 +1348,22 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 							if (v) setLineMode(v);
 						}}
 					>
-						<ToggleButton value="grouped" sx={{ px: 0.9, py: 0.35, fontSize: "0.80rem", fontWeight: 700 }}>
+						<ToggleButton
+							value="grouped"
+							sx={{ px: 0.9, py: 0.35, fontSize: "0.80rem", fontWeight: 700 }}
+						>
 							Grouped
 						</ToggleButton>
-						<ToggleButton value="per_material" sx={{ px: 0.9, py: 0.3, fontSize: "0.72rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+						<ToggleButton
+							value="per_material"
+							sx={{
+								px: 0.9,
+								py: 0.3,
+								fontSize: "0.72rem",
+								fontWeight: 700,
+								whiteSpace: "nowrap",
+							}}
+						>
 							Per Mat
 						</ToggleButton>
 					</ToggleButtonGroup>
@@ -1184,26 +1380,83 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 								}
 							}}
 						>
-							<ToggleButton value="plans" sx={{ px: 0.9, py: 0.3, fontSize: "0.72rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+							<ToggleButton
+								value="plans"
+								sx={{
+									px: 0.9,
+									py: 0.3,
+									fontSize: "0.72rem",
+									fontWeight: 700,
+									whiteSpace: "nowrap",
+								}}
+							>
 								Plans
 							</ToggleButton>
-							<ToggleButton value="sectors" sx={{ px: 0.9, py: 0.3, fontSize: "0.72rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+							<ToggleButton
+								value="sectors"
+								sx={{
+									px: 0.9,
+									py: 0.3,
+									fontSize: "0.72rem",
+									fontWeight: 700,
+									whiteSpace: "nowrap",
+								}}
+							>
 								Sectors
 							</ToggleButton>
 						</ToggleButtonGroup>
 					)}
 
-					<Divider orientation="vertical" flexItem sx={{ mx: 0.25, my: 0.4, borderColor: "rgba(148,163,184,0.22)" }} />
+					<Divider
+						orientation="vertical"
+						flexItem
+						sx={{ mx: 0.25, my: 0.4, borderColor: "rgba(148,163,184,0.22)" }}
+					/>
 
 					{(
 						[
-							{ label: "CX In", active: !hideCxBuys, color: "#38bdf8", toggle: () => setHideCxBuys((v) => !v) },
-							{ label: "CX Out", active: !hideCxSells, color: "#10b981", toggle: () => setHideCxSells((v) => !v) },
-							{ label: "CTR In", active: !hideContracts, color: "#22d3ee", toggle: () => setHideContracts((v) => !v) },
-							{ label: "CTR Out", active: !hideContractsOut, color: "#f59e0b", toggle: () => setHideContractsOut((v) => !v) },
-							{ label: "Overflow", active: showStorage, color: "#a3e635", toggle: () => setShowStorage((v) => !v) },
-							{ label: "Labels", active: showAllLabels, color: "#c4b5fd", toggle: () => setShowAllLabels((v) => !v) },
-							{ label: "Freight", active: showFreight, color: "#cbd5e1", toggle: () => setShowFreight((v) => !v) },
+							{
+								label: "CX In",
+								active: !hideCxBuys,
+								color: "#38bdf8",
+								toggle: () => setHideCxBuys((v) => !v),
+							},
+							{
+								label: "CX Out",
+								active: !hideCxSells,
+								color: "#10b981",
+								toggle: () => setHideCxSells((v) => !v),
+							},
+							{
+								label: "CTR In",
+								active: !hideContracts,
+								color: "#22d3ee",
+								toggle: () => setHideContracts((v) => !v),
+							},
+							{
+								label: "CTR Out",
+								active: !hideContractsOut,
+								color: "#f59e0b",
+								toggle: () => setHideContractsOut((v) => !v),
+							},
+							{
+								label: "Overflow",
+								active: showStorage,
+								color: "#a3e635",
+								toggle: () => setShowStorage((v) => !v),
+							},
+							{
+								label: "Labels",
+								active: showAllLabels,
+								color: "#c4b5fd",
+								toggle: () => setShowAllLabels((v) => !v),
+							},
+							{
+								label: "Freight",
+								active: showFreight,
+								color: "#cbd5e1",
+								toggle: () => setShowFreight((v) => !v),
+							},
 						] as const
 					).map((item) => (
 						<Chip
@@ -1218,7 +1471,9 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 								fontWeight: 700,
 								cursor: "pointer",
 								whiteSpace: "nowrap",
-								borderColor: item.active ? item.color : "rgba(148,163,184,0.28)",
+								borderColor: item.active
+									? item.color
+									: "rgba(148,163,184,0.28)",
 								bgcolor: item.active ? `${item.color}26` : "transparent",
 								color: item.active ? item.color : "text.disabled",
 								"&:hover": { bgcolor: `${item.color}33` },
@@ -1234,7 +1489,11 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 									onChange={(e) => setIncludeMembers(e.target.checked)}
 								/>
 							}
-							label={<Typography variant="caption" fontWeight={600}>Coop</Typography>}
+							label={
+								<Typography variant="caption" fontWeight={600}>
+									Coop
+								</Typography>
+							}
 							sx={{ m: 0 }}
 						/>
 					)}
@@ -1252,15 +1511,30 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 			</Paper>
 
 			{error && (
-				<Alert severity="warning" sx={{ py: 0.25, fontSize: "0.78rem" }} onClose={() => setError(null)}>
+				<Alert
+					severity="warning"
+					sx={{ py: 0.25, fontSize: "0.78rem" }}
+					onClose={() => setError(null)}
+				>
 					{error} — showing plan-only graph flows until backend responds.
 				</Alert>
 			)}
 
 			{/* Summary KPI Strip */}
 			{!skipExternalFlows && sectors.length > 0 && (
-				<Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap alignItems="center">
-					<Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ fontSize: "0.75rem" }}>
+				<Stack
+					direction="row"
+					spacing={0.6}
+					flexWrap="wrap"
+					useFlexGap
+					alignItems="center"
+				>
+					<Typography
+						variant="caption"
+						color="text.secondary"
+						fontWeight={700}
+						sx={{ fontSize: "0.75rem" }}
+					>
 						Sectors:
 					</Typography>
 					<Chip
@@ -1269,7 +1543,12 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 						variant={selectedSectorIds.length === 0 ? "filled" : "outlined"}
 						color={selectedSectorIds.length === 0 ? "primary" : "default"}
 						onClick={() => setSelectedSectorIds([])}
-						sx={{ height: 21, fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}
+						sx={{
+							height: 21,
+							fontSize: "0.75rem",
+							fontWeight: 700,
+							cursor: "pointer",
+						}}
 					/>
 					{sectors.map((sec) => {
 						const active = selectedSectorIds.includes(sec.id);
@@ -1280,7 +1559,9 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 								label={sec.name}
 								onClick={() =>
 									setSelectedSectorIds((prev) =>
-										prev.includes(sec.id) ? prev.filter((id) => id !== sec.id) : [...prev, sec.id],
+										prev.includes(sec.id)
+											? prev.filter((id) => id !== sec.id)
+											: [...prev, sec.id],
 									)
 								}
 								sx={{
@@ -1305,8 +1586,17 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 									: [...prev, "__unassigned__"],
 							)
 						}
-						variant={selectedSectorIds.includes("__unassigned__") ? "filled" : "outlined"}
-						sx={{ height: 21, fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}
+						variant={
+							selectedSectorIds.includes("__unassigned__")
+								? "filled"
+								: "outlined"
+						}
+						sx={{
+							height: 21,
+							fontSize: "0.75rem",
+							fontWeight: 700,
+							cursor: "pointer",
+						}}
 					/>
 					{sectors.length >= 2 && onAddSectorTransfer && (
 						<Chip
@@ -1340,7 +1630,11 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 					}}
 				>
 					<Stack direction="row" flexWrap="wrap" gap={0.6} alignItems="center">
-						<Typography variant="caption" fontWeight={800} sx={{ color: "#7dd3fc" }}>
+						<Typography
+							variant="caption"
+							fontWeight={800}
+							sx={{ color: "#7dd3fc" }}
+						>
 							Reroute Between Sectors:
 						</Typography>
 						<Select
@@ -1348,11 +1642,17 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 							displayEmpty
 							value={linkFromSec}
 							onChange={(e) => setLinkFromSec(String(e.target.value))}
-							sx={{ fontSize: "0.80rem", minWidth: 110, "& .MuiSelect-select": { py: 0.35 } }}
+							sx={{
+								fontSize: "0.80rem",
+								minWidth: 110,
+								"& .MuiSelect-select": { py: 0.35 },
+							}}
 						>
 							<MenuItem value="">From sector…</MenuItem>
 							{sectors.map((s) => (
-								<MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>
+								<MenuItem key={s.id} value={s.id}>
+									{s.name}
+								</MenuItem>
 							))}
 						</Select>
 						<TextField
@@ -1360,12 +1660,21 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 							placeholder="Ticker (e.g. AL)"
 							value={linkTicker}
 							onChange={(e) => setLinkTicker(e.target.value.toUpperCase())}
-							sx={{ width: 105, "& .MuiInputBase-input": { py: 0.35, px: 0.65, fontSize: "0.80rem" } }}
+							sx={{
+								width: 105,
+								"& .MuiInputBase-input": {
+									py: 0.35,
+									px: 0.65,
+									fontSize: "0.80rem",
+								},
+							}}
 						/>
 						<Select
 							size="small"
 							value={linkMode}
-							onChange={(e) => setLinkMode(e.target.value as "pct" | "remaining")}
+							onChange={(e) =>
+								setLinkMode(e.target.value as "pct" | "remaining")
+							}
 							sx={{ fontSize: "0.80rem", "& .MuiSelect-select": { py: 0.35 } }}
 						>
 							<MenuItem value="pct">% of output</MenuItem>
@@ -1377,28 +1686,52 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 								type="number"
 								label="%"
 								value={linkPct}
-								onChange={(e) => setLinkPct(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+								onChange={(e) =>
+									setLinkPct(
+										Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+									)
+								}
 								inputProps={{ min: 0, max: 100 }}
-								sx={{ width: 64, "& .MuiInputBase-input": { py: 0.35, px: 0.6, fontSize: "0.80rem" } }}
+								sx={{
+									width: 64,
+									"& .MuiInputBase-input": {
+										py: 0.35,
+										px: 0.6,
+										fontSize: "0.80rem",
+									},
+								}}
 							/>
 						)}
-						<Typography variant="caption" color="text.secondary">→</Typography>
+						<Typography variant="caption" color="text.secondary">
+							→
+						</Typography>
 						<Select
 							size="small"
 							displayEmpty
 							value={linkToSec}
 							onChange={(e) => setLinkToSec(String(e.target.value))}
-							sx={{ fontSize: "0.80rem", minWidth: 110, "& .MuiSelect-select": { py: 0.35 } }}
+							sx={{
+								fontSize: "0.80rem",
+								minWidth: 110,
+								"& .MuiSelect-select": { py: 0.35 },
+							}}
 						>
 							<MenuItem value="">To sector…</MenuItem>
 							{sectors.map((s) => (
-								<MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>
+								<MenuItem key={s.id} value={s.id}>
+									{s.name}
+								</MenuItem>
 							))}
 						</Select>
 						<Button
 							size="small"
 							variant="contained"
-							disabled={!linkFromSec || !linkToSec || linkFromSec === linkToSec || !linkTicker.trim()}
+							disabled={
+								!linkFromSec ||
+								!linkToSec ||
+								linkFromSec === linkToSec ||
+								!linkTicker.trim()
+							}
 							onClick={() => {
 								onAddSectorTransfer({
 									fromSectorId: linkFromSec,
@@ -1418,8 +1751,12 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 					{sectorTransfers.length > 0 && (
 						<Stack direction="row" flexWrap="wrap" gap={0.5}>
 							{sectorTransfers.map((tr) => {
-								const fName = sectors.find((s) => s.id === tr.fromSectorId)?.name || tr.fromSectorId;
-								const tName = sectors.find((s) => s.id === tr.toSectorId)?.name || tr.toSectorId;
+								const fName =
+									sectors.find((s) => s.id === tr.fromSectorId)?.name ||
+									tr.fromSectorId;
+								const tName =
+									sectors.find((s) => s.id === tr.toSectorId)?.name ||
+									tr.toSectorId;
 								return (
 									<Chip
 										key={tr.id}
@@ -1435,33 +1772,68 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 				</Paper>
 			)}
 
-			<Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap alignItems="center">
-				<Chip size="small" label={`${graph.summary.baseCount} Bases`} sx={{ fontWeight: 700, fontSize: "0.80rem" }} />
+			<Stack
+				direction="row"
+				spacing={0.75}
+				flexWrap="wrap"
+				useFlexGap
+				alignItems="center"
+			>
+				<Chip
+					size="small"
+					label={`${graph.summary.baseCount} Bases`}
+					sx={{ fontWeight: 700, fontSize: "0.80rem" }}
+				/>
 				<Chip
 					size="small"
 					label={`${graph.summary.internalEdgeCount} Internal Links`}
-					sx={{ fontWeight: 700, fontSize: "0.80rem", bgcolor: "rgba(139, 124, 246, 0.16)", color: "#c4b5fd" }}
+					sx={{
+						fontWeight: 700,
+						fontSize: "0.80rem",
+						bgcolor: "rgba(139, 124, 246, 0.16)",
+						color: "#c4b5fd",
+					}}
 				/>
 				<Chip
 					size="small"
 					label={`${graph.summary.cxNodeCount} CX`}
-					sx={{ fontWeight: 700, fontSize: "0.80rem", bgcolor: "rgba(16, 185, 129, 0.14)", color: "#6ee7b7" }}
+					sx={{
+						fontWeight: 700,
+						fontSize: "0.80rem",
+						bgcolor: "rgba(16, 185, 129, 0.14)",
+						color: "#6ee7b7",
+					}}
 				/>
 				<Chip
 					size="small"
 					label={`${graph.summary.contractPartnerCount} Contract Partners`}
-					sx={{ fontWeight: 700, fontSize: "0.80rem", bgcolor: "rgba(245, 158, 11, 0.15)", color: "#fcd34d" }}
+					sx={{
+						fontWeight: 700,
+						fontSize: "0.80rem",
+						bgcolor: "rgba(245, 158, 11, 0.15)",
+						color: "#fcd34d",
+					}}
 				/>
 				<Chip
 					size="small"
 					label={`${graph.summary.storageMaterialCount} Stored Mats`}
-					sx={{ fontWeight: 700, fontSize: "0.80rem", bgcolor: "rgba(163, 230, 53, 0.14)", color: "#bef264" }}
+					sx={{
+						fontWeight: 700,
+						fontSize: "0.80rem",
+						bgcolor: "rgba(163, 230, 53, 0.14)",
+						color: "#bef264",
+					}}
 				/>
 				{graph.summary.totalCxSellRevenuePerDay > 0 && (
 					<Chip
 						size="small"
 						label={`CX Sell: +$${formatCompactCurrency(graph.summary.totalCxSellRevenuePerDay)}/d`}
-						sx={{ fontWeight: 700, fontSize: "0.80rem", bgcolor: "rgba(16, 185, 129, 0.18)", color: "#6ee7b7" }}
+						sx={{
+							fontWeight: 700,
+							fontSize: "0.80rem",
+							bgcolor: "rgba(16, 185, 129, 0.18)",
+							color: "#6ee7b7",
+						}}
 					/>
 				)}
 				{graph.summary.missingInputMaterialCount > 0 ? (
@@ -1482,7 +1854,12 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 					<Chip
 						size="small"
 						label="✓ 0 Missing Inputs"
-						sx={{ fontWeight: 700, fontSize: "0.80rem", bgcolor: "rgba(16, 185, 129, 0.14)", color: "#6ee7b7" }}
+						sx={{
+							fontWeight: 700,
+							fontSize: "0.80rem",
+							bgcolor: "rgba(16, 185, 129, 0.14)",
+							color: "#6ee7b7",
+						}}
 					/>
 				)}
 				{cxBuyRuleCount > 0 && (
@@ -1513,83 +1890,112 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 						}}
 					/>
 				)}
-				<Typography variant="caption" color="text.secondary" sx={{ ml: "auto", fontVariantNumeric: "tabular-nums" }}>
-					Internal freight: <strong>{graph.summary.totalInternalWeightT.toFixed(1)} t/d</strong> ·{" "}
+				<Typography
+					variant="caption"
+					color="text.secondary"
+					sx={{ ml: "auto", fontVariantNumeric: "tabular-nums" }}
+				>
+					Internal freight:{" "}
+					<strong>{graph.summary.totalInternalWeightT.toFixed(1)} t/d</strong> ·{" "}
 					<strong>{graph.summary.totalInternalVolumeM3.toFixed(1)} m³/d</strong>
 					{externalFlows && (
 						<>
-							{" "}· DB ({externalFlows.isAllTime ? `all time, ${externalFlows.effectiveDays || 30}d span` : `${days}d`}):{" "}
-							{externalFlows.cx.openOrders.length} open,{" "}
-							{externalFlows.cx.recentTrades.length} traded, {externalFlows.contracts.length} contract lines
+							{" "}
+							· DB (
+							{externalFlows.isAllTime
+								? `all time, ${externalFlows.effectiveDays || 30}d span`
+								: `${days}d`}
+							): {externalFlows.cx.openOrders.length} open,{" "}
+							{externalFlows.cx.recentTrades.length} traded,{" "}
+							{externalFlows.contracts.length} contract lines
 						</>
 					)}
 				</Typography>
 			</Stack>
 
 			{/* Main Graph Canvas + Inspector Drawer */}
-			{showMissingBar && (missingChecklist.length > 0 || cxBuyRuleCount > 0) && (
-				<Paper
-					variant="outlined"
-					sx={{
-						p: 0.75,
-						bgcolor: "rgba(239, 68, 68, 0.06)",
-						borderColor: "rgba(239, 68, 68, 0.35)",
-						display: "flex",
-						flexDirection: "column",
-						gap: 0.6,
-					}}
-				>
-					{missingChecklist.length > 0 && (
-						<Stack direction="row" flexWrap="wrap" gap={0.6} alignItems="center">
-							<Typography variant="caption" fontWeight={800} sx={{ color: "#fca5a5" }}>
-								Missing Inputs (build plan or mark CX Buy):
-							</Typography>
-							{missingChecklist.map((item) => (
-								<Chip
-									key={item.ticker}
-									size="small"
-									label={`${item.ticker}: -${formatCompactQty(item.totalDeficit)}/d · $${formatCompactCurrency(item.dailyCost)}/d · Buy CX`}
-									onClick={() => setInputSourcing(item.ticker, "cx_buy")}
-									sx={{
-										fontSize: "0.80rem",
-										fontWeight: 700,
-										cursor: "pointer",
-										bgcolor: "rgba(239, 68, 68, 0.16)",
-										color: "#fecaca",
-										"&:hover": { bgcolor: "rgba(56, 189, 248, 0.25)" },
-									}}
-								/>
-							))}
-						</Stack>
-					)}
-					{cxBuyRuleCount > 0 && (
-						<Stack direction="row" flexWrap="wrap" gap={0.6} alignItems="center">
-							<Typography variant="caption" fontWeight={800} sx={{ color: "#7dd3fc" }}>
-								Approved CX Buys:
-							</Typography>
-							{Object.entries(inputSourcingRules)
-								.filter(([, m]) => m === "cx_buy")
-								.map(([ticker]) => (
+			{showMissingBar &&
+				(missingChecklist.length > 0 || cxBuyRuleCount > 0) && (
+					<Paper
+						variant="outlined"
+						sx={{
+							p: 0.75,
+							bgcolor: "rgba(239, 68, 68, 0.06)",
+							borderColor: "rgba(239, 68, 68, 0.35)",
+							display: "flex",
+							flexDirection: "column",
+							gap: 0.6,
+						}}
+					>
+						{missingChecklist.length > 0 && (
+							<Stack
+								direction="row"
+								flexWrap="wrap"
+								gap={0.6}
+								alignItems="center"
+							>
+								<Typography
+									variant="caption"
+									fontWeight={800}
+									sx={{ color: "#fca5a5" }}
+								>
+									Missing Inputs (build plan or mark CX Buy):
+								</Typography>
+								{missingChecklist.map((item) => (
 									<Chip
-										key={ticker}
+										key={item.ticker}
 										size="small"
-										label={`${ticker} (CX Buy)`}
-										onDelete={() => setInputSourcing(ticker, "produce")}
-										sx={{ fontSize: "0.80rem", fontWeight: 700 }}
+										label={`${item.ticker}: -${formatCompactQty(item.totalDeficit)}/d · $${formatCompactCurrency(item.dailyCost)}/d · Buy CX`}
+										onClick={() => setInputSourcing(item.ticker, "cx_buy")}
+										sx={{
+											fontSize: "0.80rem",
+											fontWeight: 700,
+											cursor: "pointer",
+											bgcolor: "rgba(239, 68, 68, 0.16)",
+											color: "#fecaca",
+											"&:hover": { bgcolor: "rgba(56, 189, 248, 0.25)" },
+										}}
 									/>
 								))}
-							<Button
-								size="small"
-								color="inherit"
-								onClick={clearAllInputRules}
-								sx={{ ml: "auto", fontSize: "0.75rem", py: 0.1 }}
+							</Stack>
+						)}
+						{cxBuyRuleCount > 0 && (
+							<Stack
+								direction="row"
+								flexWrap="wrap"
+								gap={0.6}
+								alignItems="center"
 							>
-								Clear CX Buys
-							</Button>
-						</Stack>
-					)}
-				</Paper>
-			)}
+								<Typography
+									variant="caption"
+									fontWeight={800}
+									sx={{ color: "#7dd3fc" }}
+								>
+									Approved CX Buys:
+								</Typography>
+								{Object.entries(inputSourcingRules)
+									.filter(([, m]) => m === "cx_buy")
+									.map(([ticker]) => (
+										<Chip
+											key={ticker}
+											size="small"
+											label={`${ticker} (CX Buy)`}
+											onDelete={() => setInputSourcing(ticker, "produce")}
+											sx={{ fontSize: "0.80rem", fontWeight: 700 }}
+										/>
+									))}
+								<Button
+									size="small"
+									color="inherit"
+									onClick={clearAllInputRules}
+									sx={{ ml: "auto", fontSize: "0.75rem", py: 0.1 }}
+								>
+									Clear CX Buys
+								</Button>
+							</Stack>
+						)}
+					</Paper>
+				)}
 
 			{showRulesBar && fixedRuleCount > 0 && (
 				<Paper
@@ -1637,7 +2043,10 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 					flex: 1,
 					minHeight: 460,
 					display: "grid",
-					gridTemplateColumns: selectedNode || selectedEdge ? { xs: "1fr", lg: "minmax(0, 1fr) 360px" } : "1fr",
+					gridTemplateColumns:
+						selectedNode || selectedEdge
+							? { xs: "1fr", lg: "minmax(0, 1fr) 360px" }
+							: "1fr",
 					gap: 1,
 				}}
 			>
@@ -1675,8 +2084,18 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 								.ecg-edge .ecg-hover-pill { opacity: 0; pointer-events: none; }
 								.ecg-edge:hover .ecg-hover-pill { opacity: 1; }
 							`}</style>
-							<pattern id="empire-chain-grid" width="28" height="28" patternUnits="userSpaceOnUse">
-								<circle cx="1.5" cy="1.5" r="1" fill="rgba(148, 163, 184, 0.14)" />
+							<pattern
+								id="empire-chain-grid"
+								width="28"
+								height="28"
+								patternUnits="userSpaceOnUse"
+							>
+								<circle
+									cx="1.5"
+									cy="1.5"
+									r="1"
+									fill="rgba(148, 163, 184, 0.14)"
+								/>
 							</pattern>
 							<marker
 								id="ecg-arrow"
@@ -1730,7 +2149,9 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 											const startY = e.clientY;
 											const zoom = view.k || 1;
 											const memberStarts = positionedNodes
-												.filter((n) => n.kind === "base" && n.sectorId === sb.id)
+												.filter(
+													(n) => n.kind === "base" && n.sectorId === sb.id,
+												)
 												.map((n) => ({ id: n.id, x: n.x, y: n.y }));
 											if (memberStarts.length === 0) return;
 											const onMove = (ev: PointerEvent) => {
@@ -1739,7 +2160,10 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 												setNodeOverrides((prev) => {
 													const next = { ...prev };
 													for (const ms of memberStarts) {
-														next[ms.id] = { x: Math.round(ms.x + dx), y: Math.round(ms.y + dy) };
+														next[ms.id] = {
+															x: Math.round(ms.x + dx),
+															y: Math.round(ms.y + dy),
+														};
 													}
 													return next;
 												});
@@ -1755,12 +2179,20 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 										<rect
 											x={sb.x + 10}
 											y={sb.y + 7}
-											width={Math.min(sb.width - 20, Math.max(78, (sb.name.length + 5) * 7.2))}
+											width={Math.min(
+												sb.width - 20,
+												Math.max(78, (sb.name.length + 5) * 7.2),
+											)}
 											height={18}
 											rx={5}
 											fill={`${sb.color}29`}
 										/>
-										<circle cx={sb.x + 20} cy={sb.y + 16} r={3.5} fill={sb.color} />
+										<circle
+											cx={sb.x + 20}
+											cy={sb.y + 16}
+											r={3.5}
+											fill={sb.color}
+										/>
 										<text
 											x={sb.x + 28}
 											y={sb.y + 19.5}
@@ -1784,14 +2216,19 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 								const isSelected = selectedEdgeId === edge.id;
 								const isInTrace = traced ? traced.edgeIds.has(edge.id) : false;
 								const isSearchHit = searchMatches
-									? searchMatches.has(edge.source) || searchMatches.has(edge.target)
+									? searchMatches.has(edge.source) ||
+										searchMatches.has(edge.target)
 									: true;
-								const dimmed = (traced && !isInTrace) || (!traced && searchMatches && !isSearchHit);
+								const dimmed =
+									(traced && !isInTrace) ||
+									(!traced && searchMatches && !isSearchHit);
 
 								const startX = from.x + from.width;
-								const startY = from.y + from.height / 2 + (edge.sourcePortOffset || 0);
+								const startY =
+									from.y + from.height / 2 + (edge.sourcePortOffset || 0);
 								const endX = to.x;
-								const endY = to.y + to.height / 2 + (edge.targetPortOffset || 0);
+								const endY =
+									to.y + to.height / 2 + (edge.targetPortOffset || 0);
 
 								const dx = endX - startX;
 								const curveBend = Math.max(72, Math.abs(dx) * 0.45);
@@ -1802,15 +2239,30 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 								const c2x = dx >= 0 ? endX - curveBend : endX - 90;
 								const c2y = endY + shift;
 
-								const mid = cubicPoint(edge.labelT, startX, startY, c1x, c1y, c2x, c2y, endX, endY);
+								const mid = cubicPoint(
+									edge.labelT,
+									startX,
+									startY,
+									c1x,
+									c1y,
+									c2x,
+									c2y,
+									endX,
+									endY,
+								);
 
-								const loadRatio = Math.max(edge.totalWeightT, edge.totalVolumeM3) / maxEdgeWeight;
+								const loadRatio =
+									Math.max(edge.totalWeightT, edge.totalVolumeM3) /
+									maxEdgeWeight;
 								const baseStroke = 1.5 + Math.min(3.2, loadRatio * 3.2);
 								const active = isSelected || isInTrace;
 								const strokeColor = active ? "#facc15" : edge.accent;
 
 								// Show pills statically for active/traced/internal or All Labels; pure CSS shows pill on hover with zero re-renders!
-								const alwaysShowPill = showAllLabels || active || (!traced && edge.kind === "internal");
+								const alwaysShowPill =
+									showAllLabels ||
+									active ||
+									(!traced && edge.kind === "internal");
 								const pillW = showFreight ? 136 : 114;
 								const pillH = showFreight ? 28 : 18;
 								const freightText = `${edge.totalWeightT.toFixed(0)}t · ${edge.totalVolumeM3.toFixed(0)}m³`;
@@ -1819,7 +2271,15 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 									<g
 										key={edge.id}
 										className="ecg-edge"
-										opacity={dimmed ? 0.11 : active ? 1 : edge.kind === "internal" ? 0.85 : 0.48}
+										opacity={
+											dimmed
+												? 0.11
+												: active
+													? 1
+													: edge.kind === "internal"
+														? 0.85
+														: 0.48
+										}
 										style={{ cursor: "pointer" }}
 										onPointerDown={(ev) => {
 											ev.stopPropagation();
@@ -1841,11 +2301,14 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 													? "6 3"
 													: edge.kind === "storage_surplus"
 														? "5 4"
-														: edge.kind === "contract_buy" || edge.kind === "contract_sell"
+														: edge.kind === "contract_buy" ||
+															  edge.kind === "contract_sell"
 															? "7 3"
 															: undefined
 											}
-											markerEnd={active ? "url(#ecg-arrow-active)" : "url(#ecg-arrow)"}
+											markerEnd={
+												active ? "url(#ecg-arrow-active)" : "url(#ecg-arrow)"
+											}
 										/>
 										<path
 											d={`M ${startX} ${startY} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${endX} ${endY}`}
@@ -1853,7 +2316,9 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 											stroke="transparent"
 											strokeWidth={14}
 										/>
-										<g className={alwaysShowPill ? undefined : "ecg-hover-pill"}>
+										<g
+											className={alwaysShowPill ? undefined : "ecg-hover-pill"}
+										>
 											<rect
 												x={mid.x - pillW / 2}
 												y={mid.y - pillH / 2}
@@ -1897,8 +2362,12 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 								const meta = NODE_KIND_META[node.kind];
 								const isSelected = selectedNodeId === node.id;
 								const isInTrace = traced ? traced.nodeIds.has(node.id) : false;
-								const isSearchHit = searchMatches ? searchMatches.has(node.id) : true;
-								const dimmed = (traced && !isInTrace) || (!traced && searchMatches && !isSearchHit);
+								const isSearchHit = searchMatches
+									? searchMatches.has(node.id)
+									: true;
+								const dimmed =
+									(traced && !isInTrace) ||
+									(!traced && searchMatches && !isSearchHit);
 
 								const bgFill =
 									node.kind === "base"
@@ -1936,12 +2405,32 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 															? "#fde047"
 															: node.kind === "base" && node.isOwnBase === false
 																? "#f59e0b"
-																: node.kind === "base" && node.isOwnBase && node.ownerName
+																: node.kind === "base" &&
+																	  node.isOwnBase &&
+																	  node.ownerName
 																	? "#22c55e"
 																	: node.accent
 											}
-											strokeOpacity={isSelected ? 1 : hasMissing ? 0.8 : isInTrace ? 0.9 : node.kind === "base" && node.ownerName ? 0.85 : 0.55}
-											strokeWidth={isSelected ? 2.5 : hasMissing ? 1.7 : node.kind === "base" && node.isOwnBase ? 1.9 : 1.3}
+											strokeOpacity={
+												isSelected
+													? 1
+													: hasMissing
+														? 0.8
+														: isInTrace
+															? 0.9
+															: node.kind === "base" && node.ownerName
+																? 0.85
+																: 0.55
+											}
+											strokeWidth={
+												isSelected
+													? 2.5
+													: hasMissing
+														? 1.7
+														: node.kind === "base" && node.isOwnBase
+															? 1.9
+															: 1.3
+											}
 											strokeDasharray={node.isManualCoop ? "5 3" : undefined}
 										/>
 										<rect
@@ -1955,7 +2444,12 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 										<rect
 											x={12}
 											y={9}
-											width={node.kind === "contract_buy" || node.kind === "contract_sell" ? 56 : 54}
+											width={
+												node.kind === "contract_buy" ||
+												node.kind === "contract_sell"
+													? 56
+													: 54
+											}
 											height={16}
 											rx={4}
 											fill={`${meta.color}28`}
@@ -1969,7 +2463,12 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 											letterSpacing="0.4"
 										>
 											{node.kind === "base" && node.ownerName
-												? truncate(node.isOwnBase ? "YOU" : node.ownerName.toUpperCase(), 7)
+												? truncate(
+														node.isOwnBase
+															? "YOU"
+															: node.ownerName.toUpperCase(),
+														7,
+													)
 												: meta.badge}
 										</text>
 										{hasMissing && (
@@ -1994,37 +2493,102 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 												</text>
 											</>
 										)}
-										{node.kind === "base" && node.isLiveSync && !node.isManualCoop && (
-											<>
-												<rect x={node.width - 42} y={9} width={32} height={16} rx={4} fill="rgba(16,185,129,0.2)" />
-												<text x={node.width - 26} y={20} textAnchor="middle" fill="#6ee7b7" fontSize="8" fontWeight="800">
-													LIVE
-												</text>
-											</>
-										)}
+										{node.kind === "base" &&
+											node.isLiveSync &&
+											!node.isManualCoop && (
+												<>
+													<rect
+														x={node.width - 42}
+														y={9}
+														width={32}
+														height={16}
+														rx={4}
+														fill="rgba(16,185,129,0.2)"
+													/>
+													<text
+														x={node.width - 26}
+														y={20}
+														textAnchor="middle"
+														fill="#6ee7b7"
+														fontSize="8"
+														fontWeight="800"
+													>
+														LIVE
+													</text>
+												</>
+											)}
 										{node.kind === "base" && node.isManualCoop && (
 											<>
-												<rect x={node.width - 54} y={9} width={44} height={16} rx={4} fill="rgba(245,158,11,0.22)" />
-												<text x={node.width - 32} y={20} textAnchor="middle" fill="#fcd34d" fontSize="7.5" fontWeight="800">
+												<rect
+													x={node.width - 54}
+													y={9}
+													width={44}
+													height={16}
+													rx={4}
+													fill="rgba(245,158,11,0.22)"
+												/>
+												<text
+													x={node.width - 32}
+													y={20}
+													textAnchor="middle"
+													fill="#fcd34d"
+													fontSize="7.5"
+													fontWeight="800"
+												>
 													MANUAL
 												</text>
 											</>
 										)}
-										{node.kind === "base" && !node.isLiveSync && !node.isManualCoop && node.cogc && node.cogc !== "NONE" && (
-											<text x={node.width - 10} y={20} textAnchor="end" fill="#cbd5e1" fontSize="8" fontWeight="700">
-												{truncate(node.cogc, 10)}
-											</text>
-										)}
-										<text x={12} y={42} fill="#f8fafc" fontSize="13" fontWeight="800">
+										{node.kind === "base" &&
+											!node.isLiveSync &&
+											!node.isManualCoop &&
+											node.cogc &&
+											node.cogc !== "NONE" && (
+												<text
+													x={node.width - 10}
+													y={20}
+													textAnchor="end"
+													fill="#cbd5e1"
+													fontSize="8"
+													fontWeight="700"
+												>
+													{truncate(node.cogc, 10)}
+												</text>
+											)}
+										<text
+											x={12}
+											y={42}
+											fill="#f8fafc"
+											fontSize="13"
+											fontWeight="800"
+										>
 											{truncate(node.label, 24)}
 										</text>
-										<text x={12} y={56} fill="#94a3b8" fontSize="9.5" fontWeight="600">
+										<text
+											x={12}
+											y={56}
+											fill="#94a3b8"
+											fontSize="9.5"
+											fontWeight="600"
+										>
 											{truncate(node.subtitle, 29)}
 										</text>
-										<text x={12} y={73} fill={node.accent} fontSize="10.2" fontWeight="700">
+										<text
+											x={12}
+											y={73}
+											fill={node.accent}
+											fontSize="10.2"
+											fontWeight="700"
+										>
 											{truncate(node.primaryMetric, 29)}
 										</text>
-										<text x={12} y={86} fill="#cbd5e1" fontSize="8.8" fontWeight="600">
+										<text
+											x={12}
+											y={86}
+											fill="#cbd5e1"
+											fontSize="8.8"
+											fontWeight="600"
+										>
 											{truncate(node.secondaryMetric, 32)}
 										</text>
 									</g>
@@ -2033,9 +2597,17 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 
 							{/* Live WebSocket Collaborator Cursors (in graph world-space: 1:1 across ANY zoom/pan/resolution!) */}
 							{collabCursors.map((c) => {
-								const palette = ["#38bdf8", "#a78bfa", "#34d399", "#fbbf24", "#f472b6", "#fb7185"];
+								const palette = [
+									"#38bdf8",
+									"#a78bfa",
+									"#34d399",
+									"#fbbf24",
+									"#f472b6",
+									"#fb7185",
+								];
 								let h = 0;
-								for (let i = 0; i < c.userId.length; i++) h = (h * 31 + c.userId.charCodeAt(i)) >>> 0;
+								for (let i = 0; i < c.userId.length; i++)
+									h = (h * 31 + c.userId.charCodeAt(i)) >>> 0;
 								const col = palette[h % palette.length];
 								const inv = 1 / Math.max(0.35, view.k);
 								return (
@@ -2044,9 +2616,27 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 										transform={`translate(${c.x}, ${c.y}) scale(${inv})`}
 										pointerEvents="none"
 									>
-										<path d="M0 0 L5.5 13 L7.5 7.5 L13 5.5 Z" fill={col} stroke="#0b0e14" strokeWidth="1.2" />
-										<rect x="11" y="10" width={Math.max(36, c.displayName.length * 6.5 + 10)} height="16" rx="4" fill={col} />
-										<text x="16" y="21" fill="#0b0e14" fontSize="10" fontWeight="800">
+										<path
+											d="M0 0 L5.5 13 L7.5 7.5 L13 5.5 Z"
+											fill={col}
+											stroke="#0b0e14"
+											strokeWidth="1.2"
+										/>
+										<rect
+											x="11"
+											y="10"
+											width={Math.max(36, c.displayName.length * 6.5 + 10)}
+											height="16"
+											rx="4"
+											fill={col}
+										/>
+										<text
+											x="16"
+											y="21"
+											fill="#0b0e14"
+											fontSize="10"
+											fontWeight="800"
+										>
 											{c.displayName}
 										</text>
 									</g>
@@ -2083,9 +2673,24 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 								["Storage", "#a3e635"],
 							] as const
 						).map(([lbl, col]) => (
-							<Stack key={lbl} direction="row" spacing={0.5} alignItems="center">
-								<Box sx={{ width: 9, height: 9, borderRadius: "2px", bgcolor: col }} />
-								<Typography variant="caption" sx={{ fontSize: "0.75rem", color: "#cbd5e1" }}>
+							<Stack
+								key={lbl}
+								direction="row"
+								spacing={0.5}
+								alignItems="center"
+							>
+								<Box
+									sx={{
+										width: 9,
+										height: 9,
+										borderRadius: "2px",
+										bgcolor: col,
+									}}
+								/>
+								<Typography
+									variant="caption"
+									sx={{ fontSize: "0.75rem", color: "#cbd5e1" }}
+								>
 									{lbl}
 								</Typography>
 							</Stack>
@@ -2108,12 +2713,21 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 							gap: 1,
 						}}
 					>
-						<Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={1}>
+						<Stack
+							direction="row"
+							justifyContent="space-between"
+							alignItems="flex-start"
+							gap={1}
+						>
 							<Box sx={{ minWidth: 0 }}>
 								<Typography variant="subtitle2" fontWeight={800} noWrap>
 									{selectedNode ? selectedNode.label : "Route Breakdown"}
 								</Typography>
-								<Typography variant="caption" color="text.secondary" display="block">
+								<Typography
+									variant="caption"
+									color="text.secondary"
+									display="block"
+								>
 									{selectedNode
 										? selectedNode.subtitle
 										: `${nodeById.get(selectedEdge!.source)?.label || ""} → ${nodeById.get(selectedEdge!.target)?.label || ""}`}
@@ -2160,7 +2774,9 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 			</Box>
 
 			<Typography variant="caption" color="text.secondary">
-				<strong>{empireName}</strong> · Click any node to keep it selected & trace its flows · Click empty canvas to deselect · Hover lines to reveal exact qty &amp; % splits · Drag nodes freely (view-only).
+				<strong>{empireName}</strong> · Click any node to keep it selected &
+				trace its flows · Click empty canvas to deselect · Hover lines to reveal
+				exact qty &amp; % splits · Drag nodes freely (view-only).
 			</Typography>
 		</Box>
 	);
@@ -2169,15 +2785,30 @@ export const EmpireChainGraph: React.FC<EmpireChainGraphProps> = ({
 const EdgeInspector: React.FC<{ edge: ChainGraphEdge }> = ({ edge }) => (
 	<Stack spacing={1}>
 		<Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap>
-			<Chip size="small" label={edge.kind.replace("_", " ").toUpperCase()} sx={{ fontSize: "0.80rem", fontWeight: 700 }} />
-			<Chip size="small" variant="outlined" label={edge.shipClass} sx={{ fontSize: "0.80rem" }} />
+			<Chip
+				size="small"
+				label={edge.kind.replace("_", " ").toUpperCase()}
+				sx={{ fontSize: "0.80rem", fontWeight: 700 }}
+			/>
+			<Chip
+				size="small"
+				variant="outlined"
+				label={edge.shipClass}
+				sx={{ fontSize: "0.80rem" }}
+			/>
 			{edge.jumps !== null && (
-				<Chip size="small" variant="outlined" label={`${edge.jumps} jumps`} sx={{ fontSize: "0.80rem" }} />
+				<Chip
+					size="small"
+					variant="outlined"
+					label={`${edge.jumps} jumps`}
+					sx={{ fontSize: "0.80rem" }}
+				/>
 			)}
 		</Stack>
 		<Typography variant="caption" sx={{ fontVariantNumeric: "tabular-nums" }}>
-			Total: <strong>{edge.totalWeightT.toFixed(1)} t/d</strong> · <strong>{edge.totalVolumeM3.toFixed(1)} m³/d</strong> ·{" "}
-			Est. <strong>{formatCompactCurrency(edge.totalDailyValue)}/d</strong>
+			Total: <strong>{edge.totalWeightT.toFixed(1)} t/d</strong> ·{" "}
+			<strong>{edge.totalVolumeM3.toFixed(1)} m³/d</strong> · Est.{" "}
+			<strong>{formatCompactCurrency(edge.totalDailyValue)}/d</strong>
 		</Typography>
 		<Divider />
 		<Stack spacing={0.6}>
@@ -2191,17 +2822,30 @@ const EdgeInspector: React.FC<{ edge: ChainGraphEdge }> = ({ edge }) => (
 						borderLeft: `3px solid ${it.accent}`,
 					}}
 				>
-					<Stack direction="row" justifyContent="space-between" alignItems="center">
+					<Stack
+						direction="row"
+						justifyContent="space-between"
+						alignItems="center"
+					>
 						<MaterialBadge ticker={it.ticker} />
-						<Typography variant="caption" fontWeight={700} sx={{ fontVariantNumeric: "tabular-nums" }}>
+						<Typography
+							variant="caption"
+							fontWeight={700}
+							sx={{ fontVariantNumeric: "tabular-nums" }}
+						>
 							{formatCompactQty(it.qtyPerDay)}/d{" "}
 							<Box component="span" sx={{ color: "warning.main" }}>
 								({it.sharePct.toFixed(0)}%)
 							</Box>
 						</Typography>
 					</Stack>
-					<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.80rem" }}>
-						{it.weightT.toFixed(1)} t · {it.volumeM3.toFixed(1)} m³ · {formatCompactCurrency(it.dailyValue)}/d
+					<Typography
+						variant="caption"
+						color="text.secondary"
+						sx={{ fontSize: "0.80rem" }}
+					>
+						{it.weightT.toFixed(1)} t · {it.volumeM3.toFixed(1)} m³ ·{" "}
+						{formatCompactCurrency(it.dailyValue)}/d
 						{it.sourceDetail ? ` · ${it.sourceDetail}` : ""}
 					</Typography>
 				</Box>
@@ -2218,24 +2862,41 @@ const ContractsHubInspector: React.FC<{
 	const q = partnerQuery.trim().toLowerCase();
 
 	const grouped = useMemo(() => {
-		const map = new Map<string, { partnerName: string; partnerCode: string; items: EmpireContractFlow[]; totalDaily: number }>();
+		const map = new Map<
+			string,
+			{
+				partnerName: string;
+				partnerCode: string;
+				items: EmpireContractFlow[];
+				totalDaily: number;
+			}
+		>();
 		for (const c of contracts) {
 			if (
 				q &&
-				!`${c.partnerName} ${c.partnerCode} ${c.ticker} ${c.localId}`.toLowerCase().includes(q)
+				!`${c.partnerName} ${c.partnerCode} ${c.ticker} ${c.localId}`
+					.toLowerCase()
+					.includes(q)
 			) {
 				continue;
 			}
 			const key = (c.partnerCode || c.partnerName || "UNKNOWN").toUpperCase();
 			let grp = map.get(key);
 			if (!grp) {
-				grp = { partnerName: c.partnerName, partnerCode: c.partnerCode, items: [], totalDaily: 0 };
+				grp = {
+					partnerName: c.partnerName,
+					partnerCode: c.partnerCode,
+					items: [],
+					totalDaily: 0,
+				};
 				map.set(key, grp);
 			}
 			grp.items.push(c);
 			grp.totalDaily += Math.max(0, c.dailyRate);
 		}
-		return Array.from(map.values()).sort((a, b) => b.items.length - a.items.length || b.totalDaily - a.totalDaily);
+		return Array.from(map.values()).sort(
+			(a, b) => b.items.length - a.items.length || b.totalDaily - a.totalDaily,
+		);
 	}, [contracts, q]);
 
 	return (
@@ -2280,13 +2941,25 @@ const ContractsHubInspector: React.FC<{
 								"&:before": { display: "none" },
 							}}
 						>
-							<AccordionSummary expandIcon={<ExpandMoreIcon fontSize="small" />} sx={{ minHeight: 34, px: 1 }}>
-								<Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ width: "100%", pr: 0.5 }}>
+							<AccordionSummary
+								expandIcon={<ExpandMoreIcon fontSize="small" />}
+								sx={{ minHeight: 34, px: 1 }}
+							>
+								<Stack
+									direction="row"
+									justifyContent="space-between"
+									alignItems="center"
+									sx={{ width: "100%", pr: 0.5 }}
+								>
 									<Typography variant="caption" fontWeight={800} noWrap>
 										{g.partnerCode ? `${g.partnerCode} · ` : ""}
 										{g.partnerName}
 									</Typography>
-									<Typography variant="caption" color="warning.main" sx={{ fontSize: "0.80rem", whiteSpace: "nowrap" }}>
+									<Typography
+										variant="caption"
+										color="warning.main"
+										sx={{ fontSize: "0.80rem", whiteSpace: "nowrap" }}
+									>
 										{g.items.length} · ~{formatCompactQty(g.totalDaily)}/d
 									</Typography>
 								</Stack>
@@ -2294,27 +2967,59 @@ const ContractsHubInspector: React.FC<{
 							<AccordionDetails sx={{ px: 1, pt: 0, pb: 0.75 }}>
 								<Stack spacing={0.55}>
 									{g.items.map((c, idx) => {
-										const pctDone = c.amount > 0 ? Math.min(100, (c.pickedUpAmount / c.amount) * 100) : 0;
+										const pctDone =
+											c.amount > 0
+												? Math.min(100, (c.pickedUpAmount / c.amount) * 100)
+												: 0;
 										return (
 											<Box
 												key={`${c.contractId}-${c.ticker}-${idx}`}
-												sx={{ p: 0.55, borderRadius: 0.75, bgcolor: "rgba(0,0,0,0.28)" }}
+												sx={{
+													p: 0.55,
+													borderRadius: 0.75,
+													bgcolor: "rgba(0,0,0,0.28)",
+												}}
 											>
-												<Stack direction="row" justifyContent="space-between" alignItems="center">
+												<Stack
+													direction="row"
+													justifyContent="space-between"
+													alignItems="center"
+												>
 													<MaterialBadge ticker={c.ticker} />
-													<Chip size="small" label={c.status} sx={{ height: 17, fontSize: "0.68rem" }} />
+													<Chip
+														size="small"
+														label={c.status}
+														sx={{ height: 17, fontSize: "0.68rem" }}
+													/>
 												</Stack>
-												<Typography variant="caption" display="block" sx={{ mt: 0.25, fontVariantNumeric: "tabular-nums" }}>
-													{c.amount.toLocaleString()} total · {c.remainingAmount.toLocaleString()} rem · ~{formatCompactQty(c.dailyRate)}/d
+												<Typography
+													variant="caption"
+													display="block"
+													sx={{ mt: 0.25, fontVariantNumeric: "tabular-nums" }}
+												>
+													{c.amount.toLocaleString()} total ·{" "}
+													{c.remainingAmount.toLocaleString()} rem · ~
+													{formatCompactQty(c.dailyRate)}/d
 												</Typography>
 												<LinearProgress
 													variant="determinate"
 													value={pctDone}
-													sx={{ height: 4, borderRadius: 2, my: 0.35, bgcolor: "rgba(255,255,255,0.08)" }}
+													sx={{
+														height: 4,
+														borderRadius: 2,
+														my: 0.35,
+														bgcolor: "rgba(255,255,255,0.08)",
+													}}
 												/>
-												<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem" }}>
+												<Typography
+													variant="caption"
+													color="text.secondary"
+													sx={{ fontSize: "0.75rem" }}
+												>
 													{c.localId || c.contractId.slice(0, 8)}
-													{c.unitPrice !== null ? ` · ${c.unitPrice.toFixed(1)} ${c.currency}/u` : ""}
+													{c.unitPrice !== null
+														? ` · ${c.unitPrice.toFixed(1)} ${c.currency}/u`
+														: ""}
 													{c.dueDate ? ` · Due ${c.dueDate.slice(0, 10)}` : ""}
 												</Typography>
 											</Box>
@@ -2338,7 +3043,10 @@ const NodeInspector: React.FC<{
 	onSelectNode: (id: string) => void;
 	onOpenContractsPage: () => void;
 	allocationRules: Record<string, MaterialAllocationRule>;
-	onUpdateAllocationRule: (ticker: string, next: MaterialAllocationRule | null) => void;
+	onUpdateAllocationRule: (
+		ticker: string,
+		next: MaterialAllocationRule | null,
+	) => void;
 	inputSourcingRules: Record<string, "produce" | "cx_buy">;
 	onSetInputSourcing: (ticker: string, mode: "produce" | "cx_buy") => void;
 	onSetPlanPriority?: (planId: string, priority: number) => void;
@@ -2380,8 +3088,11 @@ const NodeInspector: React.FC<{
 		if (node.kind !== "base" || !node.isLiveSync || !node.planId) return null;
 		const ep = evaluatedPlans.find((x) => x.plan.id === node.planId);
 		if (!ep) return null;
-		const satMap = ((ep.plan.plan_data as any)?.workforceSatisfaction || {}) as Record<string, number>;
-		const activeVals = Object.values(satMap).map((v) => Number(v) || 0).filter((v) => v > 0);
+		const satMap = ((ep.plan.plan_data as any)?.workforceSatisfaction ||
+			{}) as Record<string, number>;
+		const activeVals = Object.values(satMap)
+			.map((v) => Number(v) || 0)
+			.filter((v) => v > 0);
 		const allVals = Object.values(satMap).map((v) => Number(v) || 0);
 		if (allVals.length === 0) return null;
 		const wfRatio = activeVals.length > 0 ? Math.min(...activeVals) : 0;
@@ -2390,12 +3101,16 @@ const NodeInspector: React.FC<{
 		const estCurWfMult = 0.79 + 0.21 * Math.max(0, Math.min(1, wfRatio));
 		const potScale = wfRatio < 0.99 ? 1 / estCurWfMult : 1;
 		const plannedByTicker: Record<string, number> = {};
-		const sec = node.sectorId ? sectors.find((s) => s.id === node.sectorId) : sectors[0];
+		const sec = node.sectorId
+			? sectors.find((s) => s.id === node.sectorId)
+			: sectors[0];
 		for (const g of ((sec as any)?.guides || []) as any[]) {
 			for (const grp of g.groups || []) {
 				for (const it of grp.items || []) {
 					const tkr = String(it.ticker || "").toUpperCase();
-					if (tkr) plannedByTicker[tkr] = (plannedByTicker[tkr] || 0) + (Number(it.qtyPerDay) || 0);
+					if (tkr)
+						plannedByTicker[tkr] =
+							(plannedByTicker[tkr] || 0) + (Number(it.qtyPerDay) || 0);
 				}
 			}
 		}
@@ -2408,7 +3123,14 @@ const NodeInspector: React.FC<{
 			}))
 			.filter((x) => x.live > 0);
 		return { wfPct, isLow: wfPct < 90, outputs };
-	}, [node.kind, node.isLiveSync, node.planId, node.sectorId, evaluatedPlans, sectors]);
+	}, [
+		node.kind,
+		node.isLiveSync,
+		node.planId,
+		node.sectorId,
+		evaluatedPlans,
+		sectors,
+	]);
 
 	return (
 		<Stack spacing={1.1}>
@@ -2416,19 +3138,44 @@ const NodeInspector: React.FC<{
 				<Chip
 					size="small"
 					label={meta.badge}
-					sx={{ fontSize: "0.80rem", fontWeight: 800, bgcolor: `${meta.color}26`, color: meta.color }}
+					sx={{
+						fontSize: "0.80rem",
+						fontWeight: 800,
+						bgcolor: `${meta.color}26`,
+						color: meta.color,
+					}}
 				/>
-				{node.isLiveSync && <Chip size="small" label="LIVE SYNC" color="success" sx={{ fontSize: "0.75rem", fontWeight: 700 }} />}
+				{node.isLiveSync && (
+					<Chip
+						size="small"
+						label="LIVE SYNC"
+						color="success"
+						sx={{ fontSize: "0.75rem", fontWeight: 700 }}
+					/>
+				)}
 				{liveWfInfo && (
 					<Chip
 						size="small"
-						color={liveWfInfo.isLow ? (liveWfInfo.wfPct < 30 ? "error" : "warning") : "success"}
+						color={
+							liveWfInfo.isLow
+								? liveWfInfo.wfPct < 30
+									? "error"
+									: "warning"
+								: "success"
+						}
 						variant={liveWfInfo.isLow ? "filled" : "outlined"}
 						label={`WF ${liveWfInfo.wfPct}%${liveWfInfo.isLow ? " · LOW" : ""}`}
 						sx={{ fontSize: "0.75rem", fontWeight: 800 }}
 					/>
 				)}
-				{node.ownerName && <Chip size="small" variant="outlined" label={node.ownerName} sx={{ fontSize: "0.75rem" }} />}
+				{node.ownerName && (
+					<Chip
+						size="small"
+						variant="outlined"
+						label={node.ownerName}
+						sx={{ fontSize: "0.75rem" }}
+					/>
+				)}
 			</Stack>
 
 			{liveWfInfo && liveWfInfo.outputs.length > 0 && (
@@ -2436,14 +3183,37 @@ const NodeInspector: React.FC<{
 					sx={{
 						p: 0.65,
 						borderRadius: 1,
-						bgcolor: liveWfInfo.isLow ? "rgba(239,68,68,0.08)" : "rgba(34,197,94,0.06)",
+						bgcolor: liveWfInfo.isLow
+							? "rgba(239,68,68,0.08)"
+							: "rgba(34,197,94,0.06)",
 						border: `1px solid ${liveWfInfo.isLow ? "rgba(239,68,68,0.32)" : "rgba(34,197,94,0.25)"}`,
 					}}
 				>
-					<Typography variant="caption" fontWeight={800} sx={{ fontSize: "0.68rem", letterSpacing: 0.4, color: liveWfInfo.isLow ? "#fca5a5" : "#86efac", display: "block", mb: 0.35 }}>
-						{liveWfInfo.isLow ? `⚠ LOW WF SAT (${liveWfInfo.wfPct}%) — ` : ""}LIVE vs 100% WF vs PLANNED
+					<Typography
+						variant="caption"
+						fontWeight={800}
+						sx={{
+							fontSize: "0.68rem",
+							letterSpacing: 0.4,
+							color: liveWfInfo.isLow ? "#fca5a5" : "#86efac",
+							display: "block",
+							mb: 0.35,
+						}}
+					>
+						{liveWfInfo.isLow ? `⚠ LOW WF SAT (${liveWfInfo.wfPct}%) — ` : ""}
+						LIVE vs 100% WF vs PLANNED
 					</Typography>
-					<Box sx={{ display: "grid", gridTemplateColumns: "1.1fr 1fr 1fr 1fr", gap: 0.25, fontSize: "0.68rem", color: "#94a3b8", fontWeight: 700, mb: 0.2 }}>
+					<Box
+						sx={{
+							display: "grid",
+							gridTemplateColumns: "1.1fr 1fr 1fr 1fr",
+							gap: 0.25,
+							fontSize: "0.68rem",
+							color: "#94a3b8",
+							fontWeight: 700,
+							mb: 0.2,
+						}}
+					>
 						<span>MAT</span>
 						<span style={{ textAlign: "right" }}>LIVE</span>
 						<span style={{ textAlign: "right" }}>100% WF</span>
@@ -2462,16 +3232,44 @@ const NodeInspector: React.FC<{
 								fontVariantNumeric: "tabular-nums",
 							}}
 						>
-							<Typography variant="caption" fontWeight={800} sx={{ fontSize: "0.75rem", color: "#f8fafc" }}>
+							<Typography
+								variant="caption"
+								fontWeight={800}
+								sx={{ fontSize: "0.75rem", color: "#f8fafc" }}
+							>
 								{o.ticker}
 							</Typography>
-							<Typography variant="caption" fontWeight={700} sx={{ textAlign: "right", fontSize: "0.68rem", color: liveWfInfo.isLow ? "#fcd34d" : "#86efac" }}>
+							<Typography
+								variant="caption"
+								fontWeight={700}
+								sx={{
+									textAlign: "right",
+									fontSize: "0.68rem",
+									color: liveWfInfo.isLow ? "#fcd34d" : "#86efac",
+								}}
+							>
 								{formatCompactQty(o.live)}
 							</Typography>
-							<Typography variant="caption" fontWeight={700} sx={{ textAlign: "right", fontSize: "0.68rem", color: "#7dd3fc" }}>
+							<Typography
+								variant="caption"
+								fontWeight={700}
+								sx={{
+									textAlign: "right",
+									fontSize: "0.68rem",
+									color: "#7dd3fc",
+								}}
+							>
 								{formatCompactQty(o.potential)}
 							</Typography>
-							<Typography variant="caption" fontWeight={700} sx={{ textAlign: "right", fontSize: "0.68rem", color: o.planned > 0 ? "#cbd5e1" : "text.disabled" }}>
+							<Typography
+								variant="caption"
+								fontWeight={700}
+								sx={{
+									textAlign: "right",
+									fontSize: "0.68rem",
+									color: o.planned > 0 ? "#cbd5e1" : "text.disabled",
+								}}
+							>
 								{o.planned > 0 ? formatCompactQty(o.planned) : "—"}
 							</Typography>
 						</Box>
@@ -2481,111 +3279,234 @@ const NodeInspector: React.FC<{
 
 			{(node.kind === "base" || node.kind === "sector") && (
 				<Stack spacing={0.8}>
-					<Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.6 }}>
-						<MetricMini label="Daily Profit" value={formatCompactCurrency(node.dailyProfit || 0)} />
-						<MetricMini label="CapEx" value={formatCompactCurrency(node.capEx || 0)} />
-						<MetricMini label="Area / Permits" value={`${node.areaLabel || ""} (${node.permitsLabel || ""})`} />
-						<MetricMini label="Workforce" value={String(node.workforceDemand || 0)} />
+					<Box
+						sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.6 }}
+					>
+						<MetricMini
+							label="Daily Profit"
+							value={formatCompactCurrency(node.dailyProfit || 0)}
+						/>
+						<MetricMini
+							label="CapEx"
+							value={formatCompactCurrency(node.capEx || 0)}
+						/>
+						<MetricMini
+							label="Area / Permits"
+							value={`${node.areaLabel || ""} (${node.permitsLabel || ""})`}
+						/>
+						<MetricMini
+							label="Workforce"
+							value={String(node.workforceDemand || 0)}
+						/>
 					</Box>
-					{node.kind === "base" && node.isLiveSync && storageState?.units && (() => {
-						const nat = String(node.subtitle || "").trim().toUpperCase().split(/\s|·/)[0];
-						const units = Object.values(storageState.units).filter((u) => {
-							const loc = String(u.storagelocation || "").trim().toUpperCase();
-							const nm = String(u.name || "").trim().toUpperCase();
-							const pid = String(u.storageplanetid || "").trim();
-							return (
-								(nat && (loc === nat || loc.includes(nat) || nm.includes(nat))) ||
-								(node.planId && pid === node.planId)
+					{node.kind === "base" &&
+						node.isLiveSync &&
+						storageState?.units &&
+						(() => {
+							const nat = String(node.subtitle || "")
+								.trim()
+								.toUpperCase()
+								.split(/\s|·/)[0];
+							const units = Object.values(storageState.units).filter((u) => {
+								const loc = String(u.storagelocation || "")
+									.trim()
+									.toUpperCase();
+								const nm = String(u.name || "")
+									.trim()
+									.toUpperCase();
+								const pid = String(u.storageplanetid || "").trim();
+								return (
+									(nat &&
+										(loc === nat || loc.includes(nat) || nm.includes(nat))) ||
+									(node.planId && pid === node.planId)
+								);
+							});
+							const siteUnits = units.filter(
+								(u) => String(u.type || "").toUpperCase() === "STORE",
 							);
-						});
-						const siteUnits = units.filter((u) => String(u.type || "").toUpperCase() === "STORE");
-						const whUnits = units.filter((u) => String(u.type || "").toUpperCase().includes("WAREHOUSE"));
-						const renderUnit = (u: any, label: string, color: string) => {
-							const topItems = [...(u.items || [])]
-								.filter((i: any) => Number(i.quantity) > 0)
-								.sort((a: any, b: any) => (Number(b.quantity) || 0) - (Number(a.quantity) || 0))
-								.slice(0, 6);
-							return (
-								<Box key={u.storageid} sx={{ p: 0.55, borderRadius: 0.75, bgcolor: "rgba(15,23,42,0.6)", border: "1px solid rgba(148,163,184,0.18)" }}>
-									<Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 0.25 }}>
-										<Typography variant="caption" fontWeight={800} sx={{ fontSize: "0.75rem", color }}>
-											{label}
-										</Typography>
-										<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.68rem", fontVariantNumeric: "tabular-nums" }}>
-											{Math.round(Number(u.weightload) || 0)}/{Math.round(Number(u.weightcapacity) || 0)}t · {Math.round(Number(u.volumeload) || 0)}/{Math.round(Number(u.volumecapacity) || 0)}m³
-										</Typography>
-									</Stack>
-									{topItems.length > 0 ? (
-										<Stack direction="row" spacing={0.35} flexWrap="wrap" useFlexGap>
-											{topItems.map((it: any) => (
-												<Chip
-													key={it.name}
-													size="small"
-													variant="outlined"
-													label={`${it.name} ${formatCompactQty(Number(it.quantity) || 0)}`}
-													sx={{ height: 19, fontSize: "0.62rem", fontWeight: 700 }}
-												/>
-											))}
+							const whUnits = units.filter((u) =>
+								String(u.type || "")
+									.toUpperCase()
+									.includes("WAREHOUSE"),
+							);
+							const renderUnit = (u: any, label: string, color: string) => {
+								const topItems = [...(u.items || [])]
+									.filter((i: any) => Number(i.quantity) > 0)
+									.sort(
+										(a: any, b: any) =>
+											(Number(b.quantity) || 0) - (Number(a.quantity) || 0),
+									)
+									.slice(0, 6);
+								return (
+									<Box
+										key={u.storageid}
+										sx={{
+											p: 0.55,
+											borderRadius: 0.75,
+											bgcolor: "rgba(15,23,42,0.6)",
+											border: "1px solid rgba(148,163,184,0.18)",
+										}}
+									>
+										<Stack
+											direction="row"
+											sx={{
+												alignItems: "center",
+												justifyContent: "space-between",
+												mb: 0.25,
+											}}
+										>
+											<Typography
+												variant="caption"
+												fontWeight={800}
+												sx={{ fontSize: "0.75rem", color }}
+											>
+												{label}
+											</Typography>
+											<Typography
+												variant="caption"
+												color="text.secondary"
+												sx={{
+													fontSize: "0.68rem",
+													fontVariantNumeric: "tabular-nums",
+												}}
+											>
+												{Math.round(Number(u.weightload) || 0)}/
+												{Math.round(Number(u.weightcapacity) || 0)}t ·{" "}
+												{Math.round(Number(u.volumeload) || 0)}/
+												{Math.round(Number(u.volumecapacity) || 0)}m³
+											</Typography>
 										</Stack>
-									) : (
-										<Typography variant="caption" color="text.disabled" sx={{ fontSize: "0.68rem" }}>Empty</Typography>
+										{topItems.length > 0 ? (
+											<Stack
+												direction="row"
+												spacing={0.35}
+												flexWrap="wrap"
+												useFlexGap
+											>
+												{topItems.map((it: any) => (
+													<Chip
+														key={it.name}
+														size="small"
+														variant="outlined"
+														label={`${it.name} ${formatCompactQty(Number(it.quantity) || 0)}`}
+														sx={{
+															height: 19,
+															fontSize: "0.62rem",
+															fontWeight: 700,
+														}}
+													/>
+												))}
+											</Stack>
+										) : (
+											<Typography
+												variant="caption"
+												color="text.disabled"
+												sx={{ fontSize: "0.68rem" }}
+											>
+												Empty
+											</Typography>
+										)}
+									</Box>
+								);
+							};
+							if (siteUnits.length === 0 && whUnits.length === 0) return null;
+							return (
+								<Stack spacing={0.45}>
+									<Typography
+										variant="caption"
+										fontWeight={800}
+										color="text.secondary"
+										sx={{ fontSize: "0.68rem", letterSpacing: 0.4 }}
+									>
+										LIVE STORAGE ({siteUnits.length} Site · {whUnits.length} WH)
+									</Typography>
+									{siteUnits.map((u) =>
+										renderUnit(u, "SITE STORAGE", "#4ade80"),
 									)}
-								</Box>
+									{whUnits.map((u) => renderUnit(u, "WAREHOUSE", "#38bdf8"))}
+								</Stack>
 							);
-						};
-						if (siteUnits.length === 0 && whUnits.length === 0) return null;
-						return (
-							<Stack spacing={0.45}>
-								<Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ fontSize: "0.68rem", letterSpacing: 0.4 }}>
-									LIVE STORAGE ({siteUnits.length} Site · {whUnits.length} WH)
-								</Typography>
-								{siteUnits.map((u) => renderUnit(u, "SITE STORAGE", "#4ade80"))}
-								{whUnits.map((u) => renderUnit(u, "WAREHOUSE", "#38bdf8"))}
-							</Stack>
-						);
-					})()}
-					{node.kind === "sector" && node.memberPlanNames && node.memberPlanNames.length > 0 && (
-						<Box sx={{ p: 0.6, borderRadius: 0.75, bgcolor: "rgba(56,189,248,0.08)" }}>
-							<Typography variant="caption" fontWeight={800} sx={{ color: "#7dd3fc", display: "block", mb: 0.25 }}>
-								Plans in Sector ({node.memberPlanNames.length})
-							</Typography>
-							<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem", display: "block" }}>
-								{node.memberPlanNames.join(" · ")}
-							</Typography>
-						</Box>
-					)}
-					{node.kind === "base" && node.planId && sectors.length > 0 && onAssignPlanSector && (
-						<Stack
-							direction="row"
-							alignItems="center"
-							justifyContent="space-between"
-							sx={{
-								px: 0.75,
-								py: 0.45,
-								borderRadius: 1,
-								bgcolor: "rgba(255,255,255,0.03)",
-								border: "1px solid rgba(255,255,255,0.06)",
-							}}
-						>
-							<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.80rem", fontWeight: 600 }}>
-								Sector
-							</Typography>
-							<Select
-								size="small"
-								displayEmpty
-								value={node.sectorId || ""}
-								onChange={(e) => onAssignPlanSector(node.planId!, (e.target.value as string) || null)}
-								sx={{ fontSize: "0.80rem", minWidth: 120, "& .MuiSelect-select": { py: 0.25 } }}
+						})()}
+					{node.kind === "sector" &&
+						node.memberPlanNames &&
+						node.memberPlanNames.length > 0 && (
+							<Box
+								sx={{
+									p: 0.6,
+									borderRadius: 0.75,
+									bgcolor: "rgba(56,189,248,0.08)",
+								}}
 							>
-								<MenuItem value="">No sector</MenuItem>
-								{sectors.map((s) => (
-									<MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>
-								))}
-							</Select>
-						</Stack>
-					)}
+								<Typography
+									variant="caption"
+									fontWeight={800}
+									sx={{ color: "#7dd3fc", display: "block", mb: 0.25 }}
+								>
+									Plans in Sector ({node.memberPlanNames.length})
+								</Typography>
+								<Typography
+									variant="caption"
+									color="text.secondary"
+									sx={{ fontSize: "0.75rem", display: "block" }}
+								>
+									{node.memberPlanNames.join(" · ")}
+								</Typography>
+							</Box>
+						)}
+					{node.kind === "base" &&
+						node.planId &&
+						sectors.length > 0 &&
+						onAssignPlanSector && (
+							<Stack
+								direction="row"
+								alignItems="center"
+								justifyContent="space-between"
+								sx={{
+									px: 0.75,
+									py: 0.45,
+									borderRadius: 1,
+									bgcolor: "rgba(255,255,255,0.03)",
+									border: "1px solid rgba(255,255,255,0.06)",
+								}}
+							>
+								<Typography
+									variant="caption"
+									color="text.secondary"
+									sx={{ fontSize: "0.80rem", fontWeight: 600 }}
+								>
+									Sector
+								</Typography>
+								<Select
+									size="small"
+									displayEmpty
+									value={node.sectorId || ""}
+									onChange={(e) =>
+										onAssignPlanSector(
+											node.planId!,
+											(e.target.value as string) || null,
+										)
+									}
+									sx={{
+										fontSize: "0.80rem",
+										minWidth: 120,
+										"& .MuiSelect-select": { py: 0.25 },
+									}}
+								>
+									<MenuItem value="">No sector</MenuItem>
+									{sectors.map((s) => (
+										<MenuItem key={s.id} value={s.id}>
+											{s.name}
+										</MenuItem>
+									))}
+								</Select>
+							</Stack>
+						)}
 					{node.buildingsSummary && (
-						<Typography variant="caption" color="text.secondary" display="block">
+						<Typography
+							variant="caption"
+							color="text.secondary"
+							display="block"
+						>
 							Buildings: <strong>{node.buildingsSummary}</strong>
 							{node.cogc && node.cogc !== "NONE" ? ` · COGC: ${node.cogc}` : ""}
 						</Typography>
@@ -2605,7 +3526,11 @@ const NodeInspector: React.FC<{
 							}}
 						>
 							<Tooltip title="Lower number gets scarce internally produced inputs first (e.g. RAT, LST, SIO). Saved to DB.">
-								<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.80rem", fontWeight: 600 }}>
+								<Typography
+									variant="caption"
+									color="text.secondary"
+									sx={{ fontSize: "0.80rem", fontWeight: 600 }}
+								>
 									Input Priority (1 = highest)
 								</Typography>
 							</Tooltip>
@@ -2613,11 +3538,19 @@ const NodeInspector: React.FC<{
 								size="small"
 								type="number"
 								value={node.priority ?? 99}
-								onChange={(e) => onSetPlanPriority(node.planId!, Number(e.target.value))}
+								onChange={(e) =>
+									onSetPlanPriority(node.planId!, Number(e.target.value))
+								}
 								inputProps={{ min: 1, max: 999 }}
 								sx={{
 									width: 68,
-									"& .MuiInputBase-input": { py: 0.25, px: 0.6, fontSize: "0.80rem", textAlign: "center", fontWeight: 700 },
+									"& .MuiInputBase-input": {
+										py: 0.25,
+										px: 0.6,
+										fontSize: "0.80rem",
+										textAlign: "center",
+										fontWeight: 700,
+									},
 								}}
 							/>
 						</Stack>
@@ -2632,7 +3565,11 @@ const NodeInspector: React.FC<{
 								border: "1px solid rgba(239, 68, 68, 0.32)",
 							}}
 						>
-							<Typography variant="caption" fontWeight={800} sx={{ color: "#fca5a5", display: "block", mb: 0.55 }}>
+							<Typography
+								variant="caption"
+								fontWeight={800}
+								sx={{ color: "#fca5a5", display: "block", mb: 0.55 }}
+							>
 								⚠ Missing Inputs ({node.missingInputs.length})
 							</Typography>
 							<Stack spacing={0.55}>
@@ -2649,14 +3586,32 @@ const NodeInspector: React.FC<{
 											bgcolor: "rgba(0,0,0,0.22)",
 										}}
 									>
-										<Box sx={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 0.2 }}>
+										<Box
+											sx={{
+												minWidth: 0,
+												display: "flex",
+												flexDirection: "column",
+												gap: 0.2,
+											}}
+										>
 											<Stack direction="row" spacing={0.6} alignItems="center">
 												<MaterialBadge ticker={mi.ticker} />
-												<Typography variant="caption" fontWeight={700} sx={{ fontSize: "0.80rem", fontVariantNumeric: "tabular-nums" }}>
+												<Typography
+													variant="caption"
+													fontWeight={700}
+													sx={{
+														fontSize: "0.80rem",
+														fontVariantNumeric: "tabular-nums",
+													}}
+												>
 													-{formatCompactQty(mi.missingPerDay)}/d
 												</Typography>
 											</Stack>
-											<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem", display: "block" }}>
+											<Typography
+												variant="caption"
+												color="text.secondary"
+												sx={{ fontSize: "0.75rem", display: "block" }}
+											>
 												{mi.totalEmpireProduced > 0.05
 													? `Empire produces ${formatCompactQty(mi.totalEmpireProduced)}/d · got ${formatCompactQty(mi.allocatedInternally)}/${formatCompactQty(mi.totalNeededPerDay)}`
 													: `No empire prod yet · $${formatCompactCurrency(mi.dailyCost)}/d`}
@@ -2686,16 +3641,30 @@ const NodeInspector: React.FC<{
 						</Box>
 					)}
 
-					{(node.inputs24h || []).some((inp) => inputSourcingRules[inp.ticker] === "cx_buy") && (
-						<Box sx={{ p: 0.55, borderRadius: 0.75, bgcolor: "rgba(56, 189, 248, 0.08)" }}>
-							<Typography variant="caption" fontWeight={800} sx={{ color: "#7dd3fc", display: "block", mb: 0.3 }}>
+					{(node.inputs24h || []).some(
+						(inp) => inputSourcingRules[inp.ticker] === "cx_buy",
+					) && (
+						<Box
+							sx={{
+								p: 0.55,
+								borderRadius: 0.75,
+								bgcolor: "rgba(56, 189, 248, 0.08)",
+							}}
+						>
+							<Typography
+								variant="caption"
+								fontWeight={800}
+								sx={{ color: "#7dd3fc", display: "block", mb: 0.3 }}
+							>
 								Inputs Set to CX Buy
 							</Typography>
 							<Stack direction="row" flexWrap="wrap" gap={0.4}>
 								{Array.from(
 									new Set(
 										(node.inputs24h || [])
-											.filter((inp) => inputSourcingRules[inp.ticker] === "cx_buy")
+											.filter(
+												(inp) => inputSourcingRules[inp.ticker] === "cx_buy",
+											)
 											.map((inp) => inp.ticker),
 									),
 								).map((tkr) => (
@@ -2726,8 +3695,20 @@ const NodeInspector: React.FC<{
 									const stoPct = Math.max(0, 100 - cxPct - ctrPct);
 
 									return (
-										<Box key={ticker} sx={{ p: 0.6, borderRadius: 0.75, bgcolor: "rgba(255,255,255,0.03)" }}>
-											<Stack direction="row" justifyContent="space-between" alignItems="center" gap={0.5}>
+										<Box
+											key={ticker}
+											sx={{
+												p: 0.6,
+												borderRadius: 0.75,
+												bgcolor: "rgba(255,255,255,0.03)",
+											}}
+										>
+											<Stack
+												direction="row"
+												justifyContent="space-between"
+												alignItems="center"
+												gap={0.5}
+											>
 												<MaterialBadge ticker={ticker} />
 												<ToggleButtonGroup
 													size="small"
@@ -2761,7 +3742,12 @@ const NodeInspector: React.FC<{
 											</Stack>
 
 											{isFixed && (
-												<Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 0.55 }}>
+												<Stack
+													direction="row"
+													spacing={0.5}
+													alignItems="center"
+													sx={{ mt: 0.55 }}
+												>
 													<TextField
 														size="small"
 														type="number"
@@ -2777,7 +3763,11 @@ const NodeInspector: React.FC<{
 														inputProps={{ min: 0, max: 100 }}
 														sx={{
 															width: 68,
-															"& .MuiInputBase-input": { py: 0.3, px: 0.6, fontSize: "0.80rem" },
+															"& .MuiInputBase-input": {
+																py: 0.3,
+																px: 0.6,
+																fontSize: "0.80rem",
+															},
 															"& .MuiInputLabel-root": { fontSize: "0.75rem" },
 														}}
 													/>
@@ -2793,10 +3783,17 @@ const NodeInspector: React.FC<{
 																contractPct: Number(e.target.value),
 															})
 														}
-														inputProps={{ min: 0, max: Math.max(0, 100 - cxPct) }}
+														inputProps={{
+															min: 0,
+															max: Math.max(0, 100 - cxPct),
+														}}
 														sx={{
 															width: 68,
-															"& .MuiInputBase-input": { py: 0.3, px: 0.6, fontSize: "0.80rem" },
+															"& .MuiInputBase-input": {
+																py: 0.3,
+																px: 0.6,
+																fontSize: "0.80rem",
+															},
 															"& .MuiInputLabel-root": { fontSize: "0.75rem" },
 														}}
 													/>
@@ -2817,13 +3814,36 @@ const NodeInspector: React.FC<{
 
 											<Stack spacing={0.35} sx={{ mt: 0.45 }}>
 												{splits.map((sp, i) => (
-													<Stack key={`${ticker}-${i}`} direction="row" justifyContent="space-between" alignItems="center" gap={1}>
-														<Typography variant="caption" color="text.secondary" noWrap sx={{ fontSize: "0.80rem", minWidth: 0 }}>
+													<Stack
+														key={`${ticker}-${i}`}
+														direction="row"
+														justifyContent="space-between"
+														alignItems="center"
+														gap={1}
+													>
+														<Typography
+															variant="caption"
+															color="text.secondary"
+															noWrap
+															sx={{ fontSize: "0.80rem", minWidth: 0 }}
+														>
 															→ {sp.targetLabel}
 														</Typography>
-														<Typography variant="caption" fontWeight={700} sx={{ fontSize: "0.80rem", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", flexShrink: 0 }}>
+														<Typography
+															variant="caption"
+															fontWeight={700}
+															sx={{
+																fontSize: "0.80rem",
+																fontVariantNumeric: "tabular-nums",
+																whiteSpace: "nowrap",
+																flexShrink: 0,
+															}}
+														>
 															{formatCompactQty(sp.qty)}/d{" "}
-															<Box component="span" sx={{ color: "warning.main" }}>
+															<Box
+																component="span"
+																sx={{ color: "warning.main" }}
+															>
 																({sp.sharePct.toFixed(0)}%)
 															</Box>
 														</Typography>
@@ -2850,11 +3870,23 @@ const NodeInspector: React.FC<{
 								border: "1px solid rgba(16, 185, 129, 0.32)",
 							}}
 						>
-							<Stack direction="row" justifyContent="space-between" alignItems="center">
-								<Typography variant="caption" fontWeight={800} sx={{ color: "#6ee7b7" }}>
+							<Stack
+								direction="row"
+								justifyContent="space-between"
+								alignItems="center"
+							>
+								<Typography
+									variant="caption"
+									fontWeight={800}
+									sx={{ color: "#6ee7b7" }}
+								>
 									Linked Selling Leaderboard
 								</Typography>
-								<Typography variant="caption" fontWeight={800} sx={{ color: "#34d399", fontVariantNumeric: "tabular-nums" }}>
+								<Typography
+									variant="caption"
+									fontWeight={800}
+									sx={{ color: "#34d399", fontVariantNumeric: "tabular-nums" }}
+								>
 									+${formatCompactCurrency(node.linkedRevenuePerDay || 0)}/d
 								</Typography>
 							</Stack>
@@ -2862,19 +3894,51 @@ const NodeInspector: React.FC<{
 								<Stack spacing={0.5} sx={{ mt: 0.6 }}>
 									{node.cxSellLeaderboard.map((row, idx) => (
 										<Box key={row.ticker}>
-											<Stack direction="row" justifyContent="space-between" alignItems="center">
-												<Stack direction="row" spacing={0.5} alignItems="center" sx={{ minWidth: 0 }}>
-													<Typography variant="caption" color="text.secondary" fontWeight={800} sx={{ fontSize: "0.75rem", width: 18 }}>
+											<Stack
+												direction="row"
+												justifyContent="space-between"
+												alignItems="center"
+											>
+												<Stack
+													direction="row"
+													spacing={0.5}
+													alignItems="center"
+													sx={{ minWidth: 0 }}
+												>
+													<Typography
+														variant="caption"
+														color="text.secondary"
+														fontWeight={800}
+														sx={{ fontSize: "0.75rem", width: 18 }}
+													>
 														#{idx + 1}
 													</Typography>
 													<MaterialBadge ticker={row.ticker} />
-													<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem", fontVariantNumeric: "tabular-nums" }}>
+													<Typography
+														variant="caption"
+														color="text.secondary"
+														sx={{
+															fontSize: "0.75rem",
+															fontVariantNumeric: "tabular-nums",
+														}}
+													>
 														{formatCompactQty(row.qtyPerDay)}/d
 													</Typography>
 												</Stack>
-												<Typography variant="caption" fontWeight={800} sx={{ fontSize: "0.80rem", color: "#6ee7b7", fontVariantNumeric: "tabular-nums" }}>
+												<Typography
+													variant="caption"
+													fontWeight={800}
+													sx={{
+														fontSize: "0.80rem",
+														color: "#6ee7b7",
+														fontVariantNumeric: "tabular-nums",
+													}}
+												>
 													+${formatCompactCurrency(row.dailyRevenue)}/d{" "}
-													<Box component="span" sx={{ color: "text.secondary" }}>
+													<Box
+														component="span"
+														sx={{ color: "text.secondary" }}
+													>
 														({row.sharePct.toFixed(0)}%)
 													</Box>
 												</Typography>
@@ -2890,14 +3954,23 @@ const NodeInspector: React.FC<{
 													"& .MuiLinearProgress-bar": { bgcolor: row.accent },
 												}}
 											/>
-											<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem" }}>
+											<Typography
+												variant="caption"
+												color="text.secondary"
+												sx={{ fontSize: "0.75rem" }}
+											>
 												From: {row.sources.join(", ")}
 											</Typography>
 										</Box>
 									))}
 								</Stack>
 							) : (
-								<Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.4 }}>
+								<Typography
+									variant="caption"
+									color="text.secondary"
+									display="block"
+									sx={{ mt: 0.4 }}
+								>
 									No sales currently routed to {node.exchange}.
 								</Typography>
 							)}
@@ -2908,26 +3981,47 @@ const NodeInspector: React.FC<{
 						<>
 							<Divider />
 							<Typography variant="caption" fontWeight={800}>
-								{node.kind === "cx_buy" ? "CX Buy Materials" : "Contract Materials"} ({(node as any).sectorGuideMats.length})
+								{node.kind === "cx_buy"
+									? "CX Buy Materials"
+									: "Contract Materials"}{" "}
+								({(node as any).sectorGuideMats.length})
 							</Typography>
 							{(node as any).sectorGuideMats.length > 0 ? (
 								<Stack spacing={0.45}>
-									{(node as any).sectorGuideMats.map((m: { ticker: string; mode: "full" | "partial" }) => (
-										<Box key={m.ticker} sx={{ p: 0.5, borderRadius: 0.75, bgcolor: "rgba(255,255,255,0.04)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-											<MaterialBadge ticker={m.ticker} />
-											<Chip
-												size="small"
-												color={m.mode === "partial" ? "info" : "primary"}
-												variant="outlined"
-												label={m.mode === "partial" ? "PARTIAL" : "FULL"}
-												sx={{ height: 19, fontSize: "0.62rem", fontWeight: 800 }}
-											/>
-										</Box>
-									))}
+									{(node as any).sectorGuideMats.map(
+										(m: { ticker: string; mode: "full" | "partial" }) => (
+											<Box
+												key={m.ticker}
+												sx={{
+													p: 0.5,
+													borderRadius: 0.75,
+													bgcolor: "rgba(255,255,255,0.04)",
+													display: "flex",
+													alignItems: "center",
+													justifyContent: "space-between",
+												}}
+											>
+												<MaterialBadge ticker={m.ticker} />
+												<Chip
+													size="small"
+													color={m.mode === "partial" ? "info" : "primary"}
+													variant="outlined"
+													label={m.mode === "partial" ? "PARTIAL" : "FULL"}
+													sx={{
+														height: 19,
+														fontSize: "0.62rem",
+														fontWeight: 800,
+													}}
+												/>
+											</Box>
+										),
+									)}
 								</Stack>
 							) : (
 								<Typography variant="caption" color="text.secondary">
-									No materials marked for {node.kind === "cx_buy" ? "CX Buy" : "Contract"} in Chain Guide yet.
+									No materials marked for{" "}
+									{node.kind === "cx_buy" ? "CX Buy" : "Contract"} in Chain
+									Guide yet.
 								</Typography>
 							)}
 						</>
@@ -2935,24 +4029,48 @@ const NodeInspector: React.FC<{
 						<>
 							<Divider />
 							<Typography variant="caption" fontWeight={800}>
-								Current Open {node.kind === "cx_buy" ? "Buy" : "Sell"} Orders ({node.cxOpenOrders?.length || 0})
+								Current Open {node.kind === "cx_buy" ? "Buy" : "Sell"} Orders (
+								{node.cxOpenOrders?.length || 0})
 							</Typography>
 							{node.cxOpenOrders && node.cxOpenOrders.length > 0 ? (
 								node.cxOpenOrders.slice(0, 15).map((o) => (
-									<Box key={o.orderId} sx={{ p: 0.55, borderRadius: 0.75, bgcolor: "rgba(255,255,255,0.03)" }}>
-										<Stack direction="row" justifyContent="space-between" alignItems="center">
+									<Box
+										key={o.orderId}
+										sx={{
+											p: 0.55,
+											borderRadius: 0.75,
+											bgcolor: "rgba(255,255,255,0.03)",
+										}}
+									>
+										<Stack
+											direction="row"
+											justifyContent="space-between"
+											alignItems="center"
+										>
 											<MaterialBadge ticker={o.ticker} />
-											<Typography variant="caption" fontWeight={700} sx={{ fontVariantNumeric: "tabular-nums" }}>
-												{o.amount.toLocaleString()} / {o.initialAmount.toLocaleString()}
+											<Typography
+												variant="caption"
+												fontWeight={700}
+												sx={{ fontVariantNumeric: "tabular-nums" }}
+											>
+												{o.amount.toLocaleString()} /{" "}
+												{o.initialAmount.toLocaleString()}
 											</Typography>
 										</Stack>
-										<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.80rem" }}>
-											Limit {o.limitAmount.toLocaleString()} {o.currency} · {o.status}
+										<Typography
+											variant="caption"
+											color="text.secondary"
+											sx={{ fontSize: "0.80rem" }}
+										>
+											Limit {o.limitAmount.toLocaleString()} {o.currency} ·{" "}
+											{o.status}
 										</Typography>
 									</Box>
 								))
 							) : (
-								<Typography variant="caption" color="text.secondary">No open orders on {node.exchange}.</Typography>
+								<Typography variant="caption" color="text.secondary">
+									No open orders on {node.exchange}.
+								</Typography>
 							)}
 
 							<Divider />
@@ -2961,20 +4079,43 @@ const NodeInspector: React.FC<{
 							</Typography>
 							{node.cxRecentTrades && node.cxRecentTrades.length > 0 ? (
 								node.cxRecentTrades.slice(0, 15).map((t, i) => (
-									<Box key={`${t.ticker}-${t.currency}-${i}`} sx={{ p: 0.55, borderRadius: 0.75, bgcolor: "rgba(255,255,255,0.03)" }}>
-										<Stack direction="row" justifyContent="space-between" alignItems="center">
+									<Box
+										key={`${t.ticker}-${t.currency}-${i}`}
+										sx={{
+											p: 0.55,
+											borderRadius: 0.75,
+											bgcolor: "rgba(255,255,255,0.03)",
+										}}
+									>
+										<Stack
+											direction="row"
+											justifyContent="space-between"
+											alignItems="center"
+										>
 											<MaterialBadge ticker={t.ticker} />
-											<Typography variant="caption" fontWeight={700} sx={{ fontVariantNumeric: "tabular-nums" }}>
+											<Typography
+												variant="caption"
+												fontWeight={700}
+												sx={{ fontVariantNumeric: "tabular-nums" }}
+											>
 												{formatCompactQty(t.dailyAvgQty)}/d
 											</Typography>
 										</Stack>
-										<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.80rem" }}>
-											Avg {t.avgPrice.toLocaleString()} {t.currency} · Total {formatCompactCurrency(t.totalValue)} ({t.tradeCount} fills)
+										<Typography
+											variant="caption"
+											color="text.secondary"
+											sx={{ fontSize: "0.80rem" }}
+										>
+											Avg {t.avgPrice.toLocaleString()} {t.currency} · Total{" "}
+											{formatCompactCurrency(t.totalValue)} ({t.tradeCount}{" "}
+											fills)
 										</Typography>
 									</Box>
 								))
 							) : (
-								<Typography variant="caption" color="text.secondary">No filled trades in this window.</Typography>
+								<Typography variant="caption" color="text.secondary">
+									No filled trades in this window.
+								</Typography>
 							)}
 						</>
 					)}
@@ -2994,19 +4135,42 @@ const NodeInspector: React.FC<{
 						Saved / Unallocated Materials ({node.storageItems?.length || 0})
 					</Typography>
 					{(node.storageItems || []).map((st) => (
-						<Box key={st.ticker} sx={{ p: 0.6, borderRadius: 0.75, bgcolor: "rgba(163, 230, 53, 0.06)", borderLeft: `3px solid ${st.accent}` }}>
-							<Stack direction="row" justifyContent="space-between" alignItems="center">
+						<Box
+							key={st.ticker}
+							sx={{
+								p: 0.6,
+								borderRadius: 0.75,
+								bgcolor: "rgba(163, 230, 53, 0.06)",
+								borderLeft: `3px solid ${st.accent}`,
+							}}
+						>
+							<Stack
+								direction="row"
+								justifyContent="space-between"
+								alignItems="center"
+							>
 								<MaterialBadge ticker={st.ticker} />
-								<Typography variant="caption" fontWeight={700} sx={{ fontVariantNumeric: "tabular-nums" }}>
+								<Typography
+									variant="caption"
+									fontWeight={700}
+									sx={{ fontVariantNumeric: "tabular-nums" }}
+								>
 									+{formatCompactQty(st.surplusPerDay)}/d{" "}
 									<Box component="span" sx={{ color: "warning.main" }}>
 										({st.sharePct.toFixed(0)}%)
 									</Box>
 								</Typography>
 							</Stack>
-							<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.80rem" }}>
-								{st.isSoleEndpoint ? "Sole endpoint (100% stored) · " : "Remainder stored · "}
-								Stock: {st.stockQty.toLocaleString()} ({st.storeCount} store{st.storeCount === 1 ? "" : "s"})
+							<Typography
+								variant="caption"
+								color="text.secondary"
+								sx={{ fontSize: "0.80rem" }}
+							>
+								{st.isSoleEndpoint
+									? "Sole endpoint (100% stored) · "
+									: "Remainder stored · "}
+								Stock: {st.stockQty.toLocaleString()} ({st.storeCount} store
+								{st.storeCount === 1 ? "" : "s"})
 							</Typography>
 						</Box>
 					))}
@@ -3016,19 +4180,38 @@ const NodeInspector: React.FC<{
 			{inbound.length > 0 && (
 				<>
 					<Divider />
-					<Typography variant="caption" fontWeight={800}>Inbound ({inbound.length})</Typography>
+					<Typography variant="caption" fontWeight={800}>
+						Inbound ({inbound.length})
+					</Typography>
 					<Stack spacing={0.45}>
 						{inbound.map((e) => (
 							<Box
 								key={e.id}
 								onClick={() => onSelectNode(e.source)}
-								sx={{ p: 0.5, borderRadius: 0.75, bgcolor: "rgba(255,255,255,0.03)", cursor: "pointer", "&:hover": { bgcolor: "rgba(255,255,255,0.07)" } }}
+								sx={{
+									p: 0.5,
+									borderRadius: 0.75,
+									bgcolor: "rgba(255,255,255,0.03)",
+									cursor: "pointer",
+									"&:hover": { bgcolor: "rgba(255,255,255,0.07)" },
+								}}
 							>
-								<Typography variant="caption" fontWeight={700} display="block" sx={{ lineHeight: 1.25 }}>
+								<Typography
+									variant="caption"
+									fontWeight={700}
+									display="block"
+									sx={{ lineHeight: 1.25 }}
+								>
 									← {nodeById.get(e.source)?.label || e.source}
 								</Typography>
-								<Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: "0.75rem", lineHeight: 1.25, mt: 0.2 }}>
-									{e.label} · {e.totalWeightT.toFixed(1)}t / {e.totalVolumeM3.toFixed(1)}m³ ({e.shipClass})
+								<Typography
+									variant="caption"
+									color="text.secondary"
+									display="block"
+									sx={{ fontSize: "0.75rem", lineHeight: 1.25, mt: 0.2 }}
+								>
+									{e.label} · {e.totalWeightT.toFixed(1)}t /{" "}
+									{e.totalVolumeM3.toFixed(1)}m³ ({e.shipClass})
 								</Typography>
 							</Box>
 						))}
@@ -3039,19 +4222,38 @@ const NodeInspector: React.FC<{
 			{outbound.length > 0 && (
 				<>
 					<Divider />
-					<Typography variant="caption" fontWeight={800}>Outbound ({outbound.length})</Typography>
+					<Typography variant="caption" fontWeight={800}>
+						Outbound ({outbound.length})
+					</Typography>
 					<Stack spacing={0.45}>
 						{outbound.map((e) => (
 							<Box
 								key={e.id}
 								onClick={() => onSelectNode(e.target)}
-								sx={{ p: 0.5, borderRadius: 0.75, bgcolor: "rgba(255,255,255,0.03)", cursor: "pointer", "&:hover": { bgcolor: "rgba(255,255,255,0.07)" } }}
+								sx={{
+									p: 0.5,
+									borderRadius: 0.75,
+									bgcolor: "rgba(255,255,255,0.03)",
+									cursor: "pointer",
+									"&:hover": { bgcolor: "rgba(255,255,255,0.07)" },
+								}}
 							>
-								<Typography variant="caption" fontWeight={700} display="block" sx={{ lineHeight: 1.25 }}>
+								<Typography
+									variant="caption"
+									fontWeight={700}
+									display="block"
+									sx={{ lineHeight: 1.25 }}
+								>
 									→ {nodeById.get(e.target)?.label || e.target}
 								</Typography>
-								<Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: "0.75rem", lineHeight: 1.25, mt: 0.2 }}>
-									{e.label} · {e.totalWeightT.toFixed(1)}t / {e.totalVolumeM3.toFixed(1)}m³ ({e.shipClass})
+								<Typography
+									variant="caption"
+									color="text.secondary"
+									display="block"
+									sx={{ fontSize: "0.75rem", lineHeight: 1.25, mt: 0.2 }}
+								>
+									{e.label} · {e.totalWeightT.toFixed(1)}t /{" "}
+									{e.totalVolumeM3.toFixed(1)}m³ ({e.shipClass})
 								</Typography>
 							</Box>
 						))}
@@ -3062,7 +4264,10 @@ const NodeInspector: React.FC<{
 	);
 };
 
-const MetricMini: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+const MetricMini: React.FC<{ label: string; value: string }> = ({
+	label,
+	value,
+}) => (
 	<Box
 		sx={{
 			p: 0.7,
@@ -3074,10 +4279,23 @@ const MetricMini: React.FC<{ label: string; value: string }> = ({ label, value }
 			gap: 0.25,
 		}}
 	>
-		<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem", lineHeight: 1.1, display: "block" }}>
+		<Typography
+			variant="caption"
+			color="text.secondary"
+			sx={{ fontSize: "0.75rem", lineHeight: 1.1, display: "block" }}
+		>
 			{label}
 		</Typography>
-		<Typography variant="caption" fontWeight={800} sx={{ fontSize: "0.8rem", lineHeight: 1.2, fontVariantNumeric: "tabular-nums", display: "block" }}>
+		<Typography
+			variant="caption"
+			fontWeight={800}
+			sx={{
+				fontSize: "0.8rem",
+				lineHeight: 1.2,
+				fontVariantNumeric: "tabular-nums",
+				display: "block",
+			}}
+		>
 			{value}
 		</Typography>
 	</Box>

@@ -92,7 +92,12 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 		sortKey === key ? (sortAsc ? " ↑" : " ↓") : "";
 
 	const renderDriverList = (
-		items: Array<{ ticker: string; subtitle: string; value: number; valueLabel: string }>,
+		items: Array<{
+			ticker: string;
+			subtitle: string;
+			value: number;
+			valueLabel: string;
+		}>,
 		color: string,
 		emptyText: string,
 	) => {
@@ -109,20 +114,59 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 				{items.map((item) => {
 					const pct = Math.max(3, (Math.abs(item.value) / maxVal) * 100);
 					return (
-						<Box key={item.ticker} sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
-							<Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-								<Stack direction="row" spacing={0.5} alignItems="center" sx={{ minWidth: 0 }}>
+						<Box
+							key={item.ticker}
+							sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}
+						>
+							<Box
+								sx={{
+									display: "flex",
+									alignItems: "center",
+									justifyContent: "space-between",
+									gap: 1,
+								}}
+							>
+								<Stack
+									direction="row"
+									spacing={0.5}
+									alignItems="center"
+									sx={{ minWidth: 0 }}
+								>
 									<CompactBadge ticker={item.ticker} />
-									<Typography variant="caption" color="text.secondary" noWrap sx={numSx}>
+									<Typography
+										variant="caption"
+										color="text.secondary"
+										noWrap
+										sx={numSx}
+									>
 										{item.subtitle}
 									</Typography>
 								</Stack>
-								<Typography variant="caption" fontWeight={700} sx={{ ...numSx, color }}>
+								<Typography
+									variant="caption"
+									fontWeight={700}
+									sx={{ ...numSx, color }}
+								>
 									{item.valueLabel}
 								</Typography>
 							</Box>
-							<Box sx={{ width: "100%", height: 4, borderRadius: 99, bgcolor: "rgba(255,255,255,0.06)", overflow: "hidden" }}>
-								<Box sx={{ width: `${pct}%`, height: "100%", bgcolor: color, borderRadius: 99 }} />
+							<Box
+								sx={{
+									width: "100%",
+									height: 4,
+									borderRadius: 99,
+									bgcolor: "rgba(255,255,255,0.06)",
+									overflow: "hidden",
+								}}
+							>
+								<Box
+									sx={{
+										width: `${pct}%`,
+										height: "100%",
+										bgcolor: color,
+										borderRadius: 99,
+									}}
+								/>
 							</Box>
 						</Box>
 					);
@@ -132,7 +176,9 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 	};
 
 	return (
-		<Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0 }}>
+		<Box
+			sx={{ display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0 }}
+		>
 			{/* Pricing Basis Header */}
 			<Paper
 				variant="outlined"
@@ -146,11 +192,22 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 					gap: 1,
 				}}
 			>
-				<Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+				<Stack
+					direction="row"
+					spacing={1}
+					alignItems="center"
+					flexWrap="wrap"
+					useFlexGap
+				>
 					<Typography variant="subtitle2" fontWeight={800}>
 						Market & Financial Summary
 					</Typography>
-					<Chip size="small" color="primary" label={`CX: ${cxCode}`} sx={{ height: 20, fontSize: "0.7rem" }} />
+					<Chip
+						size="small"
+						color="primary"
+						label={`CX: ${cxCode}`}
+						sx={{ height: 20, fontSize: "0.7rem" }}
+					/>
 					<Chip
 						size="small"
 						variant="outlined"
@@ -174,11 +231,23 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 					gap: 1,
 				}}
 			>
-				<Card variant="outlined" sx={{ p: 1.25, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
-					<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem", textTransform: "uppercase" }}>
+				<Card
+					variant="outlined"
+					sx={{ p: 1.25, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+				>
+					<Typography
+						variant="caption"
+						color="text.secondary"
+						sx={{ fontSize: "0.66rem", textTransform: "uppercase" }}
+					>
 						External Sales / d
 					</Typography>
-					<Typography variant="subtitle1" fontWeight={800} color="success.main" sx={numSx}>
+					<Typography
+						variant="subtitle1"
+						fontWeight={800}
+						color="success.main"
+						sx={numSx}
+					>
 						+{formatCurrency(analysis.externalSalesRevenue)}
 					</Typography>
 					<Typography variant="caption" color="text.secondary">
@@ -186,11 +255,23 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 					</Typography>
 				</Card>
 
-				<Card variant="outlined" sx={{ p: 1.25, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
-					<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem", textTransform: "uppercase" }}>
+				<Card
+					variant="outlined"
+					sx={{ p: 1.25, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+				>
+					<Typography
+						variant="caption"
+						color="text.secondary"
+						sx={{ fontSize: "0.66rem", textTransform: "uppercase" }}
+					>
 						External Purchases / d
 					</Typography>
-					<Typography variant="subtitle1" fontWeight={800} color="error.main" sx={numSx}>
+					<Typography
+						variant="subtitle1"
+						fontWeight={800}
+						color="error.main"
+						sx={numSx}
+					>
 						-{formatCurrency(analysis.externalPurchaseCost)}
 					</Typography>
 					<Typography variant="caption" color="text.secondary" sx={numSx}>
@@ -198,11 +279,23 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 					</Typography>
 				</Card>
 
-				<Card variant="outlined" sx={{ p: 1.25, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
-					<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem", textTransform: "uppercase" }}>
+				<Card
+					variant="outlined"
+					sx={{ p: 1.25, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+				>
+					<Typography
+						variant="caption"
+						color="text.secondary"
+						sx={{ fontSize: "0.66rem", textTransform: "uppercase" }}
+					>
 						Internal Synergy / d
 					</Typography>
-					<Typography variant="subtitle1" fontWeight={800} color="info.main" sx={numSx}>
+					<Typography
+						variant="subtitle1"
+						fontWeight={800}
+						color="info.main"
+						sx={numSx}
+					>
 						{formatCurrency(analysis.internalCoveredValue)}
 					</Typography>
 					<Typography variant="caption" color="text.secondary" sx={numSx}>
@@ -210,11 +303,22 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 					</Typography>
 				</Card>
 
-				<Card variant="outlined" sx={{ p: 1.25, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
-					<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem", textTransform: "uppercase" }}>
+				<Card
+					variant="outlined"
+					sx={{ p: 1.25, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+				>
+					<Typography
+						variant="caption"
+						color="text.secondary"
+						sx={{ fontSize: "0.66rem", textTransform: "uppercase" }}
+					>
 						Repairs (Degrad.) / d
 					</Typography>
-					<Typography variant="subtitle1" fontWeight={800} sx={{ ...numSx, color: "#c084fc" }}>
+					<Typography
+						variant="subtitle1"
+						fontWeight={800}
+						sx={{ ...numSx, color: "#c084fc" }}
+					>
 						-{formatCurrency(analysis.totalRepairCost)}
 					</Typography>
 					<Typography variant="caption" color="text.secondary" sx={numSx}>
@@ -222,14 +326,23 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 					</Typography>
 				</Card>
 
-				<Card variant="outlined" sx={{ p: 1.25, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
-					<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem", textTransform: "uppercase" }}>
+				<Card
+					variant="outlined"
+					sx={{ p: 1.25, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+				>
+					<Typography
+						variant="caption"
+						color="text.secondary"
+						sx={{ fontSize: "0.66rem", textTransform: "uppercase" }}
+					>
 						Net Profit / d
 					</Typography>
 					<Typography
 						variant="subtitle1"
 						fontWeight={800}
-						color={analysis.totalDailyProfit >= 0 ? "success.main" : "error.main"}
+						color={
+							analysis.totalDailyProfit >= 0 ? "success.main" : "error.main"
+						}
 						sx={numSx}
 					>
 						{analysis.totalDailyProfit >= 0 ? "+" : "-"}
@@ -250,7 +363,10 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 					minWidth: 0,
 				}}
 			>
-				<Card variant="outlined" sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
+				<Card
+					variant="outlined"
+					sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+				>
 					<Typography variant="subtitle2" fontWeight={800} sx={{ mb: 1 }}>
 						Top External Sales Drivers
 					</Typography>
@@ -266,7 +382,10 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 					)}
 				</Card>
 
-				<Card variant="outlined" sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
+				<Card
+					variant="outlined"
+					sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+				>
 					<Typography variant="subtitle2" fontWeight={800} sx={{ mb: 1 }}>
 						Largest External Purchase Costs
 					</Typography>
@@ -282,7 +401,10 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 					)}
 				</Card>
 
-				<Card variant="outlined" sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
+				<Card
+					variant="outlined"
+					sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+				>
 					<Typography variant="subtitle2" fontWeight={800} sx={{ mb: 1 }}>
 						Top Internal Synergies
 					</Typography>
@@ -300,9 +422,25 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 			</Box>
 
 			{/* Per-Plan Financial Breakdown (Vertical Cards) */}
-			<Card variant="outlined" sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
-				<Stack direction="row" spacing={1.5} alignItems="center" justifyContent="space-between" sx={{ mb: 1.25 }} flexWrap="wrap" useFlexGap>
-					<Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+			<Card
+				variant="outlined"
+				sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+			>
+				<Stack
+					direction="row"
+					spacing={1.5}
+					alignItems="center"
+					justifyContent="space-between"
+					sx={{ mb: 1.25 }}
+					flexWrap="wrap"
+					useFlexGap
+				>
+					<Stack
+						direction="row"
+						spacing={1}
+						alignItems="center"
+						flexWrap="wrap"
+					>
 						<Typography variant="subtitle2" fontWeight={800}>
 							Per-Plan Financial Breakdown
 						</Typography>
@@ -312,7 +450,12 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 							onClick={() => handleSort("profit")}
 							color={sortKey === "profit" ? "primary" : "default"}
 							variant={sortKey === "profit" ? "filled" : "outlined"}
-							sx={{ height: 20, fontSize: "0.66rem", fontWeight: 700, cursor: "pointer" }}
+							sx={{
+								height: 20,
+								fontSize: "0.66rem",
+								fontWeight: 700,
+								cursor: "pointer",
+							}}
 						/>
 						<Chip
 							size="small"
@@ -320,7 +463,12 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 							onClick={() => handleSort("margin")}
 							color={sortKey === "margin" ? "primary" : "default"}
 							variant={sortKey === "margin" ? "filled" : "outlined"}
-							sx={{ height: 20, fontSize: "0.66rem", fontWeight: 700, cursor: "pointer" }}
+							sx={{
+								height: 20,
+								fontSize: "0.66rem",
+								fontWeight: 700,
+								cursor: "pointer",
+							}}
 						/>
 						<Chip
 							size="small"
@@ -328,25 +476,66 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 							onClick={() => handleSort("roi")}
 							color={sortKey === "roi" ? "primary" : "default"}
 							variant={sortKey === "roi" ? "filled" : "outlined"}
-							sx={{ height: 20, fontSize: "0.66rem", fontWeight: 700, cursor: "pointer" }}
+							sx={{
+								height: 20,
+								fontSize: "0.66rem",
+								fontWeight: 700,
+								cursor: "pointer",
+							}}
 						/>
 					</Stack>
 					<Stack direction="row" spacing={1.25} alignItems="center">
 						<Stack direction="row" spacing={0.5} alignItems="center">
-							<Box sx={{ width: 8, height: 8, borderRadius: 0.5, bgcolor: "#3b82f6" }} />
-							<Typography variant="caption" color="text.secondary">Mat Cost</Typography>
+							<Box
+								sx={{
+									width: 8,
+									height: 8,
+									borderRadius: 0.5,
+									bgcolor: "#3b82f6",
+								}}
+							/>
+							<Typography variant="caption" color="text.secondary">
+								Mat Cost
+							</Typography>
 						</Stack>
 						<Stack direction="row" spacing={0.5} alignItems="center">
-							<Box sx={{ width: 8, height: 8, borderRadius: 0.5, bgcolor: "#f59e0b" }} />
-							<Typography variant="caption" color="text.secondary">WF Upkeep</Typography>
+							<Box
+								sx={{
+									width: 8,
+									height: 8,
+									borderRadius: 0.5,
+									bgcolor: "#f59e0b",
+								}}
+							/>
+							<Typography variant="caption" color="text.secondary">
+								WF Upkeep
+							</Typography>
 						</Stack>
 						<Stack direction="row" spacing={0.5} alignItems="center">
-							<Box sx={{ width: 8, height: 8, borderRadius: 0.5, bgcolor: "#a855f7" }} />
-							<Typography variant="caption" color="text.secondary">Repair</Typography>
+							<Box
+								sx={{
+									width: 8,
+									height: 8,
+									borderRadius: 0.5,
+									bgcolor: "#a855f7",
+								}}
+							/>
+							<Typography variant="caption" color="text.secondary">
+								Repair
+							</Typography>
 						</Stack>
 						<Stack direction="row" spacing={0.5} alignItems="center">
-							<Box sx={{ width: 8, height: 8, borderRadius: 0.5, bgcolor: "#22c55e" }} />
-							<Typography variant="caption" color="text.secondary">Profit</Typography>
+							<Box
+								sx={{
+									width: 8,
+									height: 8,
+									borderRadius: 0.5,
+									bgcolor: "#22c55e",
+								}}
+							/>
+							<Typography variant="caption" color="text.secondary">
+								Profit
+							</Typography>
 						</Stack>
 					</Stack>
 				</Stack>
@@ -355,7 +544,10 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 					{sortedPlans.map((p) => {
 						const matCostOnly = Math.max(0, p.dailyCost - p.workforceCost);
 						const profitPos = Math.max(0, p.dailyProfit);
-						const barTotal = Math.max(1, matCostOnly + p.workforceCost + p.dailyRepairCost + profitPos);
+						const barTotal = Math.max(
+							1,
+							matCostOnly + p.workforceCost + p.dailyRepairCost + profitPos,
+						);
 						const matPct = (matCostOnly / barTotal) * 100;
 						const wfPct = (p.workforceCost / barTotal) * 100;
 						const repPct = (p.dailyRepairCost / barTotal) * 100;
@@ -375,12 +567,28 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 									"&:hover": { bgcolor: "rgba(255,255,255,0.05)" },
 								}}
 							>
-								<Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
+								<Box
+									sx={{
+										display: "flex",
+										alignItems: "baseline",
+										justifyContent: "space-between",
+										gap: 1,
+										flexWrap: "wrap",
+									}}
+								>
 									<Box sx={{ minWidth: 0 }}>
-										<Typography variant="body2" fontWeight={800} component="span">
+										<Typography
+											variant="body2"
+											fontWeight={800}
+											component="span"
+										>
 											{p.planName}
 										</Typography>
-										<Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+										<Typography
+											variant="caption"
+											color="text.secondary"
+											sx={{ ml: 1 }}
+										>
 											{p.planetLabel}
 										</Typography>
 									</Box>
@@ -388,16 +596,31 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 										<Typography
 											variant="body2"
 											fontWeight={800}
-											sx={{ ...numSx, color: p.dailyProfit >= 0 ? "#4ade80" : "#f87171" }}
+											sx={{
+												...numSx,
+												color: p.dailyProfit >= 0 ? "#4ade80" : "#f87171",
+											}}
 										>
 											{p.dailyProfit >= 0 ? "+" : "-"}
 											{formatCurrency(Math.abs(p.dailyProfit))}/d
 										</Typography>
-										<Typography variant="caption" color="text.secondary" sx={numSx}>
-											Margin {p.marginPct !== null ? `${p.marginPct.toFixed(1)}%` : "—"}
+										<Typography
+											variant="caption"
+											color="text.secondary"
+											sx={numSx}
+										>
+											Margin{" "}
+											{p.marginPct !== null
+												? `${p.marginPct.toFixed(1)}%`
+												: "—"}
 										</Typography>
-										<Typography variant="caption" color="text.secondary" sx={numSx}>
-											Payback {p.roiDays !== null ? `${p.roiDays.toFixed(1)}d` : "—"}
+										<Typography
+											variant="caption"
+											color="text.secondary"
+											sx={numSx}
+										>
+											Payback{" "}
+											{p.roiDays !== null ? `${p.roiDays.toFixed(1)}d` : "—"}
 										</Typography>
 									</Stack>
 								</Box>
@@ -416,24 +639,44 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 											gap: "1px",
 										}}
 									>
-										{matCostOnly > 0 && <Box sx={{ width: `${matPct}%`, bgcolor: "#3b82f6" }} />}
-										{p.workforceCost > 0 && <Box sx={{ width: `${wfPct}%`, bgcolor: "#f59e0b" }} />}
-										{p.dailyRepairCost > 0 && <Box sx={{ width: `${repPct}%`, bgcolor: "#a855f7" }} />}
-										{profitPos > 0 && <Box sx={{ width: `${profPct}%`, bgcolor: "#22c55e" }} />}
+										{matCostOnly > 0 && (
+											<Box sx={{ width: `${matPct}%`, bgcolor: "#3b82f6" }} />
+										)}
+										{p.workforceCost > 0 && (
+											<Box sx={{ width: `${wfPct}%`, bgcolor: "#f59e0b" }} />
+										)}
+										{p.dailyRepairCost > 0 && (
+											<Box sx={{ width: `${repPct}%`, bgcolor: "#a855f7" }} />
+										)}
+										{profitPos > 0 && (
+											<Box sx={{ width: `${profPct}%`, bgcolor: "#22c55e" }} />
+										)}
 									</Box>
 								</Tooltip>
 
 								<Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
-									<Typography variant="caption" sx={{ ...numSx, color: "success.light" }}>
+									<Typography
+										variant="caption"
+										sx={{ ...numSx, color: "success.light" }}
+									>
 										Rev <b>{formatCurrency(p.grossRevenue)}</b>/d
 									</Typography>
-									<Typography variant="caption" sx={{ ...numSx, color: "#93c5fd" }}>
+									<Typography
+										variant="caption"
+										sx={{ ...numSx, color: "#93c5fd" }}
+									>
 										Mat <b>-{formatCurrency(matCostOnly)}</b>/d
 									</Typography>
-									<Typography variant="caption" sx={{ ...numSx, color: "#fcd34d" }}>
+									<Typography
+										variant="caption"
+										sx={{ ...numSx, color: "#fcd34d" }}
+									>
 										WF <b>-{formatCurrency(p.workforceCost)}</b>/d
 									</Typography>
-									<Typography variant="caption" sx={{ ...numSx, color: "#c084fc" }}>
+									<Typography
+										variant="caption"
+										sx={{ ...numSx, color: "#c084fc" }}
+									>
 										Repair <b>-{formatCurrency(p.dailyRepairCost)}</b>/d
 									</Typography>
 								</Stack>

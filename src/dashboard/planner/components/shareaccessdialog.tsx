@@ -159,11 +159,11 @@ export const ShareAccessDialog: React.FC<ShareAccessDialogProps> = ({
 					? await upsertEmpireMemberApi(target.id, {
 							accountid: selectedUser.accountid,
 							role: newRole,
-					  })
+						})
 					: await upsertPlanMemberApi(target.id, {
 							accountid: selectedUser.accountid,
 							role: newRole,
-					  });
+						});
 			setMembers(updated);
 			setSelectedUser(null);
 			setSearchQuery("");
@@ -190,11 +190,11 @@ export const ShareAccessDialog: React.FC<ShareAccessDialogProps> = ({
 					? await upsertEmpireMemberApi(target.id, {
 							accountid: member.accountid,
 							role,
-					  })
+						})
 					: await upsertPlanMemberApi(target.id, {
 							accountid: member.accountid,
 							role,
-					  });
+						});
 			setMembers(updated);
 			onUpdated();
 		} catch (err: any) {
@@ -278,8 +278,14 @@ export const ShareAccessDialog: React.FC<ShareAccessDialogProps> = ({
 									label={isPublic ? "Public" : "Private"}
 								/>
 							</Stack>
-							<Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
-								Anyone with the public link can view this base plan without logging in (strictly read-only).
+							<Typography
+								variant="caption"
+								color="text.secondary"
+								display="block"
+								sx={{ mb: 1.5 }}
+							>
+								Anyone with the public link can view this base plan without
+								logging in (strictly read-only).
 							</Typography>
 							<Stack spacing={1.2}>
 								<TextField
@@ -289,7 +295,11 @@ export const ShareAccessDialog: React.FC<ShareAccessDialogProps> = ({
 									InputProps={{
 										readOnly: true,
 										endAdornment: (
-											<Tooltip title={copiedKey === "public" ? "Copied!" : "Copy public URL"}>
+											<Tooltip
+												title={
+													copiedKey === "public" ? "Copied!" : "Copy public URL"
+												}
+											>
 												<IconButton
 													size="small"
 													onClick={() => handleCopy("public", publicUrl)}
@@ -312,7 +322,13 @@ export const ShareAccessDialog: React.FC<ShareAccessDialogProps> = ({
 									InputProps={{
 										readOnly: true,
 										endAdornment: (
-											<Tooltip title={copiedKey === "collab" ? "Copied!" : "Copy collaborator URL"}>
+											<Tooltip
+												title={
+													copiedKey === "collab"
+														? "Copied!"
+														: "Copy collaborator URL"
+												}
+											>
 												<IconButton
 													size="small"
 													onClick={() => handleCopy("collab", collabUrl)}
@@ -340,7 +356,11 @@ export const ShareAccessDialog: React.FC<ShareAccessDialogProps> = ({
 								? "Empire Collaborators (inherits to all plans in this Empire)"
 								: "Plan Collaborators"}
 						</Typography>
-						<Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems="center">
+						<Stack
+							direction={{ xs: "column", sm: "row" }}
+							spacing={1}
+							alignItems="center"
+						>
 							<Autocomplete
 								sx={{ flex: 1, width: "100%" }}
 								size="small"

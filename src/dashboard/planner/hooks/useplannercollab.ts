@@ -1,14 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useGlobalWs } from "../../websocket/useglobaluserws";
-import type { PlannerCollabUser, PlannerCursor, PlanDataPayload } from "../types";
+import type {
+	PlannerCollabUser,
+	PlannerCursor,
+	PlanDataPayload,
+} from "../types";
 
 interface UsePlannerCollabProps {
 	planId?: string | null;
 	enabled: boolean;
 	canEdit: boolean;
 	currentUserId: string | null;
-	onRemoteStatePatch: (state: Partial<PlanDataPayload>, fromName: string) => void;
-	onRemoteSourcingPatch?: (rules: Record<string, "produce" | "cx_buy">, fromName: string) => void;
+	onRemoteStatePatch: (
+		state: Partial<PlanDataPayload>,
+		fromName: string,
+	) => void;
+	onRemoteSourcingPatch?: (
+		rules: Record<string, "produce" | "cx_buy">,
+		fromName: string,
+	) => void;
 	onRemoteSaved?: (payload: {
 		version: number;
 		updatedAt: string;
@@ -95,7 +105,11 @@ export function usePlannerCollab({
 					break;
 
 				case "PLANNER_SOURCING_PATCH":
-					if (msg.userId && msg.userId !== currentUserId && msg.inputSourcingRules) {
+					if (
+						msg.userId &&
+						msg.userId !== currentUserId &&
+						msg.inputSourcingRules
+					) {
 						callbacksRef.current.onRemoteSourcingPatch?.(
 							msg.inputSourcingRules,
 							msg.displayName || "Collaborator",

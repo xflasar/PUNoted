@@ -4,7 +4,10 @@ import {
 	buildWcbCoopDemoData,
 	traceConnectedChain,
 } from "../empireChainGraph";
-import type { EmpireEvaluatedPlan, EmpireSupplyRoute } from "../empireAnalytics";
+import type {
+	EmpireEvaluatedPlan,
+	EmpireSupplyRoute,
+} from "../empireAnalytics";
 import type { BasePlanRecord, EmpireChainExternalFlows } from "../types";
 
 function makePlan(id: string, name: string, natId: string): BasePlanRecord {
@@ -81,7 +84,13 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 			cx: { openOrders: [], recentTrades: [] },
 			contracts: [],
 			storageTotals: [
-				{ ticker: "C", quantity: 12000, storeCount: 2, totalVolume: 6000, totalWeight: 12000 },
+				{
+					ticker: "C",
+					quantity: 12000,
+					storeCount: 2,
+					totalVolume: 6000,
+					totalWeight: 12000,
+				},
 			],
 			materialMeta: {
 				C: { category: "elements", name: "carbon", weight: 1.0, volume: 0.5 },
@@ -212,13 +221,23 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 		});
 
 		// Consolidated: only 1 Contracts Out node and 1 Storage hub node
-		expect(graph.nodes.filter((n) => n.kind === "contract_sell")).toHaveLength(1);
+		expect(graph.nodes.filter((n) => n.kind === "contract_sell")).toHaveLength(
+			1,
+		);
 		expect(graph.nodes.filter((n) => n.kind === "storage")).toHaveLength(1);
 
-		const toInternal = graph.edges.find((e) => e.source === "base-p-a" && e.target === "base-p-b");
-		const toContract = graph.edges.find((e) => e.source === "base-p-a" && e.target === "contracts-out");
-		const toCx = graph.edges.find((e) => e.source === "base-p-a" && e.target === "cx-sell-IC1");
-		const toStorage = graph.edges.find((e) => e.source === "base-p-a" && e.target === "storage-hub");
+		const toInternal = graph.edges.find(
+			(e) => e.source === "base-p-a" && e.target === "base-p-b",
+		);
+		const toContract = graph.edges.find(
+			(e) => e.source === "base-p-a" && e.target === "contracts-out",
+		);
+		const toCx = graph.edges.find(
+			(e) => e.source === "base-p-a" && e.target === "cx-sell-IC1",
+		);
+		const toStorage = graph.edges.find(
+			(e) => e.source === "base-p-a" && e.target === "storage-hub",
+		);
 
 		expect(toInternal?.totalQtyPerDay).toBeCloseTo(200);
 		expect(toInternal?.items[0].sharePct).toBeCloseTo(20);
@@ -242,7 +261,9 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 
 	it("uses actual open order qty instead of dividing by windowDays when no recent trades exist", () => {
 		const planG = makePlan("g-base", "LB-599a (Live)", "LB-599a");
-		const evaluated = [makeEvaluated(planG, { GAL: { prod: 370, cons: 0, delta: 370 } })];
+		const evaluated = [
+			makeEvaluated(planG, { GAL: { prod: 370, cons: 0, delta: 370 } }),
+		];
 		const externalFlows: EmpireChainExternalFlows = {
 			schemaVersion: 1,
 			empireId: "emp-1",
@@ -285,8 +306,12 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 			showStorage: true,
 		});
 
-		const toCx = graph.edges.find((e) => e.source === "base-g-base" && e.target === "cx-sell-IC1");
-		const toStorage = graph.edges.find((e) => e.source === "base-g-base" && e.target === "storage-hub");
+		const toCx = graph.edges.find(
+			(e) => e.source === "base-g-base" && e.target === "cx-sell-IC1",
+		);
+		const toStorage = graph.edges.find(
+			(e) => e.source === "base-g-base" && e.target === "storage-hub",
+		);
 		expect(toCx?.totalQtyPerDay).toBeCloseTo(111);
 		expect(toCx?.items[0].sharePct).toBeCloseTo(30);
 		expect(toCx?.items[0].sourceDetail).toContain("Open order");
@@ -329,7 +354,11 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 		const refNode = grouped.nodes.find((n) => n.id === "base-ref-base")!;
 		expect(refNode.primaryMetric).toContain("SF");
 		expect(refNode.primaryMetric).toContain("FF");
-		expect(grouped.edges.filter((e) => e.source === "base-ref-base" && e.target === "storage-hub")).toHaveLength(1);
+		expect(
+			grouped.edges.filter(
+				(e) => e.source === "base-ref-base" && e.target === "storage-hub",
+			),
+		).toHaveLength(1);
 
 		const perMat = buildEmpireChainGraph({
 			evaluatedPlans: evaluated,
@@ -341,14 +370,18 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 			showStorage: true,
 			lineMode: "per_material",
 		});
-		const edges = perMat.edges.filter((e) => e.source === "base-ref-base" && e.target === "storage-hub");
+		const edges = perMat.edges.filter(
+			(e) => e.source === "base-ref-base" && e.target === "storage-hub",
+		);
 		expect(edges).toHaveLength(2);
 		expect(edges[0].curveOffset).not.toBe(edges[1].curveOffset);
 	});
 
 	it("applies fixed user allocation rules (e.g. 15% CX, 20% Contracts, 65% Storage remainder)", () => {
 		const planG = makePlan("g-fixed", "Fixed Base", "AB-202a");
-		const evaluated = [makeEvaluated(planG, { GAL: { prod: 1000, cons: 0, delta: 1000 } })];
+		const evaluated = [
+			makeEvaluated(planG, { GAL: { prod: 1000, cons: 0, delta: 1000 } }),
+		];
 		const externalFlows: EmpireChainExternalFlows = {
 			schemaVersion: 1,
 			empireId: "emp-1",
@@ -376,9 +409,15 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 			},
 		});
 
-		const toCx = graph.edges.find((e) => e.source === "base-g-fixed" && e.target === "cx-sell-IC1");
-		const toCtr = graph.edges.find((e) => e.source === "base-g-fixed" && e.target === "contracts-out");
-		const toSto = graph.edges.find((e) => e.source === "base-g-fixed" && e.target === "storage-hub");
+		const toCx = graph.edges.find(
+			(e) => e.source === "base-g-fixed" && e.target === "cx-sell-IC1",
+		);
+		const toCtr = graph.edges.find(
+			(e) => e.source === "base-g-fixed" && e.target === "contracts-out",
+		);
+		const toSto = graph.edges.find(
+			(e) => e.source === "base-g-fixed" && e.target === "storage-hub",
+		);
 
 		expect(toCx?.totalQtyPerDay).toBeCloseTo(150);
 		expect(toCx?.items[0].sharePct).toBeCloseTo(15);
@@ -481,7 +520,9 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 		expect(shipSec?.kind).toBe("sector");
 
 		const edge = graph.edges.find(
-			(e) => e.source === "base-sector:sec-metals" && e.target === "base-sector:sec-ship",
+			(e) =>
+				e.source === "base-sector:sec-metals" &&
+				e.target === "base-sector:sec-ship",
 		);
 		expect(edge).toBeDefined();
 		// 20% explicit rule routes 60 AL/d + automatic matching of remaining deficit (40 AL/d) = 100 AL/d total
@@ -507,8 +548,12 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 			},
 			selectedSectorIds: ["sec-metals"],
 		});
-		expect(filtered.nodes.find((n) => n.id === "base-sector:sec-metals")).toBeDefined();
-		expect(filtered.nodes.find((n) => n.id === "base-sector:sec-ship")).toBeUndefined();
+		expect(
+			filtered.nodes.find((n) => n.id === "base-sector:sec-metals"),
+		).toBeDefined();
+		expect(
+			filtered.nodes.find((n) => n.id === "base-sector:sec-ship"),
+		).toBeUndefined();
 	});
 
 	it("builds WCB co-op demo from real buildProductionChain with hideCxSells, hideContractsOut, owner POV, and cross-owner CTR edges", () => {
@@ -521,10 +566,34 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 				{ ticker: "ELP", name: "Electronics", category: "Electronics" },
 			],
 			recipes: [
-				{ id: "ext-ALO", madeIn: "EXT", duration: 43200, outputs: [{ ticker: "ALO", amount: 35 }], inputs: [] },
-				{ id: "r-al", madeIn: "SME", duration: 36000, outputs: [{ ticker: "AL", amount: 3 }], inputs: [{ ticker: "ALO", amount: 3 }] },
-				{ id: "r-wcb", madeIn: "SKF", duration: 86400, outputs: [{ ticker: "WCB", amount: 1 }], inputs: [{ ticker: "AL", amount: 100 }] },
-				{ id: "r-ffc", madeIn: "ELP", duration: 86400, outputs: [{ ticker: "FFC", amount: 1 }], inputs: [{ ticker: "AL", amount: 20 }] },
+				{
+					id: "ext-ALO",
+					madeIn: "EXT",
+					duration: 43200,
+					outputs: [{ ticker: "ALO", amount: 35 }],
+					inputs: [],
+				},
+				{
+					id: "r-al",
+					madeIn: "SME",
+					duration: 36000,
+					outputs: [{ ticker: "AL", amount: 3 }],
+					inputs: [{ ticker: "ALO", amount: 3 }],
+				},
+				{
+					id: "r-wcb",
+					madeIn: "SKF",
+					duration: 86400,
+					outputs: [{ ticker: "WCB", amount: 1 }],
+					inputs: [{ ticker: "AL", amount: 100 }],
+				},
+				{
+					id: "r-ffc",
+					madeIn: "ELP",
+					duration: 86400,
+					outputs: [{ ticker: "FFC", amount: 1 }],
+					inputs: [{ ticker: "AL", amount: 20 }],
+				},
 			],
 		});
 		const g = buildEmpireChainGraph({
@@ -546,11 +615,21 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 		expect(g.nodes.filter((n) => n.kind === "cx_sell")).toHaveLength(0);
 		expect(g.nodes.filter((n) => n.kind === "contract_sell")).toHaveLength(0);
 		expect(g.nodes.filter((n) => n.kind === "storage")).toHaveLength(0);
-		expect(g.nodes.some((n) => n.kind === "base" && n.id === "base-wcb-demo-COORD")).toBe(true);
-		expect(g.nodes.some((n) => n.kind === "base" && n.id === "base-wcb-demo-EXT")).toBe(true);
-		expect(g.nodes.some((n) => n.kind === "base" && n.id === "base-wcb-demo-SME")).toBe(true);
-		expect(g.nodes.some((n) => n.kind === "base" && n.id === "base-wcb-demo-ELP")).toBe(true);
-		expect(g.edges.some((e) => e.isCrossOwner && e.label.startsWith("CTR ·"))).toBe(true);
+		expect(
+			g.nodes.some((n) => n.kind === "base" && n.id === "base-wcb-demo-COORD"),
+		).toBe(true);
+		expect(
+			g.nodes.some((n) => n.kind === "base" && n.id === "base-wcb-demo-EXT"),
+		).toBe(true);
+		expect(
+			g.nodes.some((n) => n.kind === "base" && n.id === "base-wcb-demo-SME"),
+		).toBe(true);
+		expect(
+			g.nodes.some((n) => n.kind === "base" && n.id === "base-wcb-demo-ELP"),
+		).toBe(true);
+		expect(
+			g.edges.some((e) => e.isCrossOwner && e.label.startsWith("CTR ·")),
+		).toBe(true);
 		expect(g.edges.some((e) => e.target === "base-wcb-demo-COORD")).toBe(true);
 	});
 });

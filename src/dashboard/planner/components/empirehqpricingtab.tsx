@@ -125,9 +125,18 @@ export const EmpireHqPricingTab: React.FC<EmpireHqPricingTabProps> = ({
 			}}
 		>
 			{/* HQ Permit Upgrade Calculator */}
-			<Card variant="outlined" sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
+			<Card
+				variant="outlined"
+				sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+			>
 				<Stack spacing={1.5}>
-					<Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" flexWrap="wrap">
+					<Stack
+						direction="row"
+						spacing={1}
+						alignItems="center"
+						justifyContent="space-between"
+						flexWrap="wrap"
+					>
 						<Stack direction="row" spacing={0.75} alignItems="center">
 							<BusinessIcon fontSize="small" color="primary" />
 							<Typography variant="subtitle2" fontWeight={800}>
@@ -144,13 +153,21 @@ export const EmpireHqPricingTab: React.FC<EmpireHqPricingTabProps> = ({
 						</Button>
 					</Stack>
 
-					<Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap>
+					<Stack
+						direction="row"
+						spacing={1.5}
+						alignItems="center"
+						flexWrap="wrap"
+						useFlexGap
+					>
 						<TextField
 							size="small"
 							type="number"
 							label="Current HQ Level"
 							value={currentHqLevel}
-							onChange={(e) => setCurrentHqLevel(Math.max(1, Number(e.target.value) || 1))}
+							onChange={(e) =>
+								setCurrentHqLevel(Math.max(1, Number(e.target.value) || 1))
+							}
 							inputProps={{ min: 1, max: 24 }}
 							sx={{ width: 135 }}
 						/>
@@ -159,7 +176,9 @@ export const EmpireHqPricingTab: React.FC<EmpireHqPricingTabProps> = ({
 							type="number"
 							label="Target HQ Level"
 							value={targetHqLevel}
-							onChange={(e) => setTargetHqLevel(Math.max(2, Number(e.target.value) || 2))}
+							onChange={(e) =>
+								setTargetHqLevel(Math.max(2, Number(e.target.value) || 2))
+							}
 							inputProps={{ min: 2, max: 25 }}
 							sx={{ width: 135 }}
 						/>
@@ -178,8 +197,8 @@ export const EmpireHqPricingTab: React.FC<EmpireHqPricingTabProps> = ({
 					</Stack>
 
 					<Alert severity="info" sx={{ py: 0.4 }}>
-						Estimated cumulative HQ permit upgrade materials from level {hqSummary.start} to{" "}
-						{hqSummary.end}.
+						Estimated cumulative HQ permit upgrade materials from level{" "}
+						{hqSummary.start} to {hqSummary.end}.
 					</Alert>
 
 					<TableContainer sx={{ overflowX: "auto" }}>
@@ -187,15 +206,23 @@ export const EmpireHqPricingTab: React.FC<EmpireHqPricingTabProps> = ({
 							<TableHead>
 								<TableRow>
 									<TableCell sx={{ fontWeight: 800 }}>Material</TableCell>
-									<TableCell align="right" sx={{ fontWeight: 800 }}>Qty</TableCell>
-									<TableCell align="right" sx={{ fontWeight: 800 }}>Est. Cost</TableCell>
+									<TableCell align="right" sx={{ fontWeight: 800 }}>
+										Qty
+									</TableCell>
+									<TableCell align="right" sx={{ fontWeight: 800 }}>
+										Est. Cost
+									</TableCell>
 								</TableRow>
 							</TableHead>
 							<TableBody>
 								{Object.entries(hqSummary.materials).map(([ticker, qty]) => (
 									<TableRow key={ticker} hover>
-										<TableCell><MaterialBadge ticker={ticker} /></TableCell>
-										<TableCell align="right" sx={{ ...numSx, fontWeight: 700 }}>{qty}</TableCell>
+										<TableCell>
+											<MaterialBadge ticker={ticker} />
+										</TableCell>
+										<TableCell align="right" sx={{ ...numSx, fontWeight: 700 }}>
+											{qty}
+										</TableCell>
 										<TableCell align="right" sx={numSx}>
 											${formatCurrency(qty * getPrice(ticker))}
 										</TableCell>
@@ -208,7 +235,10 @@ export const EmpireHqPricingTab: React.FC<EmpireHqPricingTabProps> = ({
 			</Card>
 
 			{/* Custom Corp Prices JSON */}
-			<Card variant="outlined" sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
+			<Card
+				variant="outlined"
+				sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+			>
 				<Stack spacing={1.5}>
 					<Stack direction="row" spacing={0.75} alignItems="center">
 						<CodeIcon fontSize="small" color="primary" />
@@ -233,7 +263,12 @@ export const EmpireHqPricingTab: React.FC<EmpireHqPricingTabProps> = ({
 							},
 						}}
 					/>
-					<Stack direction="row" spacing={1} justifyContent="flex-end" flexWrap="wrap">
+					<Stack
+						direction="row"
+						spacing={1}
+						justifyContent="flex-end"
+						flexWrap="wrap"
+					>
 						<Button
 							size="small"
 							variant="outlined"

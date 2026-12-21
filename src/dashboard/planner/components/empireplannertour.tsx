@@ -1,12 +1,5 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
-import {
-	Box,
-	Button,
-	Card,
-	Chip,
-	Stack,
-	Typography,
-} from "@mui/material";
+import { Box, Button, Card, Chip, Stack, Typography } from "@mui/material";
 
 export interface TourStep {
 	targetId: string;
@@ -76,7 +69,9 @@ export const EmpirePlannerTour: React.FC<EmpirePlannerTourProps> = ({
 
 	const updateTargetRect = () => {
 		if (!open) return;
-		const el = document.querySelector(`[data-tour-id="${currentStep.targetId}"]`);
+		const el = document.querySelector(
+			`[data-tour-id="${currentStep.targetId}"]`,
+		);
 		if (el) {
 			const r = el.getBoundingClientRect();
 			if (r.width > 0 && r.height > 0) {
@@ -89,7 +84,9 @@ export const EmpirePlannerTour: React.FC<EmpirePlannerTourProps> = ({
 
 	useLayoutEffect(() => {
 		if (!open) return;
-		const el = document.querySelector(`[data-tour-id="${currentStep.targetId}"]`);
+		const el = document.querySelector(
+			`[data-tour-id="${currentStep.targetId}"]`,
+		);
 		if (el) {
 			el.scrollIntoView({ block: "nearest", inline: "nearest" });
 		}
@@ -183,7 +180,11 @@ export const EmpirePlannerTour: React.FC<EmpirePlannerTourProps> = ({
 				}}
 			>
 				<Stack spacing={1.25}>
-					<Stack direction="row" justifyContent="flex-start" alignItems="center">
+					<Stack
+						direction="row"
+						justifyContent="flex-start"
+						alignItems="center"
+					>
 						<Chip
 							size="small"
 							label={`Guide ${stepIndex + 1} / ${TOUR_STEPS.length}`}
@@ -201,32 +202,80 @@ export const EmpirePlannerTour: React.FC<EmpirePlannerTourProps> = ({
 						{currentStep.title}
 					</Typography>
 
-					<Typography variant="body2" color="text.secondary" sx={{ fontSize: "0.8rem", lineHeight: 1.45 }}>
+					<Typography
+						variant="body2"
+						color="text.secondary"
+						sx={{ fontSize: "0.8rem", lineHeight: 1.45 }}
+					>
 						{currentStep.body}
 					</Typography>
 
 					{currentStep.showLegend && (
-						<Stack spacing={0.5} sx={{ p: 1, borderRadius: 1, bgcolor: "rgba(255,255,255,0.03)" }}>
+						<Stack
+							spacing={0.5}
+							sx={{ p: 1, borderRadius: 1, bgcolor: "rgba(255,255,255,0.03)" }}
+						>
 							<Stack direction="row" spacing={0.75} alignItems="center">
-								<Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "success.main" }} />
-								<Typography variant="caption"><strong>Green:</strong> Positive / surplus</Typography>
+								<Box
+									sx={{
+										width: 8,
+										height: 8,
+										borderRadius: "50%",
+										bgcolor: "success.main",
+									}}
+								/>
+								<Typography variant="caption">
+									<strong>Green:</strong> Positive / surplus
+								</Typography>
 							</Stack>
 							<Stack direction="row" spacing={0.75} alignItems="center">
-								<Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "error.main" }} />
-								<Typography variant="caption"><strong>Red:</strong> Negative / deficit</Typography>
+								<Box
+									sx={{
+										width: 8,
+										height: 8,
+										borderRadius: "50%",
+										bgcolor: "error.main",
+									}}
+								/>
+								<Typography variant="caption">
+									<strong>Red:</strong> Negative / deficit
+								</Typography>
 							</Stack>
 							<Stack direction="row" spacing={0.75} alignItems="center">
-								<Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "text.secondary" }} />
-								<Typography variant="caption"><strong>Gray:</strong> Neutral / balanced</Typography>
+								<Box
+									sx={{
+										width: 8,
+										height: 8,
+										borderRadius: "50%",
+										bgcolor: "text.secondary",
+									}}
+								/>
+								<Typography variant="caption">
+									<strong>Gray:</strong> Neutral / balanced
+								</Typography>
 							</Stack>
 							<Stack direction="row" spacing={0.75} alignItems="center">
-								<Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "warning.main" }} />
-								<Typography variant="caption"><strong>Yellow / Orange:</strong> Buy from CX / contracts</Typography>
+								<Box
+									sx={{
+										width: 8,
+										height: 8,
+										borderRadius: "50%",
+										bgcolor: "warning.main",
+									}}
+								/>
+								<Typography variant="caption">
+									<strong>Yellow / Orange:</strong> Buy from CX / contracts
+								</Typography>
 							</Stack>
 						</Stack>
 					)}
 
-					<Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ pt: 0.5 }}>
+					<Stack
+						direction="row"
+						justifyContent="space-between"
+						alignItems="center"
+						sx={{ pt: 0.5 }}
+					>
 						<Button
 							size="small"
 							variant="outlined"

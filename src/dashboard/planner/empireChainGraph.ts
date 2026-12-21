@@ -8,10 +8,7 @@ import type {
 	EmpireStorageTotal,
 	SectorTransferRule,
 } from "./types";
-import type {
-	EmpireEvaluatedPlan,
-	EmpireSupplyRoute,
-} from "./empireAnalytics";
+import type { EmpireEvaluatedPlan, EmpireSupplyRoute } from "./empireAnalytics";
 import {
 	buildProductionChain,
 	CHAIN_BUNDLE_PRESETS,
@@ -131,7 +128,10 @@ export interface ChainGraphNode {
 	// Consolidated Contracts metadata
 	partnerCount?: number;
 	contracts?: EmpireContractFlow[];
-	contractShareByTicker?: Record<string, { qtyPerDay: number; sharePct: number }>;
+	contractShareByTicker?: Record<
+		string,
+		{ qtyPerDay: number; sharePct: number }
+	>;
 	// Consolidated Storage metadata
 	storageItems?: Array<{
 		ticker: string;
@@ -410,9 +410,14 @@ function summarizeBuildings(ep: EmpireEvaluatedPlan): string {
 		.filter((p: any) => p?.buildingTicker && Number(p?.amount) > 0)
 		.sort((a: any, b: any) => Number(b.amount) - Number(a.amount))
 		.slice(0, 3)
-		.map((p: any) => `${Number(p.amount)}×${String(p.buildingTicker).toUpperCase()}`);
+		.map(
+			(p: any) =>
+				`${Number(p.amount)}×${String(p.buildingTicker).toUpperCase()}`,
+		);
 	const extra = platforms.length > 3 ? ` +${platforms.length - 3}` : "";
-	return top.length > 0 ? `${top.join(" ")}${extra}` : `${ep.buildingCount} bldgs`;
+	return top.length > 0
+		? `${top.join(" ")}${extra}`
+		: `${ep.buildingCount} bldgs`;
 }
 
 function getPartnerKey(name: string, code: string): string {
@@ -422,7 +427,10 @@ function getPartnerKey(name: string, code: string): string {
 function buildEdgeLabel(items: ChainGraphEdgeItem[]): string {
 	if (items.length === 1) {
 		const it = items[0];
-		const pct = it.sharePct > 0 && it.sharePct < 99.5 ? ` (${Math.round(it.sharePct)}%)` : "";
+		const pct =
+			it.sharePct > 0 && it.sharePct < 99.5
+				? ` (${Math.round(it.sharePct)}%)`
+				: "";
 		return `${formatCompactQty(it.qtyPerDay)} ${it.ticker}/d${pct}`;
 	}
 	const top = items
@@ -436,7 +444,10 @@ function buildEdgeLabel(items: ChainGraphEdgeItem[]): string {
 /**
  * Cycle-safe topological longest-path layering for base nodes.
  */
-function assignBaseLayers(baseIds: string[], edges: Array<{ source: string; target: string }>): Map<string, number> {
+function assignBaseLayers(
+	baseIds: string[],
+	edges: Array<{ source: string; target: string }>,
+): Map<string, number> {
 	const inDeg = new Map<string, number>();
 	const adj = new Map<string, string[]>();
 	for (const id of baseIds) {
@@ -444,7 +455,8 @@ function assignBaseLayers(baseIds: string[], edges: Array<{ source: string; targ
 		adj.set(id, []);
 	}
 	for (const e of edges) {
-		if (!inDeg.has(e.source) || !inDeg.has(e.target) || e.source === e.target) continue;
+		if (!inDeg.has(e.source) || !inDeg.has(e.target) || e.source === e.target)
+			continue;
 		const list = adj.get(e.source)!;
 		if (!list.includes(e.target)) {
 			list.push(e.target);
@@ -527,8 +539,11 @@ export function buildEmpireChainGraph(
 	} = opts;
 
 	const UNASSIGNED_SECTOR_ID = "__unassigned__";
-	const sectorById = new Map<string, EmpireSector>(sectors.map((s) => [s.id, s]));
-	const filterActive = Array.isArray(selectedSectorIds) && selectedSectorIds.length > 0;
+	const sectorById = new Map<string, EmpireSector>(
+		sectors.map((s) => [s.id, s]),
+	);
+	const filterActive =
+		Array.isArray(selectedSectorIds) && selectedSectorIds.length > 0;
 	const filterSet = filterActive ? new Set(selectedSectorIds) : null;
 
 	const getPlanSectorId = (planId: string) => {
@@ -549,7 +564,8 @@ export function buildEmpireChainGraph(
 	const hasExternalData = Boolean(externalFlows);
 	const windowDays = Math.max(
 		1,
-		externalFlows?.effectiveDays || (externalFlows?.days && externalFlows.days > 0 ? externalFlows.days : 30),
+		externalFlows?.effectiveDays ||
+			(externalFlows?.days && externalFlows.days > 0 ? externalFlows.days : 30),
 	);
 
 	const getMatAccent = (ticker: string) =>
@@ -589,9 +605,18 @@ export function buildEmpireChainGraph(
 	for (const r of visibleInternalRoutes) {
 		const oKey = `${r.fromPlan.id}::${r.ticker}`;
 		const iKey = `${r.toPlan.id}::${r.ticker}`;
-		internalOutByPlanMat.set(oKey, (internalOutByPlanMat.get(oKey) || 0) + r.qtyPerDay);
-		internalInByPlanMat.set(iKey, (internalInByPlanMat.get(iKey) || 0) + r.qtyPerDay);
-		internalOutByTicker.set(r.ticker, (internalOutByTicker.get(r.ticker) || 0) + r.qtyPerDay);
+		internalOutByPlanMat.set(
+			oKey,
+			(internalOutByPlanMat.get(oKey) || 0) + r.qtyPerDay,
+		);
+		internalInByPlanMat.set(
+			iKey,
+			(internalInByPlanMat.get(iKey) || 0) + r.qtyPerDay,
+		);
+		internalOutByTicker.set(
+			r.ticker,
+			(internalOutByTicker.get(r.ticker) || 0) + r.qtyPerDay,
+		);
 	}
 
 	// Build sector-aggregated pseudo-plans & explicit cross-sector routes when viewMode === "sectors"
@@ -615,7 +640,10 @@ export function buildEmpireChainGraph(
 		for (const [sid, list] of grouped.entries()) {
 			const sec = sectorById.get(sid);
 			const secName = sec ? sec.name : "Unassigned";
-			const aggIO: Record<string, { prod: number; cons: number; delta: number }> = {};
+			const aggIO: Record<
+				string,
+				{ prod: number; cons: number; delta: number }
+			> = {};
 			let profit = 0;
 			let capEx = 0;
 			let bldg = 0;
@@ -696,14 +724,22 @@ export function buildEmpireChainGraph(
 		for (const [sid, m] of secNetOut.entries()) remOut[sid] = { ...m };
 		for (const [sid, m] of secNetIn.entries()) remIn[sid] = { ...m };
 
-		const addSecRoute = (fromSid: string, toSid: string, ticker: string, qty: number, ruleLabel?: string) => {
+		const addSecRoute = (
+			fromSid: string,
+			toSid: string,
+			ticker: string,
+			qty: number,
+			ruleLabel?: string,
+		) => {
 			if (qty <= EPS) return;
 			const fromEp = secPlanObj.get(fromSid);
 			const toEp = secPlanObj.get(toSid);
 			if (!fromEp || !toEp) return;
 			const props = getMatProps(ticker);
-			const vol = qty * (Number(matMeta[ticker]?.volume ?? props?.volume ?? 0.5) || 0.5);
-			const wgt = qty * (Number(matMeta[ticker]?.weight ?? props?.weight ?? 0.5) || 0.5);
+			const vol =
+				qty * (Number(matMeta[ticker]?.volume ?? props?.volume ?? 0.5) || 0.5);
+			const wgt =
+				qty * (Number(matMeta[ticker]?.weight ?? props?.weight ?? 0.5) || 0.5);
 			secRoutes.push({
 				ticker,
 				fromPlan: fromEp.plan,
@@ -716,11 +752,20 @@ export function buildEmpireChainGraph(
 			});
 			const oKey = `${fromEp.plan.id}::${ticker}`;
 			const iKey = `${toEp.plan.id}::${ticker}`;
-			internalOutByPlanMat.set(oKey, (internalOutByPlanMat.get(oKey) || 0) + qty);
+			internalOutByPlanMat.set(
+				oKey,
+				(internalOutByPlanMat.get(oKey) || 0) + qty,
+			);
 			internalInByPlanMat.set(iKey, (internalInByPlanMat.get(iKey) || 0) + qty);
-			internalOutByTicker.set(ticker, (internalOutByTicker.get(ticker) || 0) + qty);
+			internalOutByTicker.set(
+				ticker,
+				(internalOutByTicker.get(ticker) || 0) + qty,
+			);
 			if (ruleLabel) {
-				forcedRuleLabel.set(`${fromEp.plan.id}->${toEp.plan.id}::${ticker}`, ruleLabel);
+				forcedRuleLabel.set(
+					`${fromEp.plan.id}->${toEp.plan.id}::${ticker}`,
+					ruleLabel,
+				);
 			}
 		};
 
@@ -734,7 +779,13 @@ export function buildEmpireChainGraph(
 			// Route the user's explicit % even if destination consumes less (shows surplus allocation cleanly)
 			const sendQty = Math.min(avail, targetAmt);
 			if (sendQty > EPS) {
-				addSecRoute(tr.fromSectorId, tr.toSectorId, tr.ticker, sendQty, `Sector rule (${tr.pct}%)`);
+				addSecRoute(
+					tr.fromSectorId,
+					tr.toSectorId,
+					tr.ticker,
+					sendQty,
+					`Sector rule (${tr.pct}%)`,
+				);
 				remOut[tr.fromSectorId][tr.ticker] = Math.max(0, avail - sendQty);
 				if (need > EPS) {
 					remIn[tr.toSectorId][tr.ticker] = Math.max(0, need - sendQty);
@@ -749,7 +800,13 @@ export function buildEmpireChainGraph(
 			const need = remIn[tr.toSectorId]?.[tr.ticker] || 0;
 			const sendQty = need > EPS ? Math.min(avail, need) : avail;
 			if (sendQty > EPS) {
-				addSecRoute(tr.fromSectorId, tr.toSectorId, tr.ticker, sendQty, "Sector rule (remaining)");
+				addSecRoute(
+					tr.fromSectorId,
+					tr.toSectorId,
+					tr.ticker,
+					sendQty,
+					"Sector rule (remaining)",
+				);
 				remOut[tr.fromSectorId][tr.ticker] = Math.max(0, avail - sendQty);
 				if (need > EPS) {
 					remIn[tr.toSectorId][tr.ticker] = Math.max(0, need - sendQty);
@@ -780,8 +837,12 @@ export function buildEmpireChainGraph(
 	}
 
 	// Build contract daily pools (strictly capped to real daily rates!)
-	const sellContractsAll = (externalFlows?.contracts || []).filter((c) => c.direction === "SELL");
-	const buyContractsAll = (externalFlows?.contracts || []).filter((c) => c.direction === "BUY");
+	const sellContractsAll = (externalFlows?.contracts || []).filter(
+		(c) => c.direction === "SELL",
+	);
+	const buyContractsAll = (externalFlows?.contracts || []).filter(
+		(c) => c.direction === "BUY",
+	);
 
 	const sellContractCapByTicker: Record<string, number> = {};
 	const buyContractCapByTicker: Record<string, number> = {};
@@ -793,7 +854,8 @@ export function buildEmpireChainGraph(
 		const daily = Math.max(0, Number(c.dailyRate) || 0);
 		if (daily <= EPS) continue;
 		sellContractCapByTicker[tkr] = (sellContractCapByTicker[tkr] || 0) + daily;
-		if (!sellContractPartnersByTicker[tkr]) sellContractPartnersByTicker[tkr] = new Set();
+		if (!sellContractPartnersByTicker[tkr])
+			sellContractPartnersByTicker[tkr] = new Set();
 		sellContractPartnersByTicker[tkr].add(c.partnerCode || c.partnerName);
 	}
 	for (const c of buyContractsAll) {
@@ -801,7 +863,8 @@ export function buildEmpireChainGraph(
 		const daily = Math.max(0, Number(c.dailyRate) || 0);
 		if (daily <= EPS) continue;
 		buyContractCapByTicker[tkr] = (buyContractCapByTicker[tkr] || 0) + daily;
-		if (!buyContractPartnersByTicker[tkr]) buyContractPartnersByTicker[tkr] = new Set();
+		if (!buyContractPartnersByTicker[tkr])
+			buyContractPartnersByTicker[tkr] = new Set();
 		buyContractPartnersByTicker[tkr].add(c.partnerCode || c.partnerName);
 	}
 
@@ -827,7 +890,12 @@ export function buildEmpireChainGraph(
 		if (!map[ticker]) map[ticker] = [];
 		let pool = map[ticker].find((p) => p.exchange === exchange);
 		if (!pool) {
-			pool = { exchange, recentDailyQty: 0, openOrderQty: 0, hasOpenOrder: false };
+			pool = {
+				exchange,
+				recentDailyQty: 0,
+				openOrderQty: 0,
+				hasOpenOrder: false,
+			};
 			map[ticker].push(pool);
 		}
 		pool.recentDailyQty += Math.max(0, dailyQty);
@@ -875,7 +943,8 @@ export function buildEmpireChainGraph(
 	// Track remaining unallocated capacities for proportional/capped splitting
 	const remSellContractCap = { ...sellContractCapByTicker };
 	const remBuyContractCap = { ...buyContractCapByTicker };
-	const poolCap = (p: CxExchangePool) => (p.recentDailyQty > EPS ? p.recentDailyQty : p.openOrderQty);
+	const poolCap = (p: CxExchangePool) =>
+		p.recentDailyQty > EPS ? p.recentDailyQty : p.openOrderQty;
 	const consumePool = (p: CxExchangePool, amount: number): string => {
 		if (p.recentDailyQty > EPS) {
 			p.recentDailyQty = Math.max(0, p.recentDailyQty - amount);
@@ -943,7 +1012,8 @@ export function buildEmpireChainGraph(
 		if (!nodeMap.has(id)) {
 			const ordList = cxOrdersByExSide.get(`${exchange}::${side}`) || [];
 			const trList = cxTradesByExSide.get(`${exchange}::${side}`) || [];
-			const trValDay = trList.reduce((s, t) => s + t.totalValue, 0) / windowDays;
+			const trValDay =
+				trList.reduce((s, t) => s + t.totalValue, 0) / windowDays;
 			nodeMap.set(id, {
 				id,
 				kind: side === "BUY" ? "cx_buy" : "cx_sell",
@@ -958,19 +1028,27 @@ export function buildEmpireChainGraph(
 				exchange,
 				cxOpenOrders: ordList,
 				cxRecentTrades: trList,
-				primaryMetric: trValDay > 0 ? `${formatCompactCurrency(trValDay)}/d avg` : `${ordList.length} open orders`,
-				secondaryMetric: side === "BUY" ? "Open + past buy orders" : "Open + past sell orders",
-				searchText: `cx ${exchange} ${side} ${ordList.map((o) => o.ticker).join(" ")} ${trList.map((t) => t.ticker).join(" ")}`.toLowerCase(),
+				primaryMetric:
+					trValDay > 0
+						? `${formatCompactCurrency(trValDay)}/d avg`
+						: `${ordList.length} open orders`,
+				secondaryMetric:
+					side === "BUY" ? "Open + past buy orders" : "Open + past sell orders",
+				searchText:
+					`cx ${exchange} ${side} ${ordList.map((o) => o.ticker).join(" ")} ${trList.map((t) => t.ticker).join(" ")}`.toLowerCase(),
 			});
 		}
 		return id;
 	};
 
 	const ensureContractsNode = (direction: "BUY" | "SELL"): string => {
-		const id = direction === "BUY" ? CONTRACTS_IN_NODE_ID : CONTRACTS_OUT_NODE_ID;
+		const id =
+			direction === "BUY" ? CONTRACTS_IN_NODE_ID : CONTRACTS_OUT_NODE_ID;
 		if (!nodeMap.has(id)) {
 			const list = direction === "BUY" ? buyContractsAll : sellContractsAll;
-			const partners = new Set(list.map((c) => getPartnerKey(c.partnerName, c.partnerCode)));
+			const partners = new Set(
+				list.map((c) => getPartnerKey(c.partnerName, c.partnerCode)),
+			);
 			const activeCount = list.filter((c) => c.isActive).length;
 			nodeMap.set(id, {
 				id,
@@ -988,7 +1066,8 @@ export function buildEmpireChainGraph(
 				contractShareByTicker: {},
 				primaryMetric: `${list.length} contract line${list.length === 1 ? "" : "s"}`,
 				secondaryMetric: "Click to inspect all partners",
-				searchText: `contracts ${direction} ${Array.from(partners).join(" ")} ${list.map((c) => `${c.partnerName} ${c.ticker} ${c.localId}`).join(" ")}`.toLowerCase(),
+				searchText:
+					`contracts ${direction} ${Array.from(partners).join(" ")} ${list.map((c) => `${c.partnerName} ${c.ticker} ${c.localId}`).join(" ")}`.toLowerCase(),
 			});
 		}
 		return id;
@@ -1029,11 +1108,15 @@ export function buildEmpireChainGraph(
 		const id = `base-${ep.plan.id}`;
 		baseIds.push(id);
 		const isSectorNode = viewMode === "sectors";
-		const secId = isSectorNode ? ep.plan.id.replace(/^sector:/, "") : getPlanSectorId(ep.plan.id);
+		const secId = isSectorNode
+			? ep.plan.id.replace(/^sector:/, "")
+			: getPlanSectorId(ep.plan.id);
 		const secMeta = sectorById.get(secId);
 		const nat = ep.plan.planet_natural_id || ep.plan.planet_id;
-		const isLiveSync = !isSectorNode && Boolean((ep.plan.plan_data as any)?.isLiveSync);
-		const isManualCoop = !isSectorNode && Boolean((ep.plan.plan_data as any)?.isManualCoop);
+		const isLiveSync =
+			!isSectorNode && Boolean((ep.plan.plan_data as any)?.isLiveSync);
+		const isManualCoop =
+			!isSectorNode && Boolean((ep.plan.plan_data as any)?.isManualCoop);
 
 		const outputEntries = Object.entries(ep.materialIO || {})
 			.map(([tkr, entry]) => ({
@@ -1050,26 +1133,45 @@ export function buildEmpireChainGraph(
 				? ""
 				: outputEntries.length <= 3
 					? outputEntries.map((o) => o.ticker).join(", ")
-					: `${outputEntries.slice(0, 3).map((o) => o.ticker).join(", ")} +${outputEntries.length - 3}`;
+					: `${outputEntries
+							.slice(0, 3)
+							.map((o) => o.ticker)
+							.join(", ")} +${outputEntries.length - 3}`;
 		const accent = isSectorNode
 			? secMeta?.color || "#94a3b8"
 			: topTicker
 				? getMatAccent(topTicker)
 				: "#7b68ee";
-		const bSummary = isSectorNode ? `${ep.buildingCount} bldgs · ${ep.workforceDemand} WF` : summarizeBuildings(ep);
+		const bSummary = isSectorNode
+			? `${ep.buildingCount} bldgs · ${ep.workforceDemand} WF`
+			: summarizeBuildings(ep);
 		const areaLabel = `${Math.round(ep.usedArea)}/${Math.round(ep.permitArea)} area`;
 		const ops = Array.isArray((ep.plan.plan_data as any)?.assignedOperators)
-			? ((ep.plan.plan_data as any).assignedOperators as Array<{ name?: string; accountId?: string | null }>)
+			? ((ep.plan.plan_data as any).assignedOperators as Array<{
+					name?: string;
+					accountId?: string | null;
+				}>)
 			: [];
-		const opNames = ops.map((o) => String(o?.name || "").trim()).filter(Boolean);
+		const opNames = ops
+			.map((o) => String(o?.name || "").trim())
+			.filter(Boolean);
 		const memberNames = (ep.plan.members || [])
 			.filter((m) => m.accountid !== ep.plan.owner_accountid)
-			.map((m) => String(m.displayname || m.username || m.companycode || "").trim())
+			.map((m) =>
+				String(m.displayname || m.username || m.companycode || "").trim(),
+			)
 			.filter(Boolean);
 		// Show the actual builder(s)/collaborator(s) who are running the base, NOT the coordinator/owner
-		const builderNames = Array.from(new Set(opNames.length > 0 ? opNames : memberNames));
-		const displayOwner = builderNames.length > 0 ? builderNames.join(", ") : String(ep.plan.owner_name || "").trim();
-		const normMe = String(currentUserName || "").trim().toLowerCase();
+		const builderNames = Array.from(
+			new Set(opNames.length > 0 ? opNames : memberNames),
+		);
+		const displayOwner =
+			builderNames.length > 0
+				? builderNames.join(", ")
+				: String(ep.plan.owner_name || "").trim();
+		const normMe = String(currentUserName || "")
+			.trim()
+			.toLowerCase();
 		const isOwnBase =
 			builderNames.length > 0
 				? builderNames.some((n) => {
@@ -1077,8 +1179,14 @@ export function buildEmpireChainGraph(
 						return ln === "me" || (Boolean(normMe) && ln === normMe);
 					})
 				: (() => {
-						const rawOwner = String(ep.plan.owner_name || "").trim().toLowerCase();
-						return !rawOwner || rawOwner === "me" || (Boolean(normMe) && rawOwner === normMe);
+						const rawOwner = String(ep.plan.owner_name || "")
+							.trim()
+							.toLowerCase();
+						return (
+							!rawOwner ||
+							rawOwner === "me" ||
+							(Boolean(normMe) && rawOwner === normMe)
+						);
 					})();
 
 		nodeMap.set(id, {
@@ -1098,7 +1206,10 @@ export function buildEmpireChainGraph(
 			sectorId: secId === UNASSIGNED_SECTOR_ID ? undefined : secId,
 			sectorName: secMeta?.name,
 			sectorColor: secMeta?.color,
-			memberPlanNames: isSectorNode && ep.plan.planet_name ? ep.plan.planet_name.split(", ").filter(Boolean) : undefined,
+			memberPlanNames:
+				isSectorNode && ep.plan.planet_name
+					? ep.plan.planet_name.split(", ").filter(Boolean)
+					: undefined,
 			planetNaturalId: nat,
 			planetName: ep.plan.planet_name || nat,
 			ownerName: displayOwner,
@@ -1121,7 +1232,8 @@ export function buildEmpireChainGraph(
 				? `${outputsLabel} · ${formatCompactCurrency(ep.dailyProfit)}/d`
 				: `${formatCompactCurrency(ep.dailyProfit)}/d`,
 			secondaryMetric: `${bSummary} · ${areaLabel}`,
-			searchText: `${ep.plan.name} ${secMeta?.name || ""} ${nat} ${ep.plan.planet_name || ""} ${displayOwner} ${ep.plan.owner_name || ""} ${ep.cogc || ""} ${Object.keys(ep.materialIO || {}).join(" ")}`.toLowerCase(),
+			searchText:
+				`${ep.plan.name} ${secMeta?.name || ""} ${nat} ${ep.plan.planet_name || ""} ${displayOwner} ${ep.plan.owner_name || ""} ${ep.cogc || ""} ${Object.keys(ep.materialIO || {}).join(" ")}`.toLowerCase(),
 		});
 		baseInputsMap.set(id, []);
 		baseOutputsMap.set(id, []);
@@ -1135,7 +1247,8 @@ export function buildEmpireChainGraph(
 			const tkr = tkrRaw.toUpperCase();
 			const d = Number(io?.delta) || 0;
 			if (d > EPS) planNetOutTotal.set(`${ep.plan.id}::${tkr}`, d);
-			else if (d < -EPS) planNetInTotal.set(`${ep.plan.id}::${tkr}`, Math.abs(d));
+			else if (d < -EPS)
+				planNetInTotal.set(`${ep.plan.id}::${tkr}`, Math.abs(d));
 		}
 	}
 
@@ -1144,11 +1257,15 @@ export function buildEmpireChainGraph(
 		const srcId = `base-${r.fromPlan.id}`;
 		const dstId = `base-${r.toPlan.id}`;
 		if (!nodeMap.has(srcId) || !nodeMap.has(dstId)) continue;
-		const srcTotal = planNetOutTotal.get(`${r.fromPlan.id}::${r.ticker}`) || r.qtyPerDay;
-		const dstTotal = planNetInTotal.get(`${r.toPlan.id}::${r.ticker}`) || r.qtyPerDay;
+		const srcTotal =
+			planNetOutTotal.get(`${r.fromPlan.id}::${r.ticker}`) || r.qtyPerDay;
+		const dstTotal =
+			planNetInTotal.get(`${r.toPlan.id}::${r.ticker}`) || r.qtyPerDay;
 		const outPct = (r.qtyPerDay / srcTotal) * 100;
 		const inPct = (r.qtyPerDay / dstTotal) * 100;
-		const ruleLbl = forcedRuleLabel.get(`${r.fromPlan.id}->${r.toPlan.id}::${r.ticker}`);
+		const ruleLbl = forcedRuleLabel.get(
+			`${r.fromPlan.id}->${r.toPlan.id}::${r.ticker}`,
+		);
 
 		addEdgeItem(
 			srcId,
@@ -1181,7 +1298,8 @@ export function buildEmpireChainGraph(
 		for (const [tkrRaw, io] of Object.entries(ep.materialIO || {})) {
 			const tkr = tkrRaw.toUpperCase();
 			const d = Number(io?.delta) || 0;
-			if (d > EPS) empireOutByTicker.set(tkr, (empireOutByTicker.get(tkr) || 0) + d);
+			if (d > EPS)
+				empireOutByTicker.set(tkr, (empireOutByTicker.get(tkr) || 0) + d);
 		}
 	}
 
@@ -1194,18 +1312,24 @@ export function buildEmpireChainGraph(
 			const netDelta = Number(io?.delta) || 0;
 			if (netDelta <= EPS) continue;
 
-			const internalUsed = internalOutByPlanMat.get(`${ep.plan.id}::${ticker}`) || 0;
+			const internalUsed =
+				internalOutByPlanMat.get(`${ep.plan.id}::${ticker}`) || 0;
 			let rem = Math.max(0, netDelta - internalUsed);
 			if (rem <= EPS) continue;
 
 			const rule = allocationRules[ticker];
 			if (rule && rule.mode === "fixed") {
 				const postInternal = rem;
-				const cxPctClamped = hideCxSells ? 0 : Math.max(0, Math.min(100, Number(rule.cxPct) || 0));
+				const cxPctClamped = hideCxSells
+					? 0
+					: Math.max(0, Math.min(100, Number(rule.cxPct) || 0));
 				const ctrPctClamped =
 					hideContracts || hideContractsOut
 						? 0
-						: Math.max(0, Math.min(100 - cxPctClamped, Number(rule.contractPct) || 0));
+						: Math.max(
+								0,
+								Math.min(100 - cxPctClamped, Number(rule.contractPct) || 0),
+							);
 				const stPctClamped = Math.max(0, 100 - cxPctClamped - ctrPctClamped);
 
 				const cxQty = postInternal * (cxPctClamped / 100);
@@ -1219,7 +1343,12 @@ export function buildEmpireChainGraph(
 						srcId,
 						cNodeId,
 						"contract_sell",
-						calcItem(ticker, ctrQty, pct, `Fixed rule (${ctrPctClamped.toFixed(0)}%)`),
+						calcItem(
+							ticker,
+							ctrQty,
+							pct,
+							`Fixed rule (${ctrPctClamped.toFixed(0)}%)`,
+						),
 					);
 					baseOutputsMap.get(srcId)?.push({
 						ticker,
@@ -1232,13 +1361,19 @@ export function buildEmpireChainGraph(
 				}
 				if (cxQty > EPS) {
 					const pct = (cxQty / netDelta) * 100;
-					const preferredEx = remCxSellPools[ticker]?.[0]?.exchange || defaultCx;
+					const preferredEx =
+						remCxSellPools[ticker]?.[0]?.exchange || defaultCx;
 					const cxId = ensureCxNode(preferredEx, "SELL");
 					addEdgeItem(
 						srcId,
 						cxId,
 						"cx_sell",
-						calcItem(ticker, cxQty, pct, `Fixed rule (${cxPctClamped.toFixed(0)}%)`),
+						calcItem(
+							ticker,
+							cxQty,
+							pct,
+							`Fixed rule (${cxPctClamped.toFixed(0)}%)`,
+						),
 					);
 					baseOutputsMap.get(srcId)?.push({
 						ticker,
@@ -1252,7 +1387,10 @@ export function buildEmpireChainGraph(
 				if (stQty > EPS && showStorage) {
 					const pct = (stQty / netDelta) * 100;
 					const stId = ensureStorageNode();
-					const isSole = cxQty <= EPS && ctrQty <= EPS && (internalOutByTicker.get(ticker) || 0) <= EPS;
+					const isSole =
+						cxQty <= EPS &&
+						ctrQty <= EPS &&
+						(internalOutByTicker.get(ticker) || 0) <= EPS;
 					addEdgeItem(
 						srcId,
 						stId,
@@ -1261,7 +1399,9 @@ export function buildEmpireChainGraph(
 							ticker,
 							stQty,
 							pct,
-							isSole ? "Sole Endpoint (100% Stored)" : `Fixed remainder (${stPctClamped.toFixed(0)}%)`,
+							isSole
+								? "Sole Endpoint (100% Stored)"
+								: `Fixed remainder (${stPctClamped.toFixed(0)}%)`,
 						),
 					);
 					const prev = storageTickerAgg.get(ticker) || {
@@ -1287,16 +1427,27 @@ export function buildEmpireChainGraph(
 
 			// 2a. Contracts Out (strictly capped to real contract dailyRate)
 			let wentToContract = false;
-			if (!hideContracts && !hideContractsOut && (remSellContractCap[ticker] || 0) > EPS) {
+			if (
+				!hideContracts &&
+				!hideContractsOut &&
+				(remSellContractCap[ticker] || 0) > EPS
+			) {
 				const take = Math.min(rem, remSellContractCap[ticker]);
 				const pct = (take / netDelta) * 100;
 				const cNodeId = ensureContractsNode("SELL");
-				const pList = Array.from(sellContractPartnersByTicker[ticker] || []).slice(0, 3).join(", ");
+				const pList = Array.from(sellContractPartnersByTicker[ticker] || [])
+					.slice(0, 3)
+					.join(", ");
 				addEdgeItem(
 					srcId,
 					cNodeId,
 					"contract_sell",
-					calcItem(ticker, take, pct, pList ? `Partners: ${pList}` : "Contracts Out"),
+					calcItem(
+						ticker,
+						take,
+						pct,
+						pList ? `Partners: ${pList}` : "Contracts Out",
+					),
 				);
 				baseOutputsMap.get(srcId)?.push({
 					ticker,
@@ -1353,7 +1504,12 @@ export function buildEmpireChainGraph(
 						srcId,
 						stId,
 						"storage_surplus",
-						calcItem(ticker, rem, pct, isSole ? "Sole Endpoint (100% Stored)" : "Saved Surplus"),
+						calcItem(
+							ticker,
+							rem,
+							pct,
+							isSole ? "Sole Endpoint (100% Stored)" : "Saved Surplus",
+						),
 					);
 					const prev = storageTickerAgg.get(ticker) || {
 						surplusPerDay: 0,
@@ -1374,7 +1530,12 @@ export function buildEmpireChainGraph(
 					});
 				} else if (!hasExternalData && !hideCxSells) {
 					const cxId = ensureCxNode(defaultCx, "SELL");
-					addEdgeItem(srcId, cxId, "cx_sell", calcItem(ticker, rem, pct, `Est. CX Sell (${defaultCx})`));
+					addEdgeItem(
+						srcId,
+						cxId,
+						"cx_sell",
+						calcItem(ticker, rem, pct, `Est. CX Sell (${defaultCx})`),
+					);
 					baseOutputsMap.get(srcId)?.push({
 						ticker,
 						qty: rem,
@@ -1401,8 +1562,14 @@ export function buildEmpireChainGraph(
 				consumePool(pool, take);
 				const cInId = ensureContractsNode("BUY");
 				const cxId = ensureCxNode(pool.exchange, "SELL");
-				const pct = (take / Math.max(EPS, buyContractCapByTicker[ticker] || take)) * 100;
-				addEdgeItem(cInId, cxId, "cx_sell", calcItem(ticker, take, pct, "Contract → CX Resale"));
+				const pct =
+					(take / Math.max(EPS, buyContractCapByTicker[ticker] || take)) * 100;
+				addEdgeItem(
+					cInId,
+					cxId,
+					"cx_sell",
+					calcItem(ticker, take, pct, "Contract → CX Resale"),
+				);
 				remPass -= take;
 			}
 		}
@@ -1414,7 +1581,10 @@ export function buildEmpireChainGraph(
 		const items = Array.from(storageTickerAgg.entries())
 			.map(([ticker, agg]) => {
 				const st = storageByTicker.get(ticker);
-				const sharePct = agg.totalProduced > 0 ? Math.min(100, (agg.surplusPerDay / agg.totalProduced) * 100) : 100;
+				const sharePct =
+					agg.totalProduced > 0
+						? Math.min(100, (agg.surplusPerDay / agg.totalProduced) * 100)
+						: 100;
 				return {
 					ticker,
 					surplusPerDay: agg.surplusPerDay,
@@ -1425,12 +1595,21 @@ export function buildEmpireChainGraph(
 					accent: getMatAccent(ticker),
 				};
 			})
-			.sort((a, b) => Number(b.isSoleEndpoint) - Number(a.isSoleEndpoint) || b.surplusPerDay - a.surplusPerDay);
+			.sort(
+				(a, b) =>
+					Number(b.isSoleEndpoint) - Number(a.isSoleEndpoint) ||
+					b.surplusPerDay - a.surplusPerDay,
+			);
 		const soleCount = items.filter((i) => i.isSoleEndpoint).length;
 		stNode.storageItems = items;
 		stNode.primaryMetric = `${items.length} mat${items.length === 1 ? "" : "s"} (${soleCount} sole)`;
-		stNode.secondaryMetric = items.slice(0, 4).map((i) => i.ticker).join(", ") || "Saved / Unallocated";
-		stNode.searchText = `storage surplus stockpile ${items.map((i) => i.ticker).join(" ")}`.toLowerCase();
+		stNode.secondaryMetric =
+			items
+				.slice(0, 4)
+				.map((i) => i.ticker)
+				.join(", ") || "Saved / Unallocated";
+		stNode.searchText =
+			`storage surplus stockpile ${items.map((i) => i.ticker).join(" ")}`.toLowerCase();
 	}
 
 	// 3. Allocate remaining plan DEFICITS <- Contracts In <- CX Buy
@@ -1442,7 +1621,8 @@ export function buildEmpireChainGraph(
 			if (netDelta >= -EPS) continue;
 
 			const absDef = Math.abs(netDelta);
-			const internalGot = internalInByPlanMat.get(`${ep.plan.id}::${ticker}`) || 0;
+			const internalGot =
+				internalInByPlanMat.get(`${ep.plan.id}::${ticker}`) || 0;
 			let rem = Math.max(0, absDef - internalGot);
 			if (rem <= EPS) continue;
 
@@ -1450,8 +1630,20 @@ export function buildEmpireChainGraph(
 				const take = Math.min(rem, remBuyContractCap[ticker]);
 				const pct = (take / absDef) * 100;
 				const cInId = ensureContractsNode("BUY");
-				const pList = Array.from(buyContractPartnersByTicker[ticker] || []).slice(0, 3).join(", ");
-				addEdgeItem(cInId, dstId, "contract_buy", calcItem(ticker, take, pct, pList ? `From: ${pList}` : "Contracts In"));
+				const pList = Array.from(buyContractPartnersByTicker[ticker] || [])
+					.slice(0, 3)
+					.join(", ");
+				addEdgeItem(
+					cInId,
+					dstId,
+					"contract_buy",
+					calcItem(
+						ticker,
+						take,
+						pct,
+						pList ? `From: ${pList}` : "Contracts In",
+					),
+				);
 				baseInputsMap.get(dstId)?.push({
 					ticker,
 					qty: take,
@@ -1471,7 +1663,12 @@ export function buildEmpireChainGraph(
 					const pools = remCxBuyPools[ticker];
 					const ex = pools && pools.length > 0 ? pools[0].exchange : defaultCx;
 					const cxId = ensureCxNode(ex, "BUY");
-					addEdgeItem(cxId, dstId, "cx_buy", calcItem(ticker, rem, pct, `CX Buy (${ex})`));
+					addEdgeItem(
+						cxId,
+						dstId,
+						"cx_buy",
+						calcItem(ticker, rem, pct, `CX Buy (${ex})`),
+					);
 					baseInputsMap.get(dstId)?.push({
 						ticker,
 						qty: rem,
@@ -1511,7 +1708,8 @@ export function buildEmpireChainGraph(
 
 	// Ensure Contracts In/Out & CX nodes with open orders remain visible even if unmatched
 	if (!hideContracts) {
-		if (!hideContractsOut && sellContractsAll.some((c) => c.isActive)) ensureContractsNode("SELL");
+		if (!hideContractsOut && sellContractsAll.some((c) => c.isActive))
+			ensureContractsNode("SELL");
 		if (buyContractsAll.some((c) => c.isActive)) ensureContractsNode("BUY");
 	}
 	for (const ord of externalFlows?.cx.openOrders || []) {
@@ -1525,10 +1723,17 @@ export function buildEmpireChainGraph(
 	for (const id of baseIds) {
 		const node = nodeMap.get(id);
 		if (!node) continue;
-		node.inputs24h = (baseInputsMap.get(id) || []).sort((a, b) => b.qty - a.qty);
-		node.outputs24h = (baseOutputsMap.get(id) || []).sort((a, b) => b.qty - a.qty);
+		node.inputs24h = (baseInputsMap.get(id) || []).sort(
+			(a, b) => b.qty - a.qty,
+		);
+		node.outputs24h = (baseOutputsMap.get(id) || []).sort(
+			(a, b) => b.qty - a.qty,
+		);
 		if (node.missingInputs) {
-			node.missingInputs.sort((a, b) => b.dailyCost - a.dailyCost || b.missingPerDay - a.missingPerDay);
+			node.missingInputs.sort(
+				(a, b) =>
+					b.dailyCost - a.dailyCost || b.missingPerDay - a.missingPerDay,
+			);
 		}
 	}
 
@@ -1551,7 +1756,9 @@ export function buildEmpireChainGraph(
 		const totalWt = e.items.reduce((s, i) => s + i.weightT, 0);
 		const totalVol = e.items.reduce((s, i) => s + i.volumeM3, 0);
 		const totalVal = e.items.reduce((s, i) => s + i.dailyValue, 0);
-		const sortedItems = e.items.slice().sort((a, b) => b.dailyValue - a.dailyValue || b.qtyPerDay - a.qtyPerDay);
+		const sortedItems = e.items
+			.slice()
+			.sort((a, b) => b.dailyValue - a.dailyValue || b.qtyPerDay - a.qtyPerDay);
 		const accent =
 			lineMode === "per_material"
 				? sortedItems[0]?.accent || "#8b7cf6"
@@ -1582,15 +1789,21 @@ export function buildEmpireChainGraph(
 
 		const srcNode = nodeMap.get(e.source);
 		const dstNode = nodeMap.get(e.target);
-		const srcOwner = String(srcNode?.ownerName || "").trim().toLowerCase();
-		const dstOwner = String(dstNode?.ownerName || "").trim().toLowerCase();
+		const srcOwner = String(srcNode?.ownerName || "")
+			.trim()
+			.toLowerCase();
+		const dstOwner = String(dstNode?.ownerName || "")
+			.trim()
+			.toLowerCase();
 		const isCrossOwner =
 			e.kind === "internal" &&
 			Boolean(srcOwner) &&
 			Boolean(dstOwner) &&
 			srcOwner !== dstOwner;
 		const edgeAccent = isCrossOwner ? "#f59e0b" : accent;
-		const edgeLabel = isCrossOwner ? `CTR · ${buildEdgeLabel(sortedItems)}` : buildEdgeLabel(sortedItems);
+		const edgeLabel = isCrossOwner
+			? `CTR · ${buildEdgeLabel(sortedItems)}`
+			: buildEdgeLabel(sortedItems);
 
 		return {
 			id:
@@ -1629,8 +1842,10 @@ export function buildEmpireChainGraph(
 
 	const columns = new Map<number, ChainGraphNode[]>();
 	for (const node of nodeMap.values()) {
-		if (node.kind === "base" || node.kind === "sector") node.layer = baseLayers.get(node.id) ?? 1;
-		else if (node.kind === "cx_buy" || node.kind === "contract_buy") node.layer = 0;
+		if (node.kind === "base" || node.kind === "sector")
+			node.layer = baseLayers.get(node.id) ?? 1;
+		else if (node.kind === "cx_buy" || node.kind === "contract_buy")
+			node.layer = 0;
 		else node.layer = endpointLayer;
 		const col = columns.get(node.layer) || [];
 		col.push(node);
@@ -1653,8 +1868,10 @@ export function buildEmpireChainGraph(
 	for (const l of sortedLayers) {
 		const col = columns.get(l)!;
 		col.sort((a, b) => {
-			if (kindOrder[a.kind] !== kindOrder[b.kind]) return kindOrder[a.kind] - kindOrder[b.kind];
-			if (a.kind === "base" && b.kind === "base") return (b.dailyProfit || 0) - (a.dailyProfit || 0);
+			if (kindOrder[a.kind] !== kindOrder[b.kind])
+				return kindOrder[a.kind] - kindOrder[b.kind];
+			if (a.kind === "base" && b.kind === "base")
+				return (b.dailyProfit || 0) - (a.dailyProfit || 0);
 			return a.label.localeCompare(b.label);
 		});
 	}
@@ -1670,7 +1887,9 @@ export function buildEmpireChainGraph(
 	refreshOrderIndex();
 
 	const neighborAvg = (nodeId: string, dir: "in" | "out"): number => {
-		const relevant = edges.filter((e) => (dir === "in" ? e.target === nodeId : e.source === nodeId));
+		const relevant = edges.filter((e) =>
+			dir === "in" ? e.target === nodeId : e.source === nodeId,
+		);
 		if (relevant.length === 0) return orderIndex.get(nodeId) ?? 0;
 		const sum = relevant.reduce(
 			(s, e) => s + (orderIndex.get(dir === "in" ? e.source : e.target) ?? 0),
@@ -1683,7 +1902,11 @@ export function buildEmpireChainGraph(
 		for (const l of sortedLayers) {
 			if (l === 0 || l === endpointLayer) continue;
 			const col = columns.get(l)!;
-			col.sort((a, b) => neighborAvg(a.id, pass % 2 === 0 ? "in" : "out") - neighborAvg(b.id, pass % 2 === 0 ? "in" : "out"));
+			col.sort(
+				(a, b) =>
+					neighborAvg(a.id, pass % 2 === 0 ? "in" : "out") -
+					neighborAvg(b.id, pass % 2 === 0 ? "in" : "out"),
+			);
 		}
 		refreshOrderIndex();
 	}
@@ -1735,7 +1958,11 @@ export function buildEmpireChainGraph(
 			list.sort((a, b) => {
 				const otherA = nodeMap.get(side === "source" ? a.target : a.source);
 				const otherB = nodeMap.get(side === "source" ? b.target : b.source);
-				return ((otherA?.y ?? 0) + (otherA?.height ?? 0) / 2) - ((otherB?.y ?? 0) + (otherB?.height ?? 0) / 2);
+				return (
+					(otherA?.y ?? 0) +
+					(otherA?.height ?? 0) / 2 -
+					((otherB?.y ?? 0) + (otherB?.height ?? 0) / 2)
+				);
 			});
 			list.forEach((edge, idx) => {
 				const frac = idx / (list.length - 1) - 0.5; // -0.5 .. +0.5
@@ -1785,7 +2012,9 @@ export function buildEmpireChainGraph(
 				sources: Array.from(agg.sources),
 				accent: agg.accent,
 			}))
-			.sort((a, b) => b.dailyRevenue - a.dailyRevenue || b.qtyPerDay - a.qtyPerDay);
+			.sort(
+				(a, b) => b.dailyRevenue - a.dailyRevenue || b.qtyPerDay - a.qtyPerDay,
+			);
 		if (nodeRev > 0) {
 			node.primaryMetric = `+${formatCompactCurrency(nodeRev)}/d linked`;
 			node.secondaryMetric = `${node.cxSellLeaderboard.length} sold mat${node.cxSellLeaderboard.length === 1 ? "" : "s"} · click for leaderboard`;
@@ -1793,18 +2022,26 @@ export function buildEmpireChainGraph(
 	}
 
 	const missingInputBases = nodes.filter(
-		(n) => (n.kind === "base" || n.kind === "sector") && n.missingInputs && n.missingInputs.length > 0,
+		(n) =>
+			(n.kind === "base" || n.kind === "sector") &&
+			n.missingInputs &&
+			n.missingInputs.length > 0,
 	);
 	const uniqueMissingMats = new Set<string>();
 	for (const b of missingInputBases) {
 		for (const m of b.missingInputs || []) uniqueMissingMats.add(m.ticker);
 	}
 
-	const width = Math.max(1020, CANVAS_PAD_X * 2 + sortedLayers.length * COL_GAP - (COL_GAP - NODE_WIDTH));
+	const width = Math.max(
+		1020,
+		CANVAS_PAD_X * 2 + sortedLayers.length * COL_GAP - (COL_GAP - NODE_WIDTH),
+	);
 	const height = Math.max(540, CANVAS_PAD_Y * 2 + maxColHeight);
 
 	const uniqueContractPartners = new Set(
-		(externalFlows?.contracts || []).map((c) => getPartnerKey(c.partnerName, c.partnerCode)),
+		(externalFlows?.contracts || []).map((c) =>
+			getPartnerKey(c.partnerName, c.partnerCode),
+		),
 	);
 
 	return {
@@ -1815,16 +2052,26 @@ export function buildEmpireChainGraph(
 		summary: {
 			baseCount: baseIds.length,
 			internalEdgeCount: internalEdgesForRank.length,
-			cxNodeCount: nodes.filter((n) => n.kind === "cx_buy" || n.kind === "cx_sell").length,
-			contractNodeCount: nodes.filter((n) => n.kind === "contract_buy" || n.kind === "contract_sell").length,
+			cxNodeCount: nodes.filter(
+				(n) => n.kind === "cx_buy" || n.kind === "cx_sell",
+			).length,
+			contractNodeCount: nodes.filter(
+				(n) => n.kind === "contract_buy" || n.kind === "contract_sell",
+			).length,
 			contractPartnerCount: uniqueContractPartners.size,
 			storageEndpointCount: stNode ? 1 : 0,
 			storageMaterialCount: stNode?.storageItems?.length || 0,
 			missingInputBaseCount: missingInputBases.length,
 			missingInputMaterialCount: uniqueMissingMats.size,
 			totalCxSellRevenuePerDay,
-			totalInternalWeightT: internalEdgesForRank.reduce((s, e) => s + e.totalWeightT, 0),
-			totalInternalVolumeM3: internalEdgesForRank.reduce((s, e) => s + e.totalVolumeM3, 0),
+			totalInternalWeightT: internalEdgesForRank.reduce(
+				(s, e) => s + e.totalWeightT,
+				0,
+			),
+			totalInternalVolumeM3: internalEdgesForRank.reduce(
+				(s, e) => s + e.totalVolumeM3,
+				0,
+			),
 			totalExternalExportValue: edges
 				.filter((e) => e.kind === "cx_sell" || e.kind === "contract_sell")
 				.reduce((s, e) => s + e.totalDailyValue, 0),
@@ -1911,7 +2158,8 @@ export function buildWcbCoopDemoData(opts: {
 } {
 	const me = (opts.currentUserName || "").trim() || "You";
 	const getPrice = opts.getPrice || (() => 100);
-	const getMatProps = opts.getMatProps || (() => ({ weight: 0.5, volume: 0.5 }));
+	const getMatProps =
+		opts.getMatProps || (() => ({ weight: 0.5, volume: 0.5 }));
 	const preset = CHAIN_BUNDLE_PRESETS[0]; // Exact WCB Ship bundle (13 final items!)
 	const chain = buildProductionChain({
 		label: preset.name,
@@ -1925,10 +2173,15 @@ export function buildWcbCoopDemoData(opts: {
 	});
 
 	const sectorId = "wcb_demo_sector";
-	const sectors: EmpireSector[] = [{ id: sectorId, name: "WCB Ship Co-op (Real Chain)", color: "#38bdf8" }];
+	const sectors: EmpireSector[] = [
+		{ id: sectorId, name: "WCB Ship Co-op (Real Chain)", color: "#38bdf8" },
+	];
 
 	// Assign each expertise cleanly across 4 co-op players (YOU, X3M, Kova manual, Ryn manual)
-	const ownerByExpertise: Record<string, { name: string; live: boolean; manual: boolean }> = {
+	const ownerByExpertise: Record<
+		string,
+		{ name: string; live: boolean; manual: boolean }
+	> = {
 		Metallurgy: { name: me, live: true, manual: false },
 		"Fuel Refining": { name: me, live: true, manual: false },
 		"Resource Extraction": { name: "X3M", live: true, manual: false },
@@ -1941,7 +2194,9 @@ export function buildWcbCoopDemoData(opts: {
 	};
 
 	const targetSet = new Set(preset.items.map((t) => t.ticker.toUpperCase()));
-	const nodeByTicker = new Map(chain.nodes.map((c) => [c.ticker.toUpperCase(), c]));
+	const nodeByTicker = new Map(
+		chain.nodes.map((c) => [c.ticker.toUpperCase(), c]),
+	);
 
 	// Group every real produced material by building ticker into a specialized co-op base node
 	const planGroupByBldg = new Map<
@@ -1975,7 +2230,9 @@ export function buildWcbCoopDemoData(opts: {
 		const tkr = row.ticker.toUpperCase();
 		const qty = Math.max(0, Number(row.totalQtyPerDay) || 0);
 		if (qty <= 0.0001) continue;
-		const bldg = String(row.buildingTicker || "").trim().toUpperCase();
+		const bldg = String(row.buildingTicker || "")
+			.trim()
+			.toUpperCase();
 		if (!bldg || row.buyFromCx) {
 			cxOnlyTickers[tkr] = "cx_buy";
 			continue;
@@ -1999,7 +2256,10 @@ export function buildWcbCoopDemoData(opts: {
 
 	// Build final Coordinator Bulk Ship Contract hub consuming all 13 real WCB Ship target items
 	const coordId = "wcb-demo-COORD";
-	const coordIO: Record<string, { produced: number; consumed: number; delta: number }> = {};
+	const coordIO: Record<
+		string,
+		{ produced: number; consumed: number; delta: number }
+	> = {};
 	for (const t of preset.items) {
 		const tkr = t.ticker.toUpperCase();
 		addIO(coordIO, tkr, 0, t.qty);
@@ -2008,8 +2268,16 @@ export function buildWcbCoopDemoData(opts: {
 	// Walk every REAL recipe link from `buildProductionChain` (link.source -> link.target means target feeds source!)
 	// Wait: in `buildProductionChain`, check link direction: links are input -> consumer or consumer -> input?
 	// `addLink(rootId, tkr, q)` pushes { source: tkr, target: rootId } or { source: rootId, target: tkr } -> handle both cleanly!
-	const routeAgg = new Map<string, { fromId: string; toId: string; ticker: string; qty: number }>();
-	const recordRoute = (fromId: string, toId: string, ticker: string, qty: number) => {
+	const routeAgg = new Map<
+		string,
+		{ fromId: string; toId: string; ticker: string; qty: number }
+	>();
+	const recordRoute = (
+		fromId: string,
+		toId: string,
+		ticker: string,
+		qty: number,
+	) => {
 		if (!fromId || !toId || fromId === toId || qty <= 0.0001) return;
 		const key = `${fromId}->${toId}::${ticker}`;
 		const cur = routeAgg.get(key);
@@ -2028,10 +2296,16 @@ export function buildWcbCoopDemoData(opts: {
 		if (!consumerPlanId || consumerQty <= 0.0001) continue;
 		const rec = row.recipeId ? recipeById.get(row.recipeId) : null;
 		if (!rec || !Array.isArray(rec.inputs) || rec.inputs.length === 0) continue;
-		const outEntry = (rec.outputs || []).find((o) => String(o?.ticker || "").toUpperCase() === consumerTkr);
+		const outEntry = (rec.outputs || []).find(
+			(o) => String(o?.ticker || "").toUpperCase() === consumerTkr,
+		);
 		const outAmt = Math.max(0.0001, Number(outEntry?.amount) || 1);
 		const cyclesPerDay = consumerQty / outAmt;
-		const consumerGrp = planGroupByBldg.get(String(row.buildingTicker || "").trim().toUpperCase());
+		const consumerGrp = planGroupByBldg.get(
+			String(row.buildingTicker || "")
+				.trim()
+				.toUpperCase(),
+		);
 		for (const inp of rec.inputs) {
 			const inpTkr = String(inp?.ticker || "").toUpperCase();
 			const inpQty = (Number(inp?.amount) || 0) * cyclesPerDay;
@@ -2111,9 +2385,15 @@ export function buildWcbCoopDemoData(opts: {
 		} as EmpireEvaluatedPlan;
 	};
 
-	for (const grp of Array.from(planGroupByBldg.values()).sort((a, b) => b.totalBldgs - a.totalBldgs)) {
+	for (const grp of Array.from(planGroupByBldg.values()).sort(
+		(a, b) => b.totalBldgs - a.totalBldgs,
+	)) {
 		const id = `wcb-demo-${grp.bldg}`;
-		const ownerInfo = ownerByExpertise[grp.expertise] || { name: me, live: true, manual: false };
+		const ownerInfo = ownerByExpertise[grp.expertise] || {
+			name: me,
+			live: true,
+			manual: false,
+		};
 		const bCount = Math.max(1, Math.ceil(grp.totalBldgs));
 		const sample = Array.from(grp.tickers).slice(0, 3).join(", ");
 		const more = grp.tickers.size > 3 ? ` +${grp.tickers.size - 3}` : "";

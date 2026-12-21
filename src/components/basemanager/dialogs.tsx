@@ -123,18 +123,28 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 				{/* LEFT COLUMN: Operation Mode, Faction/Permits, Pricing */}
 				<Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
 					{/* Faction & HQ Permits */}
-					<Card sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1.25 }}>
+					<Card
+						sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1.25 }}
+					>
 						<Typography
 							variant="caption"
 							color="text.secondary"
-							sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.4 }}
+							sx={{
+								fontWeight: 700,
+								textTransform: "uppercase",
+								letterSpacing: 0.4,
+							}}
 						>
 							HQ Faction & Permits
 						</Typography>
 						<FormControl fullWidth size="small" disabled={readOnly}>
 							<InputLabel>Faction Bonus</InputLabel>
 							<Select
-								value={FACTIONS.includes(activeFaction) ? activeFaction : "No faction"}
+								value={
+									FACTIONS.includes(activeFaction)
+										? activeFaction
+										: "No faction"
+								}
 								label="Faction Bonus"
 								onChange={(e) => setActiveFaction(e.target.value)}
 							>
@@ -192,7 +202,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 					</Card>
 
 					{/* Pricing & Material Overrides */}
-					<Card sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
+					<Card
+						sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}
+					>
 						<Box
 							sx={{
 								display: "flex",
@@ -211,7 +223,11 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 								onChange={(_, val) => val && setPlanDefaultPricing(val)}
 								sx={{
 									height: 28,
-									"& .MuiToggleButton-root": { px: 1.5, fontSize: "0.75rem", fontWeight: 700 },
+									"& .MuiToggleButton-root": {
+										px: 1.5,
+										fontSize: "0.75rem",
+										fontWeight: 700,
+									},
 								}}
 							>
 								<ToggleButton value="market">Market</ToggleButton>
@@ -229,7 +245,8 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 										maxHeight: 150,
 										overflowY: "auto",
 										display: "grid",
-										gridTemplateColumns: "repeat(auto-fill, minmax(115px, 1fr))",
+										gridTemplateColumns:
+											"repeat(auto-fill, minmax(115px, 1fr))",
 										gap: 0.75,
 									}}
 								>
@@ -256,11 +273,18 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 												exclusive
 												onChange={(_, val) =>
 													val &&
-													setGlobalMatPrices((p: any) => ({ ...p, [ticker]: val }))
+													setGlobalMatPrices((p: any) => ({
+														...p,
+														[ticker]: val,
+													}))
 												}
 												sx={{
 													height: 22,
-													"& .MuiToggleButton-root": { px: 0.8, py: 0, fontSize: "0.68rem" },
+													"& .MuiToggleButton-root": {
+														px: 0.8,
+														py: 0,
+														fontSize: "0.68rem",
+													},
 												}}
 											>
 												<ToggleButton value="market">M</ToggleButton>
@@ -285,10 +309,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 							alignItems: "center",
 						}}
 					>
-						<Typography
-							variant="subtitle2"
-							sx={{ fontWeight: 700 }}
-						>
+						<Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
 							Base Experts
 						</Typography>
 						<Typography
@@ -300,7 +321,8 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 							}
 							sx={{ fontWeight: 800 }}
 						>
-							{Object.values(experts).reduce((a: any, b: any) => a + b, 0)} / 6 Assigned
+							{Object.values(experts).reduce((a: any, b: any) => a + b, 0)} / 6
+							Assigned
 						</Typography>
 					</Box>
 					<Box sx={{ display: "flex", flexDirection: "column", gap: 0.6 }}>
@@ -325,7 +347,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 												: "rgba(11, 11, 30, 0.45)",
 									}}
 								>
-									<Typography variant="body2" sx={{ fontSize: "0.8rem", fontWeight: val > 0 ? 700 : 400 }}>
+									<Typography
+										variant="body2"
+										sx={{ fontSize: "0.8rem", fontWeight: val > 0 ? 700 : 400 }}
+									>
 										{cat}
 									</Typography>
 									<Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -352,7 +377,11 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 											</IconButton>
 											<Typography
 												variant="caption"
-												sx={{ minWidth: 20, textAlign: "center", fontWeight: 700 }}
+												sx={{
+													minWidth: 20,
+													textAlign: "center",
+													fontWeight: 700,
+												}}
 											>
 												{val}
 											</Typography>
@@ -395,9 +424,18 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 				</Card>
 			</DialogContent>
 			<DialogActions
-				sx={{ px: 2, py: 1.25, borderTop: "1px solid rgba(123, 104, 238, 0.2)" }}
+				sx={{
+					px: 2,
+					py: 1.25,
+					borderTop: "1px solid rgba(123, 104, 238, 0.2)",
+				}}
 			>
-				<Button size="small" onClick={onClose} variant="contained" color="primary">
+				<Button
+					size="small"
+					onClick={onClose}
+					variant="contained"
+					color="primary"
+				>
 					Done
 				</Button>
 			</DialogActions>
@@ -441,11 +479,25 @@ export const AddRecipeDialog: React.FC<AddRecipeDialogProps> = ({
 		const deduped: any[] = [];
 		for (const r of available) {
 			const inSig = Array.isArray(r.inputs)
-				? r.inputs.map((i: any) => `${String(i.ticker || "").toUpperCase()}:${i.amount}`).sort().join(",")
-				: String(r.inStr || "").trim().toUpperCase();
+				? r.inputs
+						.map(
+							(i: any) => `${String(i.ticker || "").toUpperCase()}:${i.amount}`,
+						)
+						.sort()
+						.join(",")
+				: String(r.inStr || "")
+						.trim()
+						.toUpperCase();
 			const outSig = Array.isArray(r.outputs)
-				? r.outputs.map((o: any) => `${String(o.ticker || "").toUpperCase()}:${o.amount}`).sort().join(",")
-				: String(r.outStr || "").trim().toUpperCase();
+				? r.outputs
+						.map(
+							(o: any) => `${String(o.ticker || "").toUpperCase()}:${o.amount}`,
+						)
+						.sort()
+						.join(",")
+				: String(r.outStr || "")
+						.trim()
+						.toUpperCase();
 			const sig = `${String(r.madeIn || "").toUpperCase()}|${inSig}=>${outSig}`;
 			if (seenSigs.has(sig)) continue;
 			seenSigs.add(sig);
@@ -455,10 +507,18 @@ export const AddRecipeDialog: React.FC<AddRecipeDialogProps> = ({
 		if (!q) return deduped;
 		return deduped.filter(
 			(r: any) =>
-				String(r.inStr || "").toLowerCase().includes(q) ||
-				String(r.outStr || "").toLowerCase().includes(q) ||
-				String(r.ticker || "").toLowerCase().includes(q) ||
-				String(r.name || "").toLowerCase().includes(q),
+				String(r.inStr || "")
+					.toLowerCase()
+					.includes(q) ||
+				String(r.outStr || "")
+					.toLowerCase()
+					.includes(q) ||
+				String(r.ticker || "")
+					.toLowerCase()
+					.includes(q) ||
+				String(r.name || "")
+					.toLowerCase()
+					.includes(q),
 		);
 	}, [available, query]);
 
@@ -537,7 +597,8 @@ export const AddRecipeDialog: React.FC<AddRecipeDialogProps> = ({
 											{r.inStr} ➔ {r.outStr}
 										</Typography>
 										<Typography variant="caption" color="text.secondary">
-											Duration: {formatDuration(r.modifiedDuration || r.duration)}
+											Duration:{" "}
+											{formatDuration(r.modifiedDuration || r.duration)}
 										</Typography>
 									</Box>
 									<Button

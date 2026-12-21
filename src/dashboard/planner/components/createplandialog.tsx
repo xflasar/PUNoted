@@ -100,7 +100,11 @@ export interface CreatePlanDialogProps {
 	recipes?: ChainRecipeDef[];
 	getMatProps?: (ticker: string) => { weight: number; volume: number };
 	storageLoopDays?: number;
-	onCreated: (plan: BasePlanRecord, shareWarning?: string, linkedSectorMember?: SectorMember) => void;
+	onCreated: (
+		plan: BasePlanRecord,
+		shareWarning?: string,
+		linkedSectorMember?: SectorMember,
+	) => void;
 }
 
 const ENV_ICON_MAP: Record<PlanetEnvIconKey, React.ReactElement> = {
@@ -142,16 +146,22 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 	const [importExisting, setImportExisting] = useState(false);
 	const [enablePreload, setEnablePreload] = useState(true);
 	const [enableMixSuggestions, setEnableMixSuggestions] = useState(true);
-	const [assignMode, setAssignMode] = useState<"self" | "linked" | "manual">("self");
+	const [assignMode, setAssignMode] = useState<"self" | "linked" | "manual">(
+		"self",
+	);
 	const [manualPlayerName, setManualPlayerName] = useState("");
 	const [userSearchQuery, setUserSearchQuery] = useState("");
-	const [userSearchResults, setUserSearchResults] = useState<UserSearchResult[]>([]);
+	const [userSearchResults, setUserSearchResults] = useState<
+		UserSearchResult[]
+	>([]);
 	const [userSearching, setUserSearching] = useState(false);
-	const [selectedLinkedUser, setSelectedLinkedUser] = useState<UserSearchResult | null>(null);
+	const [selectedLinkedUser, setSelectedLinkedUser] =
+		useState<UserSearchResult | null>(null);
 	const [linkedRole, setLinkedRole] = useState<"editor" | "viewer">("editor");
 	const [alsoInviteEmpire, setAlsoInviteEmpire] = useState(true);
 	const [requireReadyMixInputs, setRequireReadyMixInputs] = useState(true);
-	const [allowPermitUpgradeForMix, setAllowPermitUpgradeForMix] = useState(false);
+	const [allowPermitUpgradeForMix, setAllowPermitUpgradeForMix] =
+		useState(false);
 	const [fillSurplusToPermit, setFillSurplusToPermit] = useState(true);
 	const [subtractPlanned, setSubtractPlanned] = useState(true);
 	const [useHqDefaults, setUseHqDefaults] = useState(true);
@@ -178,7 +188,9 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 			? preloadGuide.group.items[0]?.ticker || preloadGuide.group.building
 			: "Base";
 		if (planetLabel) {
-			return preloadGuide ? `${planetLabel} — ${suffix}` : `${planetLabel} Base`;
+			return preloadGuide
+				? `${planetLabel} — ${suffix}`
+				: `${planetLabel} Base`;
 		}
 		return preloadGuide ? `${suffix} Base` : "";
 	};
@@ -242,7 +254,8 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 		if (preloadGuide.fixedPayload) return preloadGuide.fixedPayload;
 		if (buildings.length === 0) return null;
 		const candidateMixGroups = preloadGuide.allGuideGroups.filter(
-			(g) => g.building.toUpperCase() !== preloadGuide.group.building.toUpperCase(),
+			(g) =>
+				g.building.toUpperCase() !== preloadGuide.group.building.toUpperCase(),
 		);
 		return buildPreloadedPlanPayload({
 			primaryGroup: preloadGuide.group,
@@ -263,7 +276,19 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 			storageLoopDays,
 			fillSurplusToPermit,
 		});
-	}, [preloadGuide, selectedPlanet, buildings, recipes, enableMixSuggestions, requireReadyMixInputs, allowPermitUpgradeForMix, fillSurplusToPermit, subtractPlanned, getMatProps, storageLoopDays]);
+	}, [
+		preloadGuide,
+		selectedPlanet,
+		buildings,
+		recipes,
+		enableMixSuggestions,
+		requireReadyMixInputs,
+		allowPermitUpgradeForMix,
+		fillSurplusToPermit,
+		subtractPlanned,
+		getMatProps,
+		storageLoopDays,
+	]);
 
 	const originSystemId = empire?.home_system_id || hq?.system_id || null;
 	const originLabel = empire?.home_planet_natural_id
@@ -290,7 +315,9 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 			});
 		}
 		for (const s of userSites || []) {
-			const nat = String(s?.PlanetIdentifier || s?.planet_natural_id || "").toUpperCase();
+			const nat = String(
+				s?.PlanetIdentifier || s?.planet_natural_id || "",
+			).toUpperCase();
 			if (nat) set.add(nat);
 		}
 		return set;
@@ -298,14 +325,24 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 
 	const recommendedMeta = useMemo(() => {
 		const planets = planetsCatalog?.planets;
-		if (!open || !preloadGuide || !enablePreload || importExisting || !planets?.length) {
+		if (
+			!open ||
+			!preloadGuide ||
+			!enablePreload ||
+			importExisting ||
+			!planets?.length
+		) {
 			return null;
 		}
 		const fixedExtTickers = preloadGuide.fixedPayload
 			? Array.from(
 					new Set(
 						preloadGuide.fixedPayload.platforms
-							.filter((pl) => ["EXT", "RIG", "COL"].includes(String(pl.buildingTicker || "").toUpperCase()))
+							.filter((pl) =>
+								["EXT", "RIG", "COL"].includes(
+									String(pl.buildingTicker || "").toUpperCase(),
+								),
+							)
 							.flatMap((pl) =>
 								(pl.activeRecipes || []).map((rid) =>
 									rid.toLowerCase().startsWith("ext-")
@@ -347,7 +384,13 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 		];
 		const recByPlanetId = new Map<
 			string,
-			{ rank: number; score: number; reason: string; isOccupied: boolean; jumps?: number }
+			{
+				rank: number;
+				score: number;
+				reason: string;
+				isOccupied: boolean;
+				jumps?: number;
+			}
 		>();
 		const orderedIds = new Set<string>();
 		ordered.forEach((r, idx) => {
@@ -380,7 +423,16 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 			effectiveMaxJumps,
 			usedJumpFallback,
 		};
-	}, [open, preloadGuide, enablePreload, importExisting, planetsCatalog, effectiveOccupiedSet, distancesBySystem, maxJumps]);
+	}, [
+		open,
+		preloadGuide,
+		enablePreload,
+		importExisting,
+		planetsCatalog,
+		effectiveOccupiedSet,
+		distancesBySystem,
+		maxJumps,
+	]);
 
 	const matchingUserSite = useMemo(() => {
 		if (!selectedPlanet || !Array.isArray(userSites)) return null;
@@ -494,24 +546,47 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 				}
 			});
 
-			const siteInvestedPermits = importExisting && matchingUserSite
-				? Number(matchingUserSite.InvestedPermits ?? matchingUserSite.invested_permits ?? 1)
-				: 1;
+			const siteInvestedPermits =
+				importExisting && matchingUserSite
+					? Number(
+							matchingUserSite.InvestedPermits ??
+								matchingUserSite.invested_permits ??
+								1,
+						)
+					: 1;
 			const usedPermits = Math.max(1, Number(usedPermitsInput) || 1);
-			const totalPermits = Math.max(usedPermits, Number(totalPermitsInput) || 1);
-			const shouldPreload = Boolean(enablePreload && preloadPayload && !importExisting);
+			const totalPermits = Math.max(
+				usedPermits,
+				Number(totalPermitsInput) || 1,
+			);
+			const shouldPreload = Boolean(
+				enablePreload && preloadPayload && !importExisting,
+			);
 
 			// Remap synthetic "ext-TIO" IDs to planet-specific "PLANET-EXT-{EXT|RIG|COL}-TIO" and merge exact duplicates
 			const normalizedPreloadPlatforms = shouldPreload
 				? (() => {
 						const planetResTickers = new Set(
-							(selectedPlanet.resources || []).map((r) => String(r.ticker || "").toUpperCase()),
+							(selectedPlanet.resources || []).map((r) =>
+								String(r.ticker || "").toUpperCase(),
+							),
 						);
-						const mergedMap = new Map<string, { id: string; buildingTicker: string; amount: number; activeRecipes: string[] }>();
+						const mergedMap = new Map<
+							string,
+							{
+								id: string;
+								buildingTicker: string;
+								amount: number;
+								activeRecipes: string[];
+							}
+						>();
 						for (const pl of preloadPayload!.platforms) {
 							const bt = String(pl.buildingTicker || "").toUpperCase();
 							const mappedRecipes = (pl.activeRecipes || []).map((rid) => {
-								if (typeof rid === "string" && rid.toLowerCase().startsWith("ext-")) {
+								if (
+									typeof rid === "string" &&
+									rid.toLowerCase().startsWith("ext-")
+								) {
 									const tkr = rid.slice(4).trim().toUpperCase();
 									if (planetResTickers.has(tkr)) {
 										return `PLANET-EXT-${bt}-${tkr}`;
@@ -522,7 +597,12 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 							const key = `${bt}::${[...mappedRecipes].sort().join(",")}`;
 							const prev = mergedMap.get(key);
 							if (prev) prev.amount += Number(pl.amount) || 1;
-							else mergedMap.set(key, { ...pl, buildingTicker: bt, activeRecipes: mappedRecipes });
+							else
+								mergedMap.set(key, {
+									...pl,
+									buildingTicker: bt,
+									activeRecipes: mappedRecipes,
+								});
 						}
 						return Array.from(mergedMap.values());
 					})()
@@ -551,7 +631,9 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 				...(assignMode === "manual" && manualPlayerName.trim()
 					? {
 							isManualCoop: true,
-							assignedOperators: [{ name: manualPlayerName.trim(), accountId: null }],
+							assignedOperators: [
+								{ name: manualPlayerName.trim(), accountId: null },
+							],
 						}
 					: assignMode === "linked" && selectedLinkedUser
 						? {
@@ -592,7 +674,8 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 					linkedSectorMember = {
 						accountid: selectedLinkedUser.accountid,
 						role: linkedRole === "editor" ? "admin" : "viewer",
-						displayname: selectedLinkedUser.displayname || selectedLinkedUser.username,
+						displayname:
+							selectedLinkedUser.displayname || selectedLinkedUser.username,
 						username: selectedLinkedUser.username,
 						companycode: selectedLinkedUser.companycode || null,
 					};
@@ -632,7 +715,13 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 					alignItems={{ xs: "flex-start", sm: "center" }}
 					spacing={1}
 				>
-					<Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+					<Stack
+						direction="row"
+						spacing={1}
+						alignItems="center"
+						flexWrap="wrap"
+						useFlexGap
+					>
 						<Typography variant="h6" fontWeight={700}>
 							New Base Plan {empire ? `in ${empire.name}` : ""}
 						</Typography>
@@ -673,7 +762,12 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 								alignItems={{ xs: "flex-start", sm: "center" }}
 								spacing={1}
 							>
-								<Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ letterSpacing: 0.4 }}>
+								<Typography
+									variant="caption"
+									color="text.secondary"
+									fontWeight={700}
+									sx={{ letterSpacing: 0.4 }}
+								>
 									ASSIGN PLAN TO
 								</Typography>
 								<ToggleButtonGroup
@@ -690,25 +784,59 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 													: val === "linked" && selectedLinkedUser
 														? formatLinkedUserName(selectedLinkedUser)
 														: "";
-											setPlanName(buildDefaultPlanName(selectedPlanet, val, opName));
+											setPlanName(
+												buildDefaultPlanName(selectedPlanet, val, opName),
+											);
 										}
 									}}
 								>
-									<ToggleButton value="self" sx={{ px: 1.25, py: 0.35, fontSize: "0.72rem", textTransform: "none", fontWeight: 700 }}>
+									<ToggleButton
+										value="self"
+										sx={{
+											px: 1.25,
+											py: 0.35,
+											fontSize: "0.72rem",
+											textTransform: "none",
+											fontWeight: 700,
+										}}
+									>
 										Myself (Owner)
 									</ToggleButton>
-									<ToggleButton value="linked" sx={{ px: 1.25, py: 0.35, fontSize: "0.72rem", textTransform: "none", fontWeight: 700 }}>
+									<ToggleButton
+										value="linked"
+										sx={{
+											px: 1.25,
+											py: 0.35,
+											fontSize: "0.72rem",
+											textTransform: "none",
+											fontWeight: 700,
+										}}
+									>
 										Link PUNoted User
 									</ToggleButton>
-									<ToggleButton value="manual" sx={{ px: 1.25, py: 0.35, fontSize: "0.72rem", textTransform: "none", fontWeight: 700 }}>
+									<ToggleButton
+										value="manual"
+										sx={{
+											px: 1.25,
+											py: 0.35,
+											fontSize: "0.72rem",
+											textTransform: "none",
+											fontWeight: 700,
+										}}
+									>
 										Manual Player
 									</ToggleButton>
 								</ToggleButtonGroup>
 							</Stack>
 
 							{assignMode === "self" && (
-								<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.68rem" }}>
-									Saved directly in your plans. You remain owner and can share or reassign it anytime.
+								<Typography
+									variant="caption"
+									color="text.secondary"
+									sx={{ fontSize: "0.68rem" }}
+								>
+									Saved directly in your plans. You remain owner and can share
+									or reassign it anytime.
 								</Typography>
 							)}
 
@@ -739,7 +867,9 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 											getOptionLabel={(u) =>
 												`${formatLinkedUserName(u)}${u.companycode ? ` (${u.companycode})` : ""}`
 											}
-											isOptionEqualToValue={(a, b) => a.accountid === b.accountid}
+											isOptionEqualToValue={(a, b) =>
+												a.accountid === b.accountid
+											}
 											noOptionsText={
 												userSearchQuery.trim().length < 2
 													? "Type at least 2 characters to search users"
@@ -758,7 +888,9 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 											<Select
 												label="Access"
 												value={linkedRole}
-												onChange={(e) => setLinkedRole(e.target.value as "editor" | "viewer")}
+												onChange={(e) =>
+													setLinkedRole(e.target.value as "editor" | "viewer")
+												}
 											>
 												<MenuItem value="editor">Editor</MenuItem>
 												<MenuItem value="viewer">Viewer</MenuItem>
@@ -772,11 +904,17 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 												<Checkbox
 													size="small"
 													checked={alsoInviteEmpire}
-													onChange={(e) => setAlsoInviteEmpire(e.target.checked)}
+													onChange={(e) =>
+														setAlsoInviteEmpire(e.target.checked)
+													}
 												/>
 											}
 											label={
-												<Typography variant="caption" fontWeight={600} color="text.secondary">
+												<Typography
+													variant="caption"
+													fontWeight={600}
+													color="text.secondary"
+												>
 													{sectorName
 														? `Also add to "${sectorName}" collaborators (${linkedRole === "editor" ? "Admin" : "Viewer"} — does not expose other sectors)`
 														: "Also invite to empire (lets them see your empire & sectors)"}
@@ -784,8 +922,17 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 											}
 										/>
 									)}
-									<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.68rem" }}>
-										You stay <strong>Owner</strong> (coordinator can always edit or remove it). The plan is shared as <strong>{linkedRole === "editor" ? "Editor" : "Viewer"}</strong> and shows up in their <strong>Shared Plans</strong> list.
+									<Typography
+										variant="caption"
+										color="text.secondary"
+										sx={{ fontSize: "0.68rem" }}
+									>
+										You stay <strong>Owner</strong> (coordinator can always edit
+										or remove it). The plan is shared as{" "}
+										<strong>
+											{linkedRole === "editor" ? "Editor" : "Viewer"}
+										</strong>{" "}
+										and shows up in their <strong>Shared Plans</strong> list.
 									</Typography>
 								</Stack>
 							)}
@@ -802,12 +949,20 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 											const next = e.target.value;
 											setManualPlayerName(next);
 											if (!nameTouched) {
-												setPlanName(buildDefaultPlanName(selectedPlanet, "manual", next));
+												setPlanName(
+													buildDefaultPlanName(selectedPlanet, "manual", next),
+												);
 											}
 										}}
 									/>
-									<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.68rem" }}>
-										For players not on PUNoted. Stays in your plans tagged <strong>Manual Co-op</strong> so the Chain Map &amp; Empire Graph track their quota.
+									<Typography
+										variant="caption"
+										color="text.secondary"
+										sx={{ fontSize: "0.68rem" }}
+									>
+										For players not on PUNoted. Stays in your plans tagged{" "}
+										<strong>Manual Co-op</strong> so the Chain Map &amp; Empire
+										Graph track their quota.
 									</Typography>
 								</Stack>
 							)}
@@ -817,7 +972,11 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 					<Autocomplete
 						value={selectedPlanet}
 						onChange={(_, val) => handleSelectPlanet(val)}
-						options={recommendedMeta ? recommendedMeta.orderedOptions : (planetsCatalog?.planets || [])}
+						options={
+							recommendedMeta
+								? recommendedMeta.orderedOptions
+								: planetsCatalog?.planets || []
+						}
 						getOptionLabel={(p) =>
 							p.name && p.name !== p.naturalid
 								? `${p.naturalid} (${p.name})`
@@ -877,10 +1036,20 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 										{rec && (
 											<Chip
 												size="small"
-												color={rec.isOccupied ? "default" : rec.rank <= 5 ? "success" : "primary"}
+												color={
+													rec.isOccupied
+														? "default"
+														: rec.rank <= 5
+															? "success"
+															: "primary"
+												}
 												variant={rec.isOccupied ? "outlined" : "filled"}
 												label={`#${rec.rank}${rec.isOccupied ? " · Occupied" : ""}${rec.reason ? ` · ${rec.reason}` : ""}`}
-												sx={{ height: 20, fontSize: "0.66rem", fontWeight: 700 }}
+												sx={{
+													height: 20,
+													fontSize: "0.66rem",
+													fontWeight: 700,
+												}}
 											/>
 										)}
 										<Box sx={{ ml: "auto" }}>
@@ -920,7 +1089,13 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 														<MaterialBadge ticker={res.ticker} />
 													</Box>
 													{res.factor != null && (
-														<Typography sx={{ fontSize: "0.66rem", fontWeight: 700, color: "#7dd3fc" }}>
+														<Typography
+															sx={{
+																fontSize: "0.66rem",
+																fontWeight: 700,
+																color: "#7dd3fc",
+															}}
+														>
 															{(res.factor * 100).toFixed(0)}%
 														</Typography>
 													)}
@@ -979,12 +1154,25 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 					/>
 
 					{recommendedMeta && recommendedMeta.topPicks.length > 0 && (
-						<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.6, mt: -1.25 }}>
-							<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem", fontWeight: 700 }}>
+						<Box
+							sx={{
+								display: "flex",
+								flexWrap: "wrap",
+								alignItems: "center",
+								gap: 0.6,
+								mt: -1.25,
+							}}
+						>
+							<Typography
+								variant="caption"
+								color="text.secondary"
+								sx={{ fontSize: "0.66rem", fontWeight: 700 }}
+							>
 								Recommended:
 							</Typography>
 							{recommendedMeta.topPicks.map((r, idx) => {
-								const isSelected = selectedPlanet?.planetid === r.planet.planetid;
+								const isSelected =
+									selectedPlanet?.planetid === r.planet.planetid;
 								return (
 									<Chip
 										key={r.planet.planetid}
@@ -1126,8 +1314,12 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 										setUseHqDefaults(checked);
 										if (checked) {
 											setFaction(hq?.faction || "No faction");
-											setUsedPermitsInput(Math.max(1, Number(hq?.used_permits) || 1));
-											setTotalPermitsInput(Math.max(1, Number(hq?.total_permits) || 1));
+											setUsedPermitsInput(
+												Math.max(1, Number(hq?.used_permits) || 1),
+											);
+											setTotalPermitsInput(
+												Math.max(1, Number(hq?.total_permits) || 1),
+											);
 										} else {
 											setFaction("No faction");
 											setUsedPermitsInput(1);
@@ -1142,7 +1334,11 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 								</Typography>
 							}
 						/>
-						<Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mt: 1 }}>
+						<Stack
+							direction={{ xs: "column", sm: "row" }}
+							spacing={1.5}
+							sx={{ mt: 1 }}
+						>
 							<FormControl size="small" fullWidth>
 								<InputLabel>Faction</InputLabel>
 								<Select
@@ -1162,7 +1358,9 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 								type="number"
 								size="small"
 								value={usedPermitsInput}
-								onChange={(e) => setUsedPermitsInput(Math.max(1, Number(e.target.value) || 1))}
+								onChange={(e) =>
+									setUsedPermitsInput(Math.max(1, Number(e.target.value) || 1))
+								}
 								inputProps={{ min: 1 }}
 								sx={{ minWidth: 120 }}
 							/>
@@ -1171,7 +1369,9 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 								type="number"
 								size="small"
 								value={totalPermitsInput}
-								onChange={(e) => setTotalPermitsInput(Math.max(1, Number(e.target.value) || 1))}
+								onChange={(e) =>
+									setTotalPermitsInput(Math.max(1, Number(e.target.value) || 1))
+								}
 								inputProps={{ min: 1 }}
 								sx={{ minWidth: 120 }}
 							/>
@@ -1199,7 +1399,16 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 								bgcolor: "rgba(56,189,248,0.06)",
 							}}
 						>
-							<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 0.75, mb: 0.75 }}>
+							<Box
+								sx={{
+									display: "flex",
+									flexWrap: "wrap",
+									alignItems: "center",
+									justifyContent: "space-between",
+									gap: 0.75,
+									mb: 0.75,
+								}}
+							>
 								<FormControlLabel
 									sx={{ m: 0 }}
 									control={
@@ -1210,18 +1419,33 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 										/>
 									}
 									label={
-										<Typography variant="body2" fontWeight={700} sx={{ color: "#7dd3fc" }}>
-											Preload from Guide: {preloadGuide.label || `${preloadGuide.group.building} (${preloadGuide.group.expertise})`}
+										<Typography
+											variant="body2"
+											fontWeight={700}
+											sx={{ color: "#7dd3fc" }}
+										>
+											Preload from Guide:{" "}
+											{preloadGuide.label ||
+												`${preloadGuide.group.building} (${preloadGuide.group.expertise})`}
 										</Typography>
 									}
 								/>
 								{(() => {
-									const cap = preloadPayload.permitLevel === 1 ? 500 : preloadPayload.permitLevel === 2 ? 750 : 1000;
-									const pct = Math.round((preloadPayload.totalArea / cap) * 100);
+									const cap =
+										preloadPayload.permitLevel === 1
+											? 500
+											: preloadPayload.permitLevel === 2
+												? 750
+												: 1000;
+									const pct = Math.round(
+										(preloadPayload.totalArea / cap) * 100,
+									);
 									return (
 										<Chip
 											size="small"
-											color={pct >= 90 ? "success" : pct >= 75 ? "warning" : "error"}
+											color={
+												pct >= 90 ? "success" : pct >= 75 ? "warning" : "error"
+											}
 											variant="outlined"
 											label={`${preloadPayload.permitLevel}p · ${preloadPayload.totalArea}/${cap} area (${pct}%)`}
 											sx={{ height: 20, fontSize: "0.66rem", fontWeight: 700 }}
@@ -1233,23 +1457,44 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 							{enablePreload && (
 								<Stack spacing={0.9}>
 									{preloadGuide.fixedPayload ? (
-										<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem" }}>
-											Using exact quota-first layout from <strong>Base Plan (Auto)</strong> — recalculated live from your sector plans.
-											{preloadGuide.permitUpgradeReason ? ` ${preloadGuide.permitUpgradeReason}.` : ""}
+										<Typography
+											variant="caption"
+											color="text.secondary"
+											sx={{ fontSize: "0.66rem" }}
+										>
+											Using exact quota-first layout from{" "}
+											<strong>Base Plan (Auto)</strong> — recalculated live from
+											your sector plans.
+											{preloadGuide.permitUpgradeReason
+												? ` ${preloadGuide.permitUpgradeReason}.`
+												: ""}
 										</Typography>
 									) : (
-										<Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center" }}>
+										<Box
+											sx={{
+												display: "flex",
+												flexWrap: "wrap",
+												gap: 1.5,
+												alignItems: "center",
+											}}
+										>
 											<FormControlLabel
 												sx={{ m: 0 }}
 												control={
 													<Checkbox
 														size="small"
 														checked={subtractPlanned}
-														onChange={(e) => setSubtractPlanned(e.target.checked)}
+														onChange={(e) =>
+															setSubtractPlanned(e.target.checked)
+														}
 													/>
 												}
 												label={
-													<Typography variant="caption" fontWeight={600} color="text.secondary">
+													<Typography
+														variant="caption"
+														fontWeight={600}
+														color="text.secondary"
+													>
 														Subtract already-planned in sector
 													</Typography>
 												}
@@ -1260,11 +1505,17 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 													<Checkbox
 														size="small"
 														checked={enableMixSuggestions}
-														onChange={(e) => setEnableMixSuggestions(e.target.checked)}
+														onChange={(e) =>
+															setEnableMixSuggestions(e.target.checked)
+														}
 													/>
 												}
 												label={
-													<Typography variant="caption" fontWeight={600} color="text.secondary">
+													<Typography
+														variant="caption"
+														fontWeight={600}
+														color="text.secondary"
+													>
 														Auto mix-in after main quota (worthwhile space)
 													</Typography>
 												}
@@ -1277,11 +1528,17 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 															<Checkbox
 																size="small"
 																checked={requireReadyMixInputs}
-																onChange={(e) => setRequireReadyMixInputs(e.target.checked)}
+																onChange={(e) =>
+																	setRequireReadyMixInputs(e.target.checked)
+																}
 															/>
 														}
 														label={
-															<Typography variant="caption" fontWeight={600} color="text.secondary">
+															<Typography
+																variant="caption"
+																fontWeight={600}
+																color="text.secondary"
+															>
 																Only mix if inputs ready
 															</Typography>
 														}
@@ -1292,11 +1549,17 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 															<Checkbox
 																size="small"
 																checked={allowPermitUpgradeForMix}
-																onChange={(e) => setAllowPermitUpgradeForMix(e.target.checked)}
+																onChange={(e) =>
+																	setAllowPermitUpgradeForMix(e.target.checked)
+																}
 															/>
 														}
 														label={
-															<Typography variant="caption" fontWeight={600} color="text.secondary">
+															<Typography
+																variant="caption"
+																fontWeight={600}
+																color="text.secondary"
+															>
 																Allow +1p upgrade if saves a base
 															</Typography>
 														}
@@ -1309,11 +1572,17 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 													<Checkbox
 														size="small"
 														checked={fillSurplusToPermit}
-														onChange={(e) => setFillSurplusToPermit(e.target.checked)}
+														onChange={(e) =>
+															setFillSurplusToPermit(e.target.checked)
+														}
 													/>
 												}
 												label={
-													<Typography variant="caption" fontWeight={600} color="text.secondary">
+													<Typography
+														variant="caption"
+														fontWeight={600}
+														color="text.secondary"
+													>
 														Fill &gt;10% free area w/ surplus (CX/Contract)
 													</Typography>
 												}
@@ -1323,8 +1592,12 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 
 									{preloadPayload.permitOptimizationNote && (
 										<Alert severity="success" sx={{ py: 0.25, px: 1 }}>
-											<Typography variant="caption" sx={{ fontSize: "0.65rem" }}>
-												<strong>Permit fit (≤10% leeway):</strong> {preloadPayload.permitOptimizationNote}
+											<Typography
+												variant="caption"
+												sx={{ fontSize: "0.65rem" }}
+											>
+												<strong>Permit fit (≤10% leeway):</strong>{" "}
+												{preloadPayload.permitOptimizationNote}
 											</Typography>
 										</Alert>
 									)}
@@ -1335,15 +1608,25 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 											color="info"
 											variant="outlined"
 											label={`${preloadPayload.alreadyPlannedSkipped}× already planned in sector (subtracted)`}
-											sx={{ height: 20, fontSize: "0.62rem", fontWeight: 700, alignSelf: "flex-start" }}
+											sx={{
+												height: 20,
+												fontSize: "0.62rem",
+												fontWeight: 700,
+												alignSelf: "flex-start",
+											}}
 										/>
 									)}
 
 									{preloadPayload.platformSummary.length === 0 ? (
 										<Alert severity="success" sx={{ py: 0.25, px: 1 }}>
-											<Typography variant="caption" sx={{ fontSize: "0.66rem" }}>
-												This group is already fully planned in the sector! Uncheck{" "}
-												<strong>Subtract already-planned in sector</strong> above if you want to create an extra copy.
+											<Typography
+												variant="caption"
+												sx={{ fontSize: "0.66rem" }}
+											>
+												This group is already fully planned in the sector!
+												Uncheck{" "}
+												<strong>Subtract already-planned in sector</strong>{" "}
+												above if you want to create an extra copy.
 											</Typography>
 										</Alert>
 									) : (
@@ -1356,7 +1639,11 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 														color="primary"
 														variant="outlined"
 														label={`${ps.amount}× ${ps.building} → ${ps.ticker}`}
-														sx={{ height: 21, fontSize: "0.64rem", fontWeight: 700 }}
+														sx={{
+															height: 21,
+															fontSize: "0.64rem",
+															fontWeight: 700,
+														}}
 													/>
 												))}
 											</Box>
@@ -1368,63 +1655,156 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 														size="small"
 														variant="outlined"
 														label={`${inf.amount}× ${inf.buildingTicker}`}
-														sx={{ height: 20, fontSize: "0.62rem", fontWeight: 600 }}
+														sx={{
+															height: 20,
+															fontSize: "0.62rem",
+															fontWeight: 600,
+														}}
 													/>
 												))}
-												{Object.entries(preloadPayload.experts).map(([exp, lv]) => (
-													<Chip
-														key={exp}
-														size="small"
-														color="secondary"
-														variant="outlined"
-														label={`${exp} Lv${lv}`}
-														sx={{ height: 20, fontSize: "0.62rem", fontWeight: 700 }}
-													/>
-												))}
+												{Object.entries(preloadPayload.experts).map(
+													([exp, lv]) => (
+														<Chip
+															key={exp}
+															size="small"
+															color="secondary"
+															variant="outlined"
+															label={`${exp} Lv${lv}`}
+															sx={{
+																height: 20,
+																fontSize: "0.62rem",
+																fontWeight: 700,
+															}}
+														/>
+													),
+												)}
 												<Chip
 													size="small"
 													color="success"
 													variant="outlined"
 													label="WF Needs 100%"
-													sx={{ height: 20, fontSize: "0.62rem", fontWeight: 700 }}
+													sx={{
+														height: 20,
+														fontSize: "0.62rem",
+														fontWeight: 700,
+													}}
 												/>
 											</Box>
 											{preloadPayload.storageReport && (
-												<Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: "0.64rem", mt: 0.4 }}>
+												<Typography
+													variant="caption"
+													color="text.secondary"
+													sx={{
+														display: "block",
+														fontSize: "0.64rem",
+														mt: 0.4,
+													}}
+												>
 													<strong>Storage:</strong>{" "}
 													{preloadPayload.storageReport.buildingTicker
 														? `${preloadPayload.storageReport.amount}× ${preloadPayload.storageReport.buildingTicker}`
 														: "CM only"}{" "}
-													({Math.round(preloadPayload.storageReport.totalWeightCap).toLocaleString()}t /{" "}
-													{Math.round(preloadPayload.storageReport.totalVolumeCap).toLocaleString()}m³ total) ·{" "}
-													{preloadPayload.storageReport.daysOfExportCover != null
+													(
+													{Math.round(
+														preloadPayload.storageReport.totalWeightCap,
+													).toLocaleString()}
+													t /{" "}
+													{Math.round(
+														preloadPayload.storageReport.totalVolumeCap,
+													).toLocaleString()}
+													m³ total) ·{" "}
+													{preloadPayload.storageReport.daysOfExportCover !=
+													null
 														? `${preloadPayload.storageReport.daysOfExportCover}d export reserve`
 														: "no exports"}{" "}
-													(target {preloadPayload.storageReport.bufferDays}d loop, max 7d ·{" "}
-													{Math.round(preloadPayload.storageReport.exportWeightPerDay).toLocaleString()}t/d,{" "}
-													{Math.round(preloadPayload.storageReport.exportVolumePerDay).toLocaleString()}m³/d)
+													(target {preloadPayload.storageReport.bufferDays}d
+													loop, max 7d ·{" "}
+													{Math.round(
+														preloadPayload.storageReport.exportWeightPerDay,
+													).toLocaleString()}
+													t/d,{" "}
+													{Math.round(
+														preloadPayload.storageReport.exportVolumePerDay,
+													).toLocaleString()}
+													m³/d)
 												</Typography>
 											)}
 
 											{(preloadPayload.primaryInputCheck.onBase.length > 0 ||
 												preloadPayload.primaryInputCheck.planned.length > 0 ||
 												preloadPayload.primaryInputCheck.cx.length > 0 ||
-												preloadPayload.primaryInputCheck.missing.length > 0) && (
-												<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.5 }}>
-													<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.63rem", fontWeight: 700 }}>
+												preloadPayload.primaryInputCheck.missing.length >
+													0) && (
+												<Box
+													sx={{
+														display: "flex",
+														flexWrap: "wrap",
+														alignItems: "center",
+														gap: 0.5,
+													}}
+												>
+													<Typography
+														variant="caption"
+														color="text.secondary"
+														sx={{ fontSize: "0.63rem", fontWeight: 700 }}
+													>
 														Primary inputs:
 													</Typography>
 													{preloadPayload.primaryInputCheck.onBase.map((t) => (
-														<Chip key={`ob-${t}`} size="small" color="success" variant="outlined" label={`${t} (on-base)`} sx={{ height: 19, fontSize: "0.6rem", fontWeight: 600 }} />
+														<Chip
+															key={`ob-${t}`}
+															size="small"
+															color="success"
+															variant="outlined"
+															label={`${t} (on-base)`}
+															sx={{
+																height: 19,
+																fontSize: "0.6rem",
+																fontWeight: 600,
+															}}
+														/>
 													))}
 													{preloadPayload.primaryInputCheck.planned.map((t) => (
-														<Chip key={`pl-${t}`} size="small" color="success" variant="outlined" label={`${t} (planned)`} sx={{ height: 19, fontSize: "0.6rem", fontWeight: 600 }} />
+														<Chip
+															key={`pl-${t}`}
+															size="small"
+															color="success"
+															variant="outlined"
+															label={`${t} (planned)`}
+															sx={{
+																height: 19,
+																fontSize: "0.6rem",
+																fontWeight: 600,
+															}}
+														/>
 													))}
 													{preloadPayload.primaryInputCheck.cx.map((t) => (
-														<Chip key={`cx-${t}`} size="small" color="info" variant="outlined" label={`${t} (CX)`} sx={{ height: 19, fontSize: "0.6rem", fontWeight: 600 }} />
+														<Chip
+															key={`cx-${t}`}
+															size="small"
+															color="info"
+															variant="outlined"
+															label={`${t} (CX)`}
+															sx={{
+																height: 19,
+																fontSize: "0.6rem",
+																fontWeight: 600,
+															}}
+														/>
 													))}
 													{preloadPayload.primaryInputCheck.missing.map((t) => (
-														<Chip key={`ms-${t}`} size="small" color="warning" variant="outlined" label={`${t} (unplanned)`} sx={{ height: 19, fontSize: "0.6rem", fontWeight: 700 }} />
+														<Chip
+															key={`ms-${t}`}
+															size="small"
+															color="warning"
+															variant="outlined"
+															label={`${t} (unplanned)`}
+															sx={{
+																height: 19,
+																fontSize: "0.6rem",
+																fontWeight: 700,
+															}}
+														/>
 													))}
 												</Box>
 											)}
@@ -1433,52 +1813,103 @@ export const CreatePlanDialog: React.FC<CreatePlanDialogProps> = ({
 
 									{preloadPayload.mixedSuggestions.length > 0 && (
 										<Alert severity="info" sx={{ py: 0.25, px: 1 }}>
-											<Typography variant="caption" sx={{ fontSize: "0.66rem" }}>
+											<Typography
+												variant="caption"
+												sx={{ fontSize: "0.66rem" }}
+											>
 												<strong>Mixed in:</strong>{" "}
 												{preloadPayload.mixedSuggestions
-													.map((m) => `${m.amount}× ${m.building} (${m.ticker}, +${m.addedArea} area — ${m.reason})`)
+													.map(
+														(m) =>
+															`${m.amount}× ${m.building} (${m.ticker}, +${m.addedArea} area — ${m.reason})`,
+													)
 													.join("; ")}
 											</Typography>
 										</Alert>
 									)}
 
-									{enableMixSuggestions && requireReadyMixInputs && preloadPayload.blockedMixSuggestions.length > 0 && (
-										<Alert severity="warning" sx={{ py: 0.25, px: 1 }}>
-											<Typography variant="caption" sx={{ fontSize: "0.65rem" }}>
-												<strong>Held back (unplanned inputs):</strong>{" "}
-												{preloadPayload.blockedMixSuggestions
-													.map((b) => `${b.amount}× ${b.building} ${b.ticker} (needs ${b.missingInputs.join(", ")})`)
-													.join("; ")}
-											</Typography>
-										</Alert>
-									)}
+									{enableMixSuggestions &&
+										requireReadyMixInputs &&
+										preloadPayload.blockedMixSuggestions.length > 0 && (
+											<Alert severity="warning" sx={{ py: 0.25, px: 1 }}>
+												<Typography
+													variant="caption"
+													sx={{ fontSize: "0.65rem" }}
+												>
+													<strong>Held back (unplanned inputs):</strong>{" "}
+													{preloadPayload.blockedMixSuggestions
+														.map(
+															(b) =>
+																`${b.amount}× ${b.building} ${b.ticker} (needs ${b.missingInputs.join(", ")})`,
+														)
+														.join("; ")}
+												</Typography>
+											</Alert>
+										)}
 
 									{preloadPayload.cappedForBase && (
 										<Alert severity="warning" sx={{ py: 0.25, px: 1 }}>
-											<Typography variant="caption" sx={{ fontSize: "0.66rem" }}>
-												Remaining group exceeds 1,000 area (3 permits). Preloaded 1 full base (~{preloadPayload.totalArea} area); {preloadPayload.skippedOverflowCount} remaining building(s) can be added via <strong>×Multiplier</strong> or another base.
+											<Typography
+												variant="caption"
+												sx={{ fontSize: "0.66rem" }}
+											>
+												Remaining group exceeds 1,000 area (3 permits).
+												Preloaded 1 full base (~{preloadPayload.totalArea}{" "}
+												area); {preloadPayload.skippedOverflowCount} remaining
+												building(s) can be added via{" "}
+												<strong>×Multiplier</strong> or another base.
 											</Typography>
 										</Alert>
 									)}
 
-									{selectedPlanet && (() => {
-										const pRes = new Set((selectedPlanet.resources || []).map((r) => String(r.ticker || "").toUpperCase()));
-										const missingExt = Array.from(
-											new Set(
-												preloadPayload.platforms
-													.filter((pl) => ["EXT", "RIG", "COL"].includes(String(pl.buildingTicker || "").toUpperCase()))
-													.flatMap((pl) => (pl.activeRecipes || []).map((rid) => (rid.toLowerCase().startsWith("ext-") ? rid.slice(4).toUpperCase() : rid.startsWith("PLANET-EXT-") ? rid.split("-").slice(3).join("-").toUpperCase() : "")))
-													.filter((t) => t && !pRes.has(t)),
-											),
-										);
-										return missingExt.length > 0 ? (
-											<Alert severity="error" sx={{ py: 0.25, px: 1 }}>
-												<Typography variant="caption" sx={{ fontSize: "0.66rem" }}>
-													<strong>{selectedPlanet.naturalid} is missing: {missingExt.join(", ")}!</strong> Those extraction rows will be blank on this planet — pick a planet from <strong>Ranked Planets</strong> that carries all required resources.
-												</Typography>
-											</Alert>
-										) : null;
-									})()}
+									{selectedPlanet &&
+										(() => {
+											const pRes = new Set(
+												(selectedPlanet.resources || []).map((r) =>
+													String(r.ticker || "").toUpperCase(),
+												),
+											);
+											const missingExt = Array.from(
+												new Set(
+													preloadPayload.platforms
+														.filter((pl) =>
+															["EXT", "RIG", "COL"].includes(
+																String(pl.buildingTicker || "").toUpperCase(),
+															),
+														)
+														.flatMap((pl) =>
+															(pl.activeRecipes || []).map((rid) =>
+																rid.toLowerCase().startsWith("ext-")
+																	? rid.slice(4).toUpperCase()
+																	: rid.startsWith("PLANET-EXT-")
+																		? rid
+																				.split("-")
+																				.slice(3)
+																				.join("-")
+																				.toUpperCase()
+																		: "",
+															),
+														)
+														.filter((t) => t && !pRes.has(t)),
+												),
+											);
+											return missingExt.length > 0 ? (
+												<Alert severity="error" sx={{ py: 0.25, px: 1 }}>
+													<Typography
+														variant="caption"
+														sx={{ fontSize: "0.66rem" }}
+													>
+														<strong>
+															{selectedPlanet.naturalid} is missing:{" "}
+															{missingExt.join(", ")}!
+														</strong>{" "}
+														Those extraction rows will be blank on this planet —
+														pick a planet from <strong>Ranked Planets</strong>{" "}
+														that carries all required resources.
+													</Typography>
+												</Alert>
+											) : null;
+										})()}
 								</Stack>
 							)}
 						</Box>

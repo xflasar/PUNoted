@@ -130,7 +130,8 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 						(workforce[normalizeWorker(w)].supply +=
 							Number((b.supply as any)[w]) * amount),
 				);
-			const cap = STORAGE_BUILDING_CAPACITIES[String(b.ticker || "").toUpperCase()];
+			const cap =
+				STORAGE_BUILDING_CAPACITIES[String(b.ticker || "").toUpperCase()];
 			const addW = cap?.weight ?? Number(b.storageWeight) ?? 0;
 			const addV = cap?.volume ?? Number(b.storageVolume) ?? 0;
 			if (addW > 0) storageMaxWeight += addW * amount;
@@ -151,8 +152,7 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 	if (planetTelemetry && totalBuildingsPlaced > 0) {
 		const buildingStructures = totalBuildingsPlaced + 1; // +1 for Core Module (CM)
 		if (planetTelemetry.surface === false) {
-			buildMaterials.AEF =
-				(buildMaterials.AEF || 0) + Math.ceil(usedArea / 3);
+			buildMaterials.AEF = (buildMaterials.AEF || 0) + Math.ceil(usedArea / 3);
 		} else {
 			buildMaterials.MCG = (buildMaterials.MCG || 0) + usedArea * 4;
 		}
@@ -281,9 +281,15 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 			.map((id: string) => {
 				let baseRecipe = activeRecipes.find((r) => r.id === id);
 				// Remap synthetic DB extraction IDs ("ext-TIO") -> planet-specific "PLANET-EXT-EXT-TIO" for BaseManager!
-				if (!baseRecipe && typeof id === "string" && id.toLowerCase().startsWith("ext-")) {
+				if (
+					!baseRecipe &&
+					typeof id === "string" &&
+					id.toLowerCase().startsWith("ext-")
+				) {
 					const rawTkr = id.slice(4).trim().toUpperCase();
-					const bTicker = String(p.buildingTicker || "").trim().toUpperCase();
+					const bTicker = String(p.buildingTicker || "")
+						.trim()
+						.toUpperCase();
 					baseRecipe =
 						activeRecipes.find(
 							(r) =>
@@ -291,7 +297,10 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 								(String(r.id || "").startsWith("PLANET-EXT-") &&
 									String(r.madeIn || "").toUpperCase() === bTicker &&
 									Array.isArray(r.outputs) &&
-									r.outputs.some((o: any) => String(o?.ticker || "").toUpperCase() === rawTkr)),
+									r.outputs.some(
+										(o: any) =>
+											String(o?.ticker || "").toUpperCase() === rawTkr,
+									)),
 						) || undefined;
 				}
 				if (!baseRecipe) return null;
@@ -357,7 +366,8 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 		needs.essentials.forEach((ticker) => {
 			const amt = (rates[ticker] || 0) * scale;
 			if (amt <= 0) return;
-			if (!materialIO[ticker]) materialIO[ticker] = { prod: 0, cons: 0, delta: 0 };
+			if (!materialIO[ticker])
+				materialIO[ticker] = { prod: 0, cons: 0, delta: 0 };
 			materialIO[ticker].cons += amt;
 			materialIO[ticker].delta -= amt;
 		});
@@ -366,7 +376,8 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 			if (!activeNeeds[w]?.[ticker]) return;
 			const amt = (rates[ticker] || 0) * scale;
 			if (amt <= 0) return;
-			if (!materialIO[ticker]) materialIO[ticker] = { prod: 0, cons: 0, delta: 0 };
+			if (!materialIO[ticker])
+				materialIO[ticker] = { prod: 0, cons: 0, delta: 0 };
 			materialIO[ticker].cons += amt;
 			materialIO[ticker].delta -= amt;
 		});
@@ -380,7 +391,9 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 		totalVolumeExport = 0;
 	Object.entries(materialIO).forEach(([ticker, m]) => {
 		const rawDelta = Number(m.delta);
-		const matProps = getMatProps ? getMatProps(ticker) : { weight: 0.5, volume: 0.5 };
+		const matProps = getMatProps
+			? getMatProps(ticker)
+			: { weight: 0.5, volume: 0.5 };
 		const weightUnit = Number(matProps?.weight) || 0.5;
 		const volumeUnit = Number(matProps?.volume) || 0.5;
 		grossDailyProfit += rawDelta * getPrice(ticker);

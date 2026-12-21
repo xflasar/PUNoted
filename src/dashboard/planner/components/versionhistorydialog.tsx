@@ -24,8 +24,16 @@ import {
 	History,
 	Restore,
 } from "@mui/icons-material";
-import { fetchPlanVersionApi, fetchPlanVersionsApi, restorePlanVersionApi } from "../api";
-import type { BasePlanRecord, PlanDataPayload, PlanVersionRecord } from "../types";
+import {
+	fetchPlanVersionApi,
+	fetchPlanVersionsApi,
+	restorePlanVersionApi,
+} from "../api";
+import type {
+	BasePlanRecord,
+	PlanDataPayload,
+	PlanVersionRecord,
+} from "../types";
 
 export interface VersionHistoryDialogProps {
 	open: boolean;
@@ -172,7 +180,9 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
 																<CompareArrows />
 															)
 														}
-														disabled={restoringId !== null || comparingId !== null}
+														disabled={
+															restoringId !== null || comparingId !== null
+														}
 														onClick={() => handleCompare(v)}
 													>
 														Compare
@@ -189,7 +199,9 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
 																<Restore />
 															)
 														}
-														disabled={restoringId !== null || comparingId !== null}
+														disabled={
+															restoringId !== null || comparingId !== null
+														}
 														onClick={() => handleRestore(v.id)}
 													>
 														Restore
@@ -223,7 +235,9 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
 															<Bookmark sx={{ fontSize: 14 }} />
 														)
 													}
-													label={v.is_auto ? "Auto-save" : "Manual / Checkpoint"}
+													label={
+														v.is_auto ? "Auto-save" : "Manual / Checkpoint"
+													}
 													color={v.is_auto ? "default" : "secondary"}
 													variant="outlined"
 												/>
@@ -236,11 +250,7 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
 													/>
 												)}
 												{isCurrent && (
-													<Chip
-														size="small"
-														label="Current"
-														color="success"
-													/>
+													<Chip size="small" label="Current" color="success" />
 												)}
 											</Stack>
 										}

@@ -287,7 +287,11 @@ export function computeEmpireProductionAnalysis(
 	for (const [ticker, data] of aggMap.entries()) {
 		const netDelta = data.totalProd - data.totalCons;
 		const status: "surplus" | "deficit" | "balanced" =
-			netDelta > EPSILON ? "surplus" : netDelta < -EPSILON ? "deficit" : "balanced";
+			netDelta > EPSILON
+				? "surplus"
+				: netDelta < -EPSILON
+					? "deficit"
+					: "balanced";
 		if (status === "surplus") surplusCount++;
 		else if (status === "deficit") deficitCount++;
 		else balancedCount++;
@@ -333,7 +337,11 @@ export function computeEmpireProductionAnalysis(
 		});
 	}
 
-	materials.sort((a, b) => Math.abs(b.dailyNetValue) - Math.abs(a.dailyNetValue) || Math.abs(b.netDelta) - Math.abs(a.netDelta));
+	materials.sort(
+		(a, b) =>
+			Math.abs(b.dailyNetValue) - Math.abs(a.dailyNetValue) ||
+			Math.abs(b.netDelta) - Math.abs(a.netDelta),
+	);
 
 	return {
 		materials,
@@ -358,8 +366,12 @@ function matchPlanStorageUnits(
 ): StorageUnit[] {
 	const siteId = String((plan.plan_data as any)?.siteId || "").trim();
 	const planetId = String(plan.planet_id || "").trim();
-	const planetNat = String(plan.planet_natural_id || "").trim().toLowerCase();
-	const planetName = String(plan.planet_name || "").trim().toLowerCase();
+	const planetNat = String(plan.planet_natural_id || "")
+		.trim()
+		.toLowerCase();
+	const planetName = String(plan.planet_name || "")
+		.trim()
+		.toLowerCase();
 
 	return allUnits.filter((u) => {
 		const uType = String(u.type || "").toUpperCase();
@@ -371,19 +383,29 @@ function matchPlanStorageUnits(
 		if (planetId && String(u.storageplanetid || "").trim() === planetId) {
 			return true;
 		}
-		const loc = String(u.storagelocation || "").trim().toLowerCase();
-		if (loc && ((planetNat && loc.includes(planetNat)) || (planetName && loc.includes(planetName)))) {
+		const loc = String(u.storagelocation || "")
+			.trim()
+			.toLowerCase();
+		if (
+			loc &&
+			((planetNat && loc.includes(planetNat)) ||
+				(planetName && loc.includes(planetName)))
+		) {
 			return true;
 		}
 		return false;
 	});
 }
 
-function collectStoreInventoryMap(units: StorageUnit[]): Record<string, number> {
+function collectStoreInventoryMap(
+	units: StorageUnit[],
+): Record<string, number> {
 	const map: Record<string, number> = {};
 	for (const u of units) {
 		for (const item of u.items || []) {
-			const ticker = String(item.name || "").trim().toUpperCase();
+			const ticker = String(item.name || "")
+				.trim()
+				.toUpperCase();
 			const qty = Number(item.quantity) || 0;
 			if (ticker && qty > 0) {
 				map[ticker] = (map[ticker] || 0) + qty;
@@ -410,7 +432,9 @@ export function computeEmpireSupplyAnalysis(
 		(u) => !EXCLUDED_STORE_TYPES.has(String(u.type || "").toUpperCase()),
 	);
 	const hasStorageData = baseUnits.length > 0;
-	const empireInventory = hasStorageData ? collectStoreInventoryMap(baseUnits) : {};
+	const empireInventory = hasStorageData
+		? collectStoreInventoryMap(baseUnits)
+		: {};
 
 	const byTicker: Record<
 		string,
@@ -424,7 +448,9 @@ export function computeEmpireSupplyAnalysis(
 	const planSupplyRows: EmpirePlanStockRow[] = [];
 
 	for (const ep of evaluatedPlans) {
-		const matchedUnits = hasStorageData ? matchPlanStorageUnits(ep.plan, baseUnits) : [];
+		const matchedUnits = hasStorageData
+			? matchPlanStorageUnits(ep.plan, baseUnits)
+			: [];
 		const stockMap = collectStoreInventoryMap(matchedUnits);
 		const totalStockUnits = Object.values(stockMap).reduce((s, q) => s + q, 0);
 		const deficits: EmpirePlanStockDeficit[] = [];
@@ -458,9 +484,9 @@ export function computeEmpireSupplyAnalysis(
 		const minDaysCoverage =
 			hasStorageData && deficits.length > 0
 				? deficits.reduce((min, d) => {
-					const rem = d.daysRemaining ?? Infinity;
-					return rem < min ? rem : min;
-				}, Infinity)
+						const rem = d.daysRemaining ?? Infinity;
+						return rem < min ? rem : min;
+					}, Infinity)
 				: null;
 
 		planSupplyRows.push({
@@ -469,7 +495,10 @@ export function computeEmpireSupplyAnalysis(
 			matchedStoreCount: matchedUnits.length,
 			totalStockUnits,
 			deficits,
-			minDaysCoverage: minDaysCoverage !== null && Number.isFinite(minDaysCoverage) ? minDaysCoverage : null,
+			minDaysCoverage:
+				minDaysCoverage !== null && Number.isFinite(minDaysCoverage)
+					? minDaysCoverage
+					: null,
 		});
 	}
 
@@ -506,13 +535,21 @@ export function computeEmpireSupplyAnalysis(
 			if (amount > EPSILON) {
 				const fromPlanet =
 					planetById.get(s.plan.planet_id) ||
-					(s.plan.planet_natural_id ? planetById.get(s.plan.planet_natural_id) : undefined);
+					(s.plan.planet_natural_id
+						? planetById.get(s.plan.planet_natural_id)
+						: undefined);
 				const toPlanet =
 					planetById.get(d.plan.planet_id) ||
-					(d.plan.planet_natural_id ? planetById.get(d.plan.planet_natural_id) : undefined);
+					(d.plan.planet_natural_id
+						? planetById.get(d.plan.planet_natural_id)
+						: undefined);
 				const dist =
 					systemGraph && fromPlanet && toPlanet
-						? computeSystemDistance(systemGraph, fromPlanet.systemid, toPlanet.systemid)
+						? computeSystemDistance(
+								systemGraph,
+								fromPlanet.systemid,
+								toPlanet.systemid,
+							)
 						: null;
 				const volPerDay = amount * (Number(props?.volume) || 0.5);
 				const wgtPerDay = amount * (Number(props?.weight) || 0.5);
@@ -540,7 +577,11 @@ export function computeEmpireSupplyAnalysis(
 		for (const d of dList) {
 			const short = Math.max(0, d.originalQty - d.allocated);
 			const status: "full" | "partial" | "none" =
-				short <= EPSILON ? "full" : totalProduced > EPSILON ? "partial" : "none";
+				short <= EPSILON
+					? "full"
+					: totalProduced > EPSILON
+						? "partial"
+						: "none";
 			coverageByPlanTicker[`${d.plan.id}::${ticker}`] = {
 				ticker,
 				needed: d.originalQty,
@@ -552,7 +593,10 @@ export function computeEmpireSupplyAnalysis(
 		}
 	}
 
-	routes.sort((a, b) => b.qtyPerDay * getPrice(b.ticker) - a.qtyPerDay * getPrice(a.ticker));
+	routes.sort(
+		(a, b) =>
+			b.qtyPerDay * getPrice(b.ticker) - a.qtyPerDay * getPrice(a.ticker),
+	);
 
 	const externalImports: EmpireExternalSupplyItem[] = [];
 	const externalExports: EmpireExternalSupplyItem[] = [];
@@ -667,8 +711,10 @@ export function computeEmpireMarketAnalysis(
 		totalCapEx += ep.capEx;
 
 		const totalOutflow = planCost + ep.dailyRepairCost;
-		const marginPct = planRev > 0 ? ((planRev - totalOutflow) / planRev) * 100 : null;
-		const roiDays = ep.dailyProfit > 0 && ep.capEx > 0 ? ep.capEx / ep.dailyProfit : null;
+		const marginPct =
+			planRev > 0 ? ((planRev - totalOutflow) / planRev) * 100 : null;
+		const roiDays =
+			ep.dailyProfit > 0 && ep.capEx > 0 ? ep.capEx / ep.dailyProfit : null;
 
 		planBreakdown.push({
 			planId: ep.plan.id,
@@ -741,7 +787,10 @@ export function computeEmpireMarketAnalysis(
 		totalDailyProfit,
 		totalCapEx,
 		netExternalBalance: externalSalesRevenue - externalPurchaseCost,
-		roiDays: totalDailyProfit > 0 && totalCapEx > 0 ? totalCapEx / totalDailyProfit : null,
+		roiDays:
+			totalDailyProfit > 0 && totalCapEx > 0
+				? totalCapEx / totalDailyProfit
+				: null,
 		topProfitDrivers,
 		topCostDrivers,
 		topInternalSynergies,

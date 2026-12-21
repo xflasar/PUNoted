@@ -139,7 +139,11 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 
 	const normalizedCx = useMemo(() => normalizeCxCode(cx), [cx]);
 	const { data: baseManagerData } = useBaseManagerData(normalizedCx);
-	const { corpPrices: globalCorpPrices, getMatProps, marketData } = useGlobalData();
+	const {
+		corpPrices: globalCorpPrices,
+		getMatProps,
+		marketData,
+	} = useGlobalData();
 
 	// User Preferences and Settings State
 	const [activeNeeds, setActiveNeeds] = useState<
@@ -283,7 +287,9 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 			const ext: any[] = [];
 			staticData.materials.forEach((m) => {
 				m.inputRecipes?.forEach((r: any, idx: number) => {
-					const madeInUpper = String(r.madeIn || "").trim().toUpperCase();
+					const madeInUpper = String(r.madeIn || "")
+						.trim()
+						.toUpperCase();
 					// When planet telemetry is attached, restrict extraction recipes strictly to this planet's actual resources
 					if (
 						planetResources &&
@@ -377,7 +383,10 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 			activeWorkerNeeds,
 			activeNeeds: diffComparisonData.activeNeeds || activeNeeds,
 			experts: diffComparisonData.experts || experts,
-			activeCogc: diffComparisonData.activeCogc !== undefined ? diffComparisonData.activeCogc : activeCogc,
+			activeCogc:
+				diffComparisonData.activeCogc !== undefined
+					? diffComparisonData.activeCogc
+					: activeCogc,
 			planetFactor,
 			getPrice,
 			faction: activeFaction,
@@ -483,7 +492,11 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 		if (isPlannerOpen && !standalone)
 			setModalRoot(document.getElementById("node-modal-root"));
 		if (!isPlannerOpen) return;
-		if (standalone && planKey !== undefined && lastPlanKeyRef.current === planKey) {
+		if (
+			standalone &&
+			planKey !== undefined &&
+			lastPlanKeyRef.current === planKey
+		) {
 			return;
 		}
 		lastPlanKeyRef.current = planKey;
@@ -491,9 +504,7 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 		setDraftBaseData(user.baseData);
 		setActiveNeeds(user.activeNeeds || {});
 		setExperts(user.experts || {});
-		setPlanetFactor(
-			user.planetFactor !== undefined ? user.planetFactor : 100,
-		);
+		setPlanetFactor(user.planetFactor !== undefined ? user.planetFactor : 100);
 		setActiveCogc(user.activeCogc || null);
 		setActiveFaction(normalizeFactionName(user.faction));
 		setUsedPermits(user.usedPermits || 1);
@@ -506,12 +517,7 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 		queueMicrotask(() => {
 			isApplyingRemoteRef.current = false;
 		});
-	}, [
-		isPlannerOpen,
-		standalone,
-		planKey,
-		user,
-	]);
+	}, [isPlannerOpen, standalone, planKey, user]);
 
 	const buildCurrentPayload = useCallback(
 		(overrideBaseData?: any): PlanDataPayload => ({
@@ -604,11 +610,18 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 	useEffect(() => {
 		if (!standalone || readOnly || !onSavePlanDataRef.current || !isDirty)
 			return;
-		const timer = setInterval(() => {
-			if (!isSaving && latestPayloadRef.current && onSavePlanDataRef.current) {
-				onSavePlanDataRef.current(latestPayloadRef.current, "autosave");
-			}
-		}, 5 * 60 * 1000);
+		const timer = setInterval(
+			() => {
+				if (
+					!isSaving &&
+					latestPayloadRef.current &&
+					onSavePlanDataRef.current
+				) {
+					onSavePlanDataRef.current(latestPayloadRef.current, "autosave");
+				}
+			},
+			5 * 60 * 1000,
+		);
 		return () => clearInterval(timer);
 	}, [standalone, readOnly, isDirty, isSaving]);
 
@@ -640,8 +653,10 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 				const pick = [...options].sort((x, y) => {
 					const xAreaPer = Number(x.b.area || 0) / Math.max(1, x.supplyAmt);
 					const yAreaPer = Number(y.b.area || 0) / Math.max(1, y.supplyAmt);
-					const xCostPer = getBuildingCost(x.b.ticker) / Math.max(1, x.supplyAmt);
-					const yCostPer = getBuildingCost(y.b.ticker) / Math.max(1, y.supplyAmt);
+					const xCostPer =
+						getBuildingCost(x.b.ticker) / Math.max(1, x.supplyAmt);
+					const yCostPer =
+						getBuildingCost(y.b.ticker) / Math.max(1, y.supplyAmt);
 					return strategy === "cost"
 						? xCostPer - yCostPer
 						: xAreaPer - yAreaPer;
@@ -820,9 +835,11 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 		return `${prefix}${segments.reverse().join(".")}|${rx.toFixed(3)},${ry.toFixed(3)}`;
 	};
 
-	const resolveCursorPosition = (
-		cursor: { x: number; y: number; section?: string },
-	): { left: string; top: string } => {
+	const resolveCursorPosition = (cursor: {
+		x: number;
+		y: number;
+		section?: string;
+	}): { left: string; top: string } => {
 		const root = containerRef.current;
 		if (!root || !cursor.section || !cursor.section.includes("|")) {
 			return { left: `${cursor.x}%`, top: `${cursor.y}%` };
@@ -838,7 +855,8 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 		let pathStr = "";
 		if (anchorPart.startsWith("id:")) {
 			const slashIdx = anchorPart.indexOf("/");
-			const idVal = slashIdx >= 0 ? anchorPart.slice(3, slashIdx) : anchorPart.slice(3);
+			const idVal =
+				slashIdx >= 0 ? anchorPart.slice(3, slashIdx) : anchorPart.slice(3);
 			pathStr = slashIdx >= 0 ? anchorPart.slice(slashIdx + 1) : "";
 			node = root.querySelector(`[data-collab-id="${idVal}"]`);
 		} else if (anchorPart.startsWith("p:")) {
@@ -862,14 +880,22 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 		if (!node) return { left: `${cursor.x}%`, top: `${cursor.y}%` };
 		const rootRect = root.getBoundingClientRect();
 		const elRect = node.getBoundingClientRect();
-		if (rootRect.width <= 0 || rootRect.height <= 0 || elRect.width <= 0 || elRect.height <= 0) {
+		if (
+			rootRect.width <= 0 ||
+			rootRect.height <= 0 ||
+			elRect.width <= 0 ||
+			elRect.height <= 0
+		) {
 			return { left: `${cursor.x}%`, top: `${cursor.y}%` };
 		}
 		const rawX = elRect.left - rootRect.left + rx * elRect.width;
 		const rawY = elRect.top - rootRect.top + ry * elRect.height;
 		const clampedX = Math.max(4, Math.min(rootRect.width - 12, rawX));
 		const clampedY = Math.max(4, Math.min(rootRect.height - 12, rawY));
-		return { left: `${Math.round(clampedX)}px`, top: `${Math.round(clampedY)}px` };
+		return {
+			left: `${Math.round(clampedX)}px`,
+			top: `${Math.round(clampedY)}px`,
+		};
 	};
 
 	const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -1151,8 +1177,16 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 									sx={{ height: 22, fontSize: "0.68rem" }}
 								/>
 							) : lastSavedAt ? (
-								<Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
-									Saved {new Date(lastSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+								<Typography
+									variant="caption"
+									color="text.secondary"
+									sx={{ whiteSpace: "nowrap" }}
+								>
+									Saved{" "}
+									{new Date(lastSavedAt).toLocaleTimeString([], {
+										hour: "2-digit",
+										minute: "2-digit",
+									})}
 								</Typography>
 							) : null}
 						</Box>
@@ -1164,7 +1198,11 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 								size="small"
 								color="inherit"
 								onClick={onOpenHistory}
-								sx={{ border: "1px solid rgba(255,255,255,0.16)", borderRadius: "6px", p: 0.45 }}
+								sx={{
+									border: "1px solid rgba(255,255,255,0.16)",
+									borderRadius: "6px",
+									p: 0.45,
+								}}
 							>
 								<HistoryIcon sx={{ fontSize: 16 }} />
 							</IconButton>
@@ -1177,7 +1215,11 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 								size="small"
 								color="inherit"
 								onClick={onOpenShare}
-								sx={{ border: "1px solid rgba(255,255,255,0.16)", borderRadius: "6px", p: 0.45 }}
+								sx={{
+									border: "1px solid rgba(255,255,255,0.16)",
+									borderRadius: "6px",
+									p: 0.45,
+								}}
 							>
 								<ShareIcon sx={{ fontSize: 16 }} />
 							</IconButton>
@@ -1190,7 +1232,11 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 								size="small"
 								color="inherit"
 								onClick={onOpenImportExport}
-								sx={{ border: "1px solid rgba(255,255,255,0.16)", borderRadius: "6px", p: 0.45 }}
+								sx={{
+									border: "1px solid rgba(255,255,255,0.16)",
+									borderRadius: "6px",
+									p: 0.45,
+								}}
 							>
 								<SwapHorizIcon sx={{ fontSize: 16 }} />
 							</IconButton>
@@ -1202,7 +1248,11 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 							size="small"
 							color="inherit"
 							onClick={() => setIsSettingsOpen(true)}
-							sx={{ border: "1px solid rgba(255,255,255,0.16)", borderRadius: "6px", p: 0.45 }}
+							sx={{
+								border: "1px solid rgba(255,255,255,0.16)",
+								borderRadius: "6px",
+								p: 0.45,
+							}}
 						>
 							<SettingsIcon sx={{ fontSize: 16 }} />
 						</IconButton>
@@ -1217,7 +1267,11 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 										color="primary"
 										disabled={isSaving}
 										onClick={() => setCheckpointOpen(true)}
-										sx={{ border: "1px solid rgba(123, 104, 238, 0.35)", borderRadius: "6px", p: 0.45 }}
+										sx={{
+											border: "1px solid rgba(123, 104, 238, 0.35)",
+											borderRadius: "6px",
+											p: 0.45,
+										}}
 									>
 										<BookmarkAddIcon sx={{ fontSize: 16 }} />
 									</IconButton>
@@ -1488,7 +1542,8 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 								return {
 									...lp,
 									id: existing?.id || uuidv4(),
-									activeRecipes: existing?.activeRecipes || lp.activeRecipes || [],
+									activeRecipes:
+										existing?.activeRecipes || lp.activeRecipes || [],
 								};
 							}) || [],
 						infrastructure:

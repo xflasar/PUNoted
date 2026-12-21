@@ -78,7 +78,15 @@ export const WORKER_CONSUMPTION_PER_100: Record<
 		ALE: 1.0,
 		SC: 0.1,
 	},
-	Engineer: { MED: 0.5, FIM: 7, DW: 7.5, VG: 0.2, GIN: 1.0, WIN: 1.0, NST: 0.1 },
+	Engineer: {
+		MED: 0.5,
+		FIM: 7,
+		DW: 7.5,
+		VG: 0.2,
+		GIN: 1.0,
+		WIN: 1.0,
+		NST: 0.1,
+	},
 	Scientist: {
 		MED: 0.5,
 		MEA: 7,
@@ -98,7 +106,10 @@ export const FALLBACK_NEEDS: Record<
 export const PERMIT_AREAS: Record<number, number> = { 1: 500, 2: 750, 3: 1000 };
 
 /** Official Prosperous Universe storage building capacities (weight tonnes, volume m³). */
-export const STORAGE_BUILDING_CAPACITIES: Record<string, { weight: number; volume: number }> = {
+export const STORAGE_BUILDING_CAPACITIES: Record<
+	string,
+	{ weight: number; volume: number }
+> = {
 	STA: { weight: 2500, volume: 2500 },
 	STO: { weight: 5000, volume: 5000 },
 	STV: { weight: 2500, volume: 7500 },

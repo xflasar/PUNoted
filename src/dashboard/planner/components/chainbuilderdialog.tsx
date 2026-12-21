@@ -60,7 +60,15 @@ export interface SectorBuildGuide {
 		color: string;
 		totalBldgs: number;
 		maxDepth?: number;
-		items: Array<{ ticker: string; qtyPerDay: number; bldgs: number; depth?: number; inputs?: string[]; isTarget?: boolean; recipeId?: string }>;
+		items: Array<{
+			ticker: string;
+			qtyPerDay: number;
+			bldgs: number;
+			depth?: number;
+			inputs?: string[];
+			isTarget?: boolean;
+			recipeId?: string;
+		}>;
 	}>;
 	buyList: Array<{ ticker: string; qtyPerDay: number; dailyCost: number }>;
 	createdAt: string;
@@ -78,7 +86,11 @@ export interface ChainBuilderDialogProps {
 	existingSectors?: Array<{ id: string; name: string }>;
 	/** Optional sector pre-targeted when opening Chain Builder from inside a sector / guide. */
 	targetSectorId?: string | null;
-	onCreateSector?: (name: string, color: string, guide?: SectorBuildGuide) => void;
+	onCreateSector?: (
+		name: string,
+		color: string,
+		guide?: SectorBuildGuide,
+	) => void;
 	onAddToSector?: (sectorId: string, guide: SectorBuildGuide) => void;
 }
 
@@ -103,9 +115,14 @@ function loadCustomChains(): CustomChainPreset[] {
 		if (!raw) return [];
 		const parsed = JSON.parse(raw);
 		if (!Array.isArray(parsed)) return [];
-		return parsed.filter(
-			(x): x is CustomChainPreset =>
-				Boolean(x && typeof x.id === "string" && typeof x.name === "string" && Array.isArray(x.items) && x.items.length > 0),
+		return parsed.filter((x): x is CustomChainPreset =>
+			Boolean(
+				x &&
+				typeof x.id === "string" &&
+				typeof x.name === "string" &&
+				Array.isArray(x.items) &&
+				x.items.length > 0,
+			),
 		);
 	} catch {
 		return [];
@@ -127,10 +144,13 @@ function loadSavedSetup(label: string): SavedChainSetup {
 		const parsed = JSON.parse(raw);
 		return {
 			buyCxTickers: Array.isArray(parsed?.buyCxTickers)
-				? parsed.buyCxTickers.filter((x: unknown): x is string => typeof x === "string")
+				? parsed.buyCxTickers.filter(
+						(x: unknown): x is string => typeof x === "string",
+					)
 				: [],
 			selectedRecipeByTicker:
-				parsed?.selectedRecipeByTicker && typeof parsed.selectedRecipeByTicker === "object"
+				parsed?.selectedRecipeByTicker &&
+				typeof parsed.selectedRecipeByTicker === "object"
 					? parsed.selectedRecipeByTicker
 					: {},
 		};
@@ -148,7 +168,11 @@ function saveSetup(label: string, setup: SavedChainSetup) {
 }
 
 function getRecipeBldg(recipe?: ChainRecipeDef | null): string {
-	return String(recipe?.madeIn || recipe?.buildingTicker || recipe?.building || "").trim().toUpperCase();
+	return String(
+		recipe?.madeIn || recipe?.buildingTicker || recipe?.building || "",
+	)
+		.trim()
+		.toUpperCase();
 }
 
 function formatDurationShort(sec?: number): string {
@@ -166,8 +190,12 @@ function formatDurationShort(sec?: number): string {
 }
 
 function formatRecipeFormula(recipe: ChainRecipeDef): string {
-	const ins = (recipe.inputs || []).map((i) => `${i.amount} ${i.ticker}`).join(" + ");
-	const outs = (recipe.outputs || []).map((o) => `${o.amount} ${o.ticker}`).join(" + ");
+	const ins = (recipe.inputs || [])
+		.map((i) => `${i.amount} ${i.ticker}`)
+		.join(" + ");
+	const outs = (recipe.outputs || [])
+		.map((o) => `${o.amount} ${o.ticker}`)
+		.join(" + ");
 	return ins ? `${ins} → ${outs}` : `Extract → ${outs}`;
 }
 
@@ -176,7 +204,8 @@ function getDeficitQty(n: ChainNodeSummary): number {
 }
 
 function getDeficitBuildings(n: ChainNodeSummary): number {
-	if (n.buyFromCx || n.totalQtyPerDay <= 0.0001 || n.estBuildings <= 0) return 0;
+	if (n.buyFromCx || n.totalQtyPerDay <= 0.0001 || n.estBuildings <= 0)
+		return 0;
 	const frac = getDeficitQty(n) / n.totalQtyPerDay;
 	return n.estBuildings * frac;
 }
@@ -199,29 +228,45 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 }) => {
 	const initialLabel = "WCB Ship";
 	const [chainLabel, setChainLabel] = useState<string>(initialLabel);
-	const [targets, setTargets] = useState<ChainBundleItem[]>(CHAIN_BUNDLE_PRESETS[0].items);
-	const [scaleQty, setScaleQty] = useState<number>(CHAIN_BUNDLE_PRESETS[0].defaultQty);
-	const [customPresets, setCustomPresets] = useState<CustomChainPreset[]>(() => loadCustomChains());
+	const [targets, setTargets] = useState<ChainBundleItem[]>(
+		CHAIN_BUNDLE_PRESETS[0].items,
+	);
+	const [scaleQty, setScaleQty] = useState<number>(
+		CHAIN_BUNDLE_PRESETS[0].defaultQty,
+	);
+	const [customPresets, setCustomPresets] = useState<CustomChainPreset[]>(() =>
+		loadCustomChains(),
+	);
 	const [addOutputPicker, setAddOutputPicker] = useState<string | null>(null);
 	const [customSectorName, setCustomSectorName] = useState<string>("");
 	const [maxDepth, setMaxDepth] = useState<number>(12);
 	const [thresholdPct, setThresholdPct] = useState<number>(0);
-	const [viewMode, setViewMode] = useState<"sankey" | "table" | "action">("sankey");
+	const [viewMode, setViewMode] = useState<"sankey" | "table" | "action">(
+		"sankey",
+	);
 	const [hideRaw, setHideRaw] = useState<boolean>(false);
 	const [hideCovered, setHideCovered] = useState<boolean>(false);
-	const [buyCxTickers, setBuyCxTickers] = useState<string[]>(() => loadSavedSetup(initialLabel).buyCxTickers);
-	const [selectedRecipeByTicker, setSelectedRecipeByTicker] = useState<Record<string, string>>(
-		() => loadSavedSetup(initialLabel).selectedRecipeByTicker,
+	const [buyCxTickers, setBuyCxTickers] = useState<string[]>(
+		() => loadSavedSetup(initialLabel).buyCxTickers,
 	);
+	const [selectedRecipeByTicker, setSelectedRecipeByTicker] = useState<
+		Record<string, string>
+	>(() => loadSavedSetup(initialLabel).selectedRecipeByTicker);
 	const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
 	const [hoveredTicker, setHoveredTicker] = useState<string | null>(null);
 	const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
-	const [camera, setCamera] = useState<{ x: number; y: number; zoom: number }>({ x: 0, y: 0, zoom: 1 });
+	const [camera, setCamera] = useState<{ x: number; y: number; zoom: number }>({
+		x: 0,
+		y: 0,
+		zoom: 1,
+	});
 	const [isPanning, setIsPanning] = useState<boolean>(false);
 	const [tableSearch, setTableSearch] = useState<string>("");
 	const [tableFilter, setTableFilter] = useState<TableFilter>("all");
 	const [showCoveredAction, setShowCoveredAction] = useState<boolean>(false);
-	const [nodeOffsets, setNodeOffsets] = useState<Record<string, { dx: number; dy: number }>>({});
+	const [nodeOffsets, setNodeOffsets] = useState<
+		Record<string, { dx: number; dy: number }>
+	>({});
 	const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
 	const [wfFull, setWfFull] = useState<boolean>(true);
 	const [cogcBonusOn, setCogcBonusOn] = useState<boolean>(true);
@@ -235,7 +280,8 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 	const efficiencyMultiplier = useMemo(() => {
 		const wfMult = wfFull ? 1.0 : 0.7;
 		const cogcMult = cogcBonusOn ? 1.25 : 1.0;
-		const expMult = 1 + (EXPERT_BONUS[Math.max(0, Math.min(5, expertLevel))] || 0);
+		const expMult =
+			1 + (EXPERT_BONUS[Math.max(0, Math.min(5, expertLevel))] || 0);
 		return wfMult * cogcMult * expMult;
 	}, [wfFull, cogcBonusOn, expertLevel]);
 	const effPctLabel = `${(efficiencyMultiplier * 100).toFixed(1)}%`;
@@ -268,13 +314,16 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 
 	const resetCamera = () => setCamera({ x: 0, y: 0, zoom: 1 });
 
-	const zoomByFactor = (factor: number, anchorSvg?: { x: number; y: number }) => {
+	const zoomByFactor = (
+		factor: number,
+		anchorSvg?: { x: number; y: number },
+	) => {
 		setCamera((prev) => {
 			const nextZoom = Math.max(0.35, Math.min(3.5, prev.zoom * factor));
 			if (nextZoom === prev.zoom) return prev;
 			const ratio = nextZoom / prev.zoom;
-			const ax = anchorSvg ? anchorSvg.x : (chainBoundsRef.current.width / 2);
-			const ay = anchorSvg ? anchorSvg.y : (chainBoundsRef.current.height / 2);
+			const ax = anchorSvg ? anchorSvg.x : chainBoundsRef.current.width / 2;
+			const ay = anchorSvg ? anchorSvg.y : chainBoundsRef.current.height / 2;
 			return {
 				zoom: nextZoom,
 				x: ax - (ax - prev.x) * ratio,
@@ -320,7 +369,10 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 		}
 	};
 
-	const handleNodePointerDown = (e: React.PointerEvent<SVGGElement>, nodeId: string) => {
+	const handleNodePointerDown = (
+		e: React.PointerEvent<SVGGElement>,
+		nodeId: string,
+	) => {
 		if (e.button !== 0) return;
 		e.stopPropagation();
 		const pt = toSvgPoint(e.clientX, e.clientY);
@@ -405,7 +457,9 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 		const set = new Set<string>();
 		for (const r of recipes) {
 			for (const out of r.outputs || []) {
-				const t = String(out?.ticker || "").trim().toUpperCase();
+				const t = String(out?.ticker || "")
+					.trim()
+					.toUpperCase();
 				if (t) set.add(t);
 			}
 		}
@@ -425,7 +479,10 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 			group: "Preset Builds",
 			id: p.id,
 			label: p.name,
-			meta: p.items.length > 1 ? `${p.items.length} items` : p.items[0]?.ticker || "",
+			meta:
+				p.items.length > 1
+					? `${p.items.length} items`
+					: p.items[0]?.ticker || "",
 		}));
 		const matOpts = allOutputTickers.map((t) => ({
 			kind: "material" as const,
@@ -438,9 +495,15 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 	}, [allOutputTickers, customPresets]);
 
 	const activeSelectorOption = useMemo(() => {
-		const presetMatch = selectorOptions.find((o) => o.kind === "preset" && o.label === chainLabel);
+		const presetMatch = selectorOptions.find(
+			(o) => o.kind === "preset" && o.label === chainLabel,
+		);
 		if (presetMatch) return presetMatch;
-		return selectorOptions.find((o) => o.kind === "material" && o.label === chainLabel) || null;
+		return (
+			selectorOptions.find(
+				(o) => o.kind === "material" && o.label === chainLabel,
+			) || null
+		);
 	}, [selectorOptions, chainLabel]);
 
 	const buyCxSet = useMemo(() => new Set(buyCxTickers), [buyCxTickers]);
@@ -494,7 +557,11 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 	);
 
 	// Hover previews any node; when not hovering, pinned selectedTicker keeps its chain highlighted
-	const activeTraceTicker = hoveredTicker || (selectedTicker && sankeyNodeById.has(selectedTicker) ? selectedTicker : null);
+	const activeTraceTicker =
+		hoveredTicker ||
+		(selectedTicker && sankeyNodeById.has(selectedTicker)
+			? selectedTicker
+			: null);
 
 	const { inAdj, outAdj } = useMemo(() => {
 		const inMap = new Map<string, string[]>();
@@ -547,7 +614,9 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 	const toggleBuyCx = (ticker: string) => {
 		if (ticker === "BUNDLE_ROOT") return;
 		setBuyCxTickers((prev) =>
-			prev.includes(ticker) ? prev.filter((t) => t !== ticker) : [...prev, ticker],
+			prev.includes(ticker)
+				? prev.filter((t) => t !== ticker)
+				: [...prev, ticker],
 		);
 	};
 
@@ -600,13 +669,17 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 
 	const handleUpdateOutputQty = (ticker: string, qty: number) => {
 		const safeQty = Math.max(0.1, Number(qty) || 1);
-		setTargets((prev) => prev.map((t) => (t.ticker === ticker ? { ...t, qty: safeQty } : t)));
+		setTargets((prev) =>
+			prev.map((t) => (t.ticker === ticker ? { ...t, qty: safeQty } : t)),
+		);
 	};
 
 	const handleSaveCustomPreset = () => {
 		const name = chainLabel.trim() || targets.map((t) => t.ticker).join(" + ");
 		if (!name || targets.length === 0) return;
-		const existing = customPresets.find((p) => p.name.toLowerCase() === name.toLowerCase());
+		const existing = customPresets.find(
+			(p) => p.name.toLowerCase() === name.toLowerCase(),
+		);
 		const entry: CustomChainPreset = {
 			id: existing?.id || `custom_${Date.now()}`,
 			name,
@@ -643,7 +716,11 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 		resetCamera();
 	};
 
-	const copyXit = (materials: Record<string, number>, suffix: string, count: number) => {
+	const copyXit = (
+		materials: Record<string, number>,
+		suffix: string,
+		count: number,
+	) => {
 		const xit = generateSupplyXit({
 			siteName: `${chainLabel} (${scaleQty}/d) ${suffix}`,
 			materials,
@@ -673,7 +750,13 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 	};
 
 	const buildGuideSnapshot = (): SectorBuildGuide => {
-		const targetSet = new Set(targets.map((t) => String(t.ticker || "").trim().toUpperCase()));
+		const targetSet = new Set(
+			targets.map((t) =>
+				String(t.ticker || "")
+					.trim()
+					.toUpperCase(),
+			),
+		);
 		// Include EVERY non-root, non-CX node in the sector guide with its FULL demand (so materials
 		// covered elsewhere in the empire, like H, are never silently dropped from the sector Chain Guide!)
 		const fullGroups = new Map<
@@ -712,7 +795,8 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 			fullGroups.set(bKey, g);
 		}
 		const isExt = (grp: { building: string; expertise: string }) =>
-			grp.expertise.toLowerCase().includes("extract") || ["EXT", "RIG", "COL", "EXTRACT"].includes(grp.building.toUpperCase());
+			grp.expertise.toLowerCase().includes("extract") ||
+			["EXT", "RIG", "COL", "EXTRACT"].includes(grp.building.toUpperCase());
 		const sortedGroups = Array.from(fullGroups.values()).sort((a, b) => {
 			const ae = isExt(a) ? 0 : 1;
 			const be = isExt(b) ? 0 : 1;
@@ -770,13 +854,21 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 		const q = tableSearch.trim().toUpperCase();
 		return chain.nodes.filter((n) => {
 			if (n.isBundleRoot) return false;
-			if (q && !n.ticker.includes(q) && !n.buildingTicker.includes(q) && !n.expertise.toUpperCase().includes(q)) {
+			if (
+				q &&
+				!n.ticker.includes(q) &&
+				!n.buildingTicker.includes(q) &&
+				!n.expertise.toUpperCase().includes(q)
+			) {
 				return false;
 			}
-			if (tableFilter === "missing" && n.coverageStatus === "covered") return false;
-			if (tableFilter === "multi" && n.availableRecipeIds.length <= 1) return false;
+			if (tableFilter === "missing" && n.coverageStatus === "covered")
+				return false;
+			if (tableFilter === "multi" && n.availableRecipeIds.length <= 1)
+				return false;
 			if (tableFilter === "cx" && !n.buyFromCx) return false;
-			if (tableFilter === "custom" && !selectedRecipeByTicker[n.ticker]) return false;
+			if (tableFilter === "custom" && !selectedRecipeByTicker[n.ticker])
+				return false;
 			return true;
 		});
 	}, [chain.nodes, tableSearch, tableFilter, selectedRecipeByTicker]);
@@ -785,7 +877,14 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 	const actionPlan = useMemo(() => {
 		const buildGroups = new Map<
 			string,
-			{ building: string; expertise: string; color: string; totalBldgs: number; maxDepth: number; items: ChainNodeSummary[] }
+			{
+				building: string;
+				expertise: string;
+				color: string;
+				totalBldgs: number;
+				maxDepth: number;
+				items: ChainNodeSummary[];
+			}
 		>();
 		const covered: ChainNodeSummary[] = [];
 		const buyList: ChainNodeSummary[] = [];
@@ -816,7 +915,8 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 		}
 
 		const isExt = (grp: { building: string; expertise: string }) =>
-			grp.expertise.toLowerCase().includes("extract") || ["EXT", "RIG", "COL", "EXTRACT"].includes(grp.building.toUpperCase());
+			grp.expertise.toLowerCase().includes("extract") ||
+			["EXT", "RIG", "COL", "EXTRACT"].includes(grp.building.toUpperCase());
 		const sortedGroups = Array.from(buildGroups.values()).sort((a, b) => {
 			const ae = isExt(a) ? 0 : 1;
 			const be = isExt(b) ? 0 : 1;
@@ -824,16 +924,23 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 			if (b.maxDepth !== a.maxDepth) return b.maxDepth - a.maxDepth;
 			return b.totalBldgs - a.totalBldgs;
 		});
-		sortedGroups.forEach((g) => g.items.sort((a, b) => getDeficitBuildings(b) - getDeficitBuildings(a)));
+		sortedGroups.forEach((g) =>
+			g.items.sort((a, b) => getDeficitBuildings(b) - getDeficitBuildings(a)),
+		);
 		buyList.sort((a, b) => b.dailyValue - a.dailyValue);
 		covered.sort((a, b) => b.dailyValue - a.dailyValue);
-		const totalDeficitBldgs = sortedGroups.reduce((s, g) => s + g.totalBldgs, 0);
+		const totalDeficitBldgs = sortedGroups.reduce(
+			(s, g) => s + g.totalBldgs,
+			0,
+		);
 
 		return { groups: sortedGroups, covered, buyList, totalDeficitBldgs };
 	}, [chain.nodes]);
 
 	const customRecipeCount = useMemo(
-		() => Object.keys(selectedRecipeByTicker).filter((t) => nodeByTicker.has(t)).length,
+		() =>
+			Object.keys(selectedRecipeByTicker).filter((t) => nodeByTicker.has(t))
+				.length,
 		[selectedRecipeByTicker, nodeByTicker],
 	);
 
@@ -845,17 +952,63 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 			onClose={onClose}
 			maxWidth="xl"
 			fullWidth
-			PaperProps={{ sx: { bgcolor: "#0d1020", backgroundImage: "none", maxHeight: "94vh", height: "90vh" } }}
+			PaperProps={{
+				sx: {
+					bgcolor: "#0d1020",
+					backgroundImage: "none",
+					maxHeight: "94vh",
+					height: "90vh",
+				},
+			}}
 		>
-			<DialogTitle sx={{ py: 1, px: 2, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, bgcolor: "rgba(15,23,42,0.5)" }}>
-				<Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-					<Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, borderRadius: 1, bgcolor: "rgba(123,104,238,0.18)", border: "1px solid rgba(123,104,238,0.35)", flexShrink: 0 }}>
+			<DialogTitle
+				sx={{
+					py: 1,
+					px: 2,
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "space-between",
+					gap: 1,
+					bgcolor: "rgba(15,23,42,0.5)",
+				}}
+			>
+				<Box
+					sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}
+				>
+					<Box
+						sx={{
+							display: "flex",
+							alignItems: "center",
+							justifyContent: "center",
+							width: 28,
+							height: 28,
+							borderRadius: 1,
+							bgcolor: "rgba(123,104,238,0.18)",
+							border: "1px solid rgba(123,104,238,0.35)",
+							flexShrink: 0,
+						}}
+					>
 						<AccountTreeIcon color="primary" sx={{ fontSize: 17 }} />
 					</Box>
-					<Typography variant="subtitle1" fontWeight={800} sx={{ lineHeight: 1.2 }}>
+					<Typography
+						variant="subtitle1"
+						fontWeight={800}
+						sx={{ lineHeight: 1.2 }}
+					>
 						Assisted Production Chain Builder
 					</Typography>
-					<Chip size="small" label={chainLabel} color="primary" variant="outlined" sx={{ height: 22, fontSize: "0.66rem", fontWeight: 700, flexShrink: 0 }} />
+					<Chip
+						size="small"
+						label={chainLabel}
+						color="primary"
+						variant="outlined"
+						sx={{
+							height: 22,
+							fontSize: "0.66rem",
+							fontWeight: 700,
+							flexShrink: 0,
+						}}
+					/>
 				</Box>
 				<IconButton size="small" onClick={onClose}>
 					<CloseIcon fontSize="small" />
@@ -864,7 +1017,17 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 
 			<Divider />
 
-			<DialogContent sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1, minHeight: 0, flex: 1, overflowX: "hidden" }}>
+			<DialogContent
+				sx={{
+					p: 1.5,
+					display: "flex",
+					flexDirection: "column",
+					gap: 1,
+					minHeight: 0,
+					flex: 1,
+					overflowX: "hidden",
+				}}
+			>
 				{/* Reworked 2-row Top Toolbar Panel */}
 				<Paper
 					variant="outlined"
@@ -879,14 +1042,25 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 					}}
 				>
 					{/* Row 1: Grouped Target/Preset Selector + Numeric Params + View Switcher */}
-					<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, width: "100%", minWidth: 0 }}>
+					<Box
+						sx={{
+							display: "flex",
+							flexWrap: "wrap",
+							alignItems: "center",
+							gap: 1,
+							width: "100%",
+							minWidth: 0,
+						}}
+					>
 						<Autocomplete
 							size="small"
 							disableClearable
 							options={selectorOptions}
 							groupBy={(o) => o.group}
 							getOptionLabel={(o) => o.label}
-							isOptionEqualToValue={(a, b) => a.kind === b.kind && a.id === b.id}
+							isOptionEqualToValue={(a, b) =>
+								a.kind === b.kind && a.id === b.id
+							}
 							value={activeSelectorOption || selectorOptions[0]}
 							onChange={(_, opt) => {
 								if (!opt) return;
@@ -894,14 +1068,45 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								else handleSelectSingleMaterial(opt.label);
 							}}
 							renderOption={(props, opt) => {
-								const { key, ...rest } = props as React.HTMLAttributes<HTMLLIElement> & { key: string };
+								const { key, ...rest } =
+									props as React.HTMLAttributes<HTMLLIElement> & {
+										key: string;
+									};
 								return (
-									<li key={key} {...rest} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "5px 10px" }}>
-										<span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: opt.kind === "preset" ? 700 : 600, fontSize: "0.8rem" }}>
+									<li
+										key={key}
+										{...rest}
+										style={{
+											display: "flex",
+											alignItems: "center",
+											justifyContent: "space-between",
+											gap: 8,
+											padding: "5px 10px",
+										}}
+									>
+										<span
+											style={{
+												display: "flex",
+												alignItems: "center",
+												gap: 8,
+												fontWeight: opt.kind === "preset" ? 700 : 600,
+												fontSize: "0.8rem",
+											}}
+										>
 											{opt.label}
 										</span>
 										{opt.kind === "preset" ? (
-											<Chip size="small" label={opt.meta || "PRESET"} color="primary" variant="outlined" sx={{ height: 18, fontSize: "0.58rem", fontWeight: 700 }} />
+											<Chip
+												size="small"
+												label={opt.meta || "PRESET"}
+												color="primary"
+												variant="outlined"
+												sx={{
+													height: 18,
+													fontSize: "0.58rem",
+													fontWeight: 700,
+												}}
+											/>
 										) : null}
 									</li>
 								);
@@ -922,7 +1127,9 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 							type="number"
 							label="Units / Day"
 							value={scaleQty}
-							onChange={(e) => setScaleQty(Math.max(0.1, Number(e.target.value) || 1))}
+							onChange={(e) =>
+								setScaleQty(Math.max(0.1, Number(e.target.value) || 1))
+							}
 							inputProps={{ min: 0.1, step: 1 }}
 							InputLabelProps={{ shrink: true }}
 							sx={{ width: 92, flexShrink: 0 }}
@@ -942,7 +1149,11 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								flexShrink: 0,
 							}}
 						>
-							<Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, fontSize: "0.66rem", flexShrink: 0 }}>
+							<Typography
+								variant="caption"
+								color="text.secondary"
+								sx={{ fontWeight: 700, fontSize: "0.66rem", flexShrink: 0 }}
+							>
 								Depth
 							</Typography>
 							<Slider
@@ -953,7 +1164,17 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								onChange={(_, v) => setMaxDepth(Number(v))}
 								sx={{ py: 0.5 }}
 							/>
-							<Chip size="small" label={maxDepth} sx={{ height: 18, minWidth: 26, fontSize: "0.64rem", fontWeight: 800, flexShrink: 0 }} />
+							<Chip
+								size="small"
+								label={maxDepth}
+								sx={{
+									height: 18,
+									minWidth: 26,
+									fontSize: "0.64rem",
+									fontWeight: 800,
+									flexShrink: 0,
+								}}
+							/>
 						</Box>
 
 						<TextField
@@ -961,7 +1182,11 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 							type="number"
 							label="Min %"
 							value={thresholdPct}
-							onChange={(e) => setThresholdPct(Math.max(0, Math.min(25, Number(e.target.value) || 0)))}
+							onChange={(e) =>
+								setThresholdPct(
+									Math.max(0, Math.min(25, Number(e.target.value) || 0)),
+								)
+							}
 							inputProps={{ min: 0, max: 25, step: 0.5 }}
 							InputLabelProps={{ shrink: true }}
 							sx={{ width: 74, flexShrink: 0 }}
@@ -976,21 +1201,59 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 							}}
 							sx={{ ml: { lg: "auto" }, flexShrink: 0 }}
 						>
-							<ToggleButton value="sankey" sx={{ px: 1.15, py: 0.45, fontSize: "0.69rem", fontWeight: 700 }}>
+							<ToggleButton
+								value="sankey"
+								sx={{
+									px: 1.15,
+									py: 0.45,
+									fontSize: "0.69rem",
+									fontWeight: 700,
+								}}
+							>
 								Sankey Flow
 							</ToggleButton>
-							<ToggleButton value="table" sx={{ px: 1.15, py: 0.45, fontSize: "0.69rem", fontWeight: 700 }}>
+							<ToggleButton
+								value="table"
+								sx={{
+									px: 1.15,
+									py: 0.45,
+									fontSize: "0.69rem",
+									fontWeight: 700,
+								}}
+							>
 								Checklist Table
 							</ToggleButton>
-							<ToggleButton value="action" sx={{ px: 1.15, py: 0.45, fontSize: "0.69rem", fontWeight: 700 }}>
+							<ToggleButton
+								value="action"
+								sx={{
+									px: 1.15,
+									py: 0.45,
+									fontSize: "0.69rem",
+									fontWeight: 700,
+								}}
+							>
 								Action Plan
 							</ToggleButton>
 						</ToggleButtonGroup>
 					</Box>
 
 					{/* Row 1b: Custom Multi-Output Chain Builder (e.g. FF + SF together in 1 base) */}
-					<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.6, pt: 0.45, borderTop: "1px dashed rgba(148,163,184,0.16)" }}>
-						<Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ fontSize: "0.62rem", letterSpacing: 0.4, mr: 0.25 }}>
+					<Box
+						sx={{
+							display: "flex",
+							flexWrap: "wrap",
+							alignItems: "center",
+							gap: 0.6,
+							pt: 0.45,
+							borderTop: "1px dashed rgba(148,163,184,0.16)",
+						}}
+					>
+						<Typography
+							variant="caption"
+							fontWeight={800}
+							color="text.secondary"
+							sx={{ fontSize: "0.62rem", letterSpacing: 0.4, mr: 0.25 }}
+						>
 							CHAIN OUTPUTS:
 						</Typography>
 						{targets.map((t) => (
@@ -1008,13 +1271,21 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								}}
 							>
 								<MaterialBadge ticker={t.ticker} />
-								<Typography variant="caption" color="text.disabled" sx={{ fontSize: "0.62rem" }}>×</Typography>
+								<Typography
+									variant="caption"
+									color="text.disabled"
+									sx={{ fontSize: "0.62rem" }}
+								>
+									×
+								</Typography>
 								<input
 									type="number"
 									min={0.1}
 									step={0.5}
 									value={t.qty}
-									onChange={(e) => handleUpdateOutputQty(t.ticker, Number(e.target.value))}
+									onChange={(e) =>
+										handleUpdateOutputQty(t.ticker, Number(e.target.value))
+									}
 									style={{
 										width: 40,
 										background: "transparent",
@@ -1031,7 +1302,11 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 									<IconButton
 										size="small"
 										onClick={() => handleRemoveOutputTicker(t.ticker)}
-										sx={{ p: 0.1, color: "text.disabled", "&:hover": { color: "error.main" } }}
+										sx={{
+											p: 0.1,
+											color: "text.disabled",
+											"&:hover": { color: "error.main" },
+										}}
 									>
 										<CloseIcon sx={{ fontSize: 12 }} />
 									</IconButton>
@@ -1040,14 +1315,18 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 						))}
 						<Autocomplete
 							size="small"
-							options={allOutputTickers.filter((t) => !targets.some((x) => x.ticker === t))}
+							options={allOutputTickers.filter(
+								(t) => !targets.some((x) => x.ticker === t),
+							)}
 							value={addOutputPicker}
 							onChange={(_, val) => handleAddOutputTicker(val)}
 							renderInput={(params) => (
 								<TextField
 									{...params}
 									placeholder="+ Add output…"
-									sx={{ "& .MuiInputBase-input": { py: 0.25, fontSize: "0.66rem" } }}
+									sx={{
+										"& .MuiInputBase-input": { py: 0.25, fontSize: "0.66rem" },
+									}}
 								/>
 							)}
 							sx={{ width: 122 }}
@@ -1057,7 +1336,15 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 							placeholder="Chain name"
 							value={chainLabel}
 							onChange={(e) => setChainLabel(e.target.value)}
-							sx={{ width: 130, "& .MuiInputBase-input": { py: 0.28, px: 0.65, fontSize: "0.66rem", fontWeight: 700 } }}
+							sx={{
+								width: 130,
+								"& .MuiInputBase-input": {
+									py: 0.28,
+									px: 0.65,
+									fontSize: "0.66rem",
+									fontWeight: 700,
+								},
+							}}
 						/>
 						<Button
 							size="small"
@@ -1065,12 +1352,20 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 							color="info"
 							startIcon={<AddCircleOutlineIcon sx={{ fontSize: 13 }} />}
 							onClick={handleSaveCustomPreset}
-							sx={{ py: 0.15, px: 0.8, fontSize: "0.64rem", fontWeight: 700, textTransform: "none" }}
+							sx={{
+								py: 0.15,
+								px: 0.8,
+								fontSize: "0.64rem",
+								fontWeight: 700,
+								textTransform: "none",
+							}}
 						>
 							Save Chain
 						</Button>
 						{(() => {
-							const activeSaved = customPresets.find((p) => p.name === chainLabel);
+							const activeSaved = customPresets.find(
+								(p) => p.name === chainLabel,
+							);
 							if (!activeSaved) return null;
 							return (
 								<Button
@@ -1078,7 +1373,14 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 									variant="outlined"
 									color="error"
 									onClick={() => handleDeleteCustomPreset(activeSaved.id)}
-									sx={{ py: 0.15, px: 0.65, minWidth: 0, fontSize: "0.62rem", fontWeight: 700, textTransform: "none" }}
+									sx={{
+										py: 0.15,
+										px: 0.65,
+										minWidth: 0,
+										fontSize: "0.62rem",
+										fontWeight: 700,
+										textTransform: "none",
+									}}
 								>
 									Delete
 								</Button>
@@ -1089,23 +1391,101 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 					<Divider sx={{ borderColor: "rgba(148,163,184,0.12)" }} />
 
 					{/* Row 2: Uniform KPI Badges (left) + Display Filters & Zoom (right) */}
-					<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 0.9, width: "100%", minWidth: 0 }}>
-						<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.6, minWidth: 0 }}>
-							<Chip size="small" label={`${chain.totals.uniqueMaterials} Materials`} sx={{ height: 22, flexShrink: 0, fontWeight: 700, fontSize: "0.66rem" }} />
-							<Chip size="small" label={`${chain.totals.rawMaterialCount} Leaf / CX`} sx={{ height: 22, flexShrink: 0, fontWeight: 700, fontSize: "0.66rem", bgcolor: "rgba(180,83,9,0.22)", color: "#fdba74" }} />
-							<Tooltip title={`PrUn efficiency: ${effPctLabel} (WF ${wfFull ? "100%" : "70%"} × CoGC ${cogcBonusOn ? "+25%" : "0%"} × ${expertLevel} Experts +${((EXPERT_BONUS[expertLevel] || 0) * 100).toFixed(1)}%)`}>
-								<Chip size="small" label={`~${actionPlan.totalDeficitBldgs.toFixed(1)} To Build / ${chain.totals.totalEstBuildings.toFixed(1)} Total`} sx={{ height: 22, flexShrink: 0, fontWeight: 700, fontSize: "0.66rem", bgcolor: "rgba(56,189,248,0.16)", color: "#7dd3fc" }} />
+					<Box
+						sx={{
+							display: "flex",
+							flexWrap: "wrap",
+							alignItems: "center",
+							justifyContent: "space-between",
+							gap: 0.9,
+							width: "100%",
+							minWidth: 0,
+						}}
+					>
+						<Box
+							sx={{
+								display: "flex",
+								flexWrap: "wrap",
+								alignItems: "center",
+								gap: 0.6,
+								minWidth: 0,
+							}}
+						>
+							<Chip
+								size="small"
+								label={`${chain.totals.uniqueMaterials} Materials`}
+								sx={{
+									height: 22,
+									flexShrink: 0,
+									fontWeight: 700,
+									fontSize: "0.66rem",
+								}}
+							/>
+							<Chip
+								size="small"
+								label={`${chain.totals.rawMaterialCount} Leaf / CX`}
+								sx={{
+									height: 22,
+									flexShrink: 0,
+									fontWeight: 700,
+									fontSize: "0.66rem",
+									bgcolor: "rgba(180,83,9,0.22)",
+									color: "#fdba74",
+								}}
+							/>
+							<Tooltip
+								title={`PrUn efficiency: ${effPctLabel} (WF ${wfFull ? "100%" : "70%"} × CoGC ${cogcBonusOn ? "+25%" : "0%"} × ${expertLevel} Experts +${((EXPERT_BONUS[expertLevel] || 0) * 100).toFixed(1)}%)`}
+							>
+								<Chip
+									size="small"
+									label={`~${actionPlan.totalDeficitBldgs.toFixed(1)} To Build / ${chain.totals.totalEstBuildings.toFixed(1)} Total`}
+									sx={{
+										height: 22,
+										flexShrink: 0,
+										fontWeight: 700,
+										fontSize: "0.66rem",
+										bgcolor: "rgba(56,189,248,0.16)",
+										color: "#7dd3fc",
+									}}
+								/>
 							</Tooltip>
-							<Chip size="small" label={`Leaf Cost: $${formatCompactCurrency(chain.totals.totalCxBuyCostPerDay)}/d`} sx={{ height: 22, flexShrink: 0, fontWeight: 700, fontSize: "0.66rem", bgcolor: "rgba(245,158,11,0.18)", color: "#fcd34d" }} />
+							<Chip
+								size="small"
+								label={`Leaf Cost: $${formatCompactCurrency(chain.totals.totalCxBuyCostPerDay)}/d`}
+								sx={{
+									height: 22,
+									flexShrink: 0,
+									fontWeight: 700,
+									fontSize: "0.66rem",
+									bgcolor: "rgba(245,158,11,0.18)",
+									color: "#fcd34d",
+								}}
+							/>
 							{chain.totals.missingMaterialCount > 0 && (
-								<Chip size="small" label={`${chain.totals.missingMaterialCount} Missing`} sx={{ height: 22, flexShrink: 0, fontWeight: 700, fontSize: "0.66rem", bgcolor: "rgba(239,68,68,0.2)", color: "#fca5a5" }} />
+								<Chip
+									size="small"
+									label={`${chain.totals.missingMaterialCount} Missing`}
+									sx={{
+										height: 22,
+										flexShrink: 0,
+										fontWeight: 700,
+										fontSize: "0.66rem",
+										bgcolor: "rgba(239,68,68,0.2)",
+										color: "#fca5a5",
+									}}
+								/>
 							)}
 							{buyCxTickers.length > 0 && (
 								<Chip
 									size="small"
 									label={`Clear ${buyCxTickers.length} Buy-CX`}
 									onDelete={() => setBuyCxTickers([])}
-									sx={{ height: 22, flexShrink: 0, fontWeight: 700, fontSize: "0.66rem" }}
+									sx={{
+										height: 22,
+										flexShrink: 0,
+										fontWeight: 700,
+										fontSize: "0.66rem",
+									}}
 								/>
 							)}
 							{customRecipeCount > 0 && (
@@ -1115,17 +1495,34 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 									variant="outlined"
 									label={`Clear ${customRecipeCount} recipe override${customRecipeCount > 1 ? "s" : ""}`}
 									onDelete={() => setSelectedRecipeByTicker({})}
-									sx={{ height: 22, flexShrink: 0, fontWeight: 700, fontSize: "0.66rem" }}
+									sx={{
+										height: 22,
+										flexShrink: 0,
+										fontWeight: 700,
+										fontSize: "0.66rem",
+									}}
 								/>
 							)}
 							{copiedMsg && (
-								<Typography variant="caption" color="success.main" fontWeight={700}>
+								<Typography
+									variant="caption"
+									color="success.main"
+									fontWeight={700}
+								>
 									{copiedMsg}
 								</Typography>
 							)}
 						</Box>
 
-						<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, flexShrink: 0 }}>
+						<Box
+							sx={{
+								display: "flex",
+								flexWrap: "wrap",
+								alignItems: "center",
+								gap: 1,
+								flexShrink: 0,
+							}}
+						>
 							<Tooltip title="100% Workforce satisfaction (all essentials & luxuries supplied)">
 								<Chip
 									size="small"
@@ -1133,7 +1530,12 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 									color={wfFull ? "success" : "default"}
 									variant={wfFull ? "filled" : "outlined"}
 									onClick={() => setWfFull((v) => !v)}
-									sx={{ height: 22, fontSize: "0.64rem", fontWeight: 700, cursor: "pointer" }}
+									sx={{
+										height: 22,
+										fontSize: "0.64rem",
+										fontWeight: 700,
+										cursor: "pointer",
+									}}
 								/>
 							</Tooltip>
 							<Tooltip title="Matching CoGC program (+25% bonus on dedicated base; skipped on mixed-category buildings)">
@@ -1143,7 +1545,12 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 									color={cogcBonusOn ? "primary" : "default"}
 									variant={cogcBonusOn ? "filled" : "outlined"}
 									onClick={() => setCogcBonusOn((v) => !v)}
-									sx={{ height: 22, fontSize: "0.64rem", fontWeight: 700, cursor: "pointer" }}
+									sx={{
+										height: 22,
+										fontSize: "0.64rem",
+										fontWeight: 700,
+										cursor: "pointer",
+									}}
 								/>
 							</Tooltip>
 							<Tooltip title="Experts level per category (0–5)">
@@ -1160,7 +1567,8 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								>
 									{[0, 1, 2, 3, 4, 5].map((lvl) => (
 										<MenuItem key={lvl} value={lvl} sx={{ fontSize: "0.7rem" }}>
-											{lvl} Exp (+{((EXPERT_BONUS[lvl] || 0) * 100).toFixed(1)}%)
+											{lvl} Exp (+{((EXPERT_BONUS[lvl] || 0) * 100).toFixed(1)}
+											%)
 										</MenuItem>
 									))}
 								</Select>
@@ -1169,16 +1577,42 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								size="small"
 								variant="outlined"
 								label={effPctLabel}
-								sx={{ height: 22, fontSize: "0.64rem", fontWeight: 800, color: "#a5b4fc", borderColor: "rgba(165,180,252,0.4)" }}
+								sx={{
+									height: 22,
+									fontSize: "0.64rem",
+									fontWeight: 800,
+									color: "#a5b4fc",
+									borderColor: "rgba(165,180,252,0.4)",
+								}}
 							/>
 							<FormControlLabel
-								control={<Switch size="small" checked={hideRaw} onChange={(e) => setHideRaw(e.target.checked)} />}
-								label={<Typography variant="caption" fontWeight={600}>Hide Raw</Typography>}
+								control={
+									<Switch
+										size="small"
+										checked={hideRaw}
+										onChange={(e) => setHideRaw(e.target.checked)}
+									/>
+								}
+								label={
+									<Typography variant="caption" fontWeight={600}>
+										Hide Raw
+									</Typography>
+								}
 								sx={{ m: 0 }}
 							/>
 							<FormControlLabel
-								control={<Switch size="small" checked={hideCovered} onChange={(e) => setHideCovered(e.target.checked)} />}
-								label={<Typography variant="caption" fontWeight={600}>Hide Covered</Typography>}
+								control={
+									<Switch
+										size="small"
+										checked={hideCovered}
+										onChange={(e) => setHideCovered(e.target.checked)}
+									/>
+								}
+								label={
+									<Typography variant="caption" fontWeight={600}>
+										Hide Covered
+									</Typography>
+								}
 								sx={{ m: 0 }}
 							/>
 							{viewMode === "sankey" && (
@@ -1189,25 +1623,51 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 											variant="outlined"
 											label="Reset Layout"
 											onClick={() => setNodeOffsets({})}
-											sx={{ height: 22, fontSize: "0.64rem", fontWeight: 700, cursor: "pointer" }}
+											sx={{
+												height: 22,
+												fontSize: "0.64rem",
+												fontWeight: 700,
+												cursor: "pointer",
+											}}
 										/>
 									)}
 									<Button
 										size="small"
 										variant="outlined"
 										onClick={() => zoomByFactor(1 / 1.2)}
-										sx={{ minWidth: 26, height: 22, p: 0, fontSize: "0.75rem", fontWeight: 800 }}
+										sx={{
+											minWidth: 26,
+											height: 22,
+											p: 0,
+											fontSize: "0.75rem",
+											fontWeight: 800,
+										}}
 									>
 										−
 									</Button>
-									<Typography variant="caption" sx={{ minWidth: 38, textAlign: "center", fontWeight: 700, fontSize: "0.66rem", fontVariantNumeric: "tabular-nums" }}>
+									<Typography
+										variant="caption"
+										sx={{
+											minWidth: 38,
+											textAlign: "center",
+											fontWeight: 700,
+											fontSize: "0.66rem",
+											fontVariantNumeric: "tabular-nums",
+										}}
+									>
 										{Math.round(camera.zoom * 100)}%
 									</Typography>
 									<Button
 										size="small"
 										variant="outlined"
 										onClick={() => zoomByFactor(1.2)}
-										sx={{ minWidth: 26, height: 22, p: 0, fontSize: "0.75rem", fontWeight: 800 }}
+										sx={{
+											minWidth: 26,
+											height: 22,
+											p: 0,
+											fontSize: "0.75rem",
+											fontWeight: 800,
+										}}
 									>
 										+
 									</Button>
@@ -1215,7 +1675,14 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 										size="small"
 										variant="outlined"
 										onClick={resetCamera}
-										sx={{ minWidth: 36, height: 22, px: 0.75, py: 0, fontSize: "0.64rem", fontWeight: 700 }}
+										sx={{
+											minWidth: 36,
+											height: 22,
+											px: 0.75,
+											py: 0,
+											fontSize: "0.64rem",
+											fontWeight: 700,
+										}}
 									>
 										Fit
 									</Button>
@@ -1238,7 +1705,16 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 					}}
 				>
 					{/* Left Main Area */}
-					<Box sx={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", gap: 0.75 }}>
+					<Box
+						sx={{
+							flex: 1,
+							minWidth: 0,
+							minHeight: 0,
+							display: "flex",
+							flexDirection: "column",
+							gap: 0.75,
+						}}
+					>
 						{viewMode === "sankey" && (
 							<>
 								<Box
@@ -1273,100 +1749,137 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 											if (!dragRef.current) setHoveredTicker(null);
 										}}
 									>
-										<g transform={`translate(${camera.x}, ${camera.y}) scale(${camera.zoom})`}>
-										{/* Filled tapered Sankey Ribbons (follow dragged nodes in real time!) */}
-										{chain.sankeyLinks.map((lnk) => {
-											const src = sankeyNodeById.get(lnk.sourceId);
-											const dst = sankeyNodeById.get(lnk.targetId);
-											if (!src || !dst) return null;
-											const srcOff = nodeOffsets[lnk.sourceId] || { dx: 0, dy: 0 };
-											const dstOff = nodeOffsets[lnk.targetId] || { dx: 0, dy: 0 };
-											const x0 = src.x + src.width + srcOff.dx;
-											const x1 = dst.x + dstOff.dx;
-											const cx = (x0 + x1) / 2;
-											const y0Top = lnk.y0Top + srcOff.dy;
-											const y0Bot = lnk.y0Bot + srcOff.dy;
-											const y1Top = lnk.y1Top + dstOff.dy;
-											const y1Bot = lnk.y1Bot + dstOff.dy;
-											const inTrace = tracedChain ? tracedChain.links.has(lnk.id) : true;
-											const isHighlighted = Boolean(tracedChain && inTrace);
-											const d = `M ${x0} ${y0Top} C ${cx} ${y0Top}, ${cx} ${y1Top}, ${x1} ${y1Top} L ${x1} ${y1Bot} C ${cx} ${y1Bot}, ${cx} ${y0Bot}, ${x0} ${y0Bot} Z`;
-											return (
-												<path
-													key={lnk.id}
-													d={d}
-													fill={isHighlighted ? lnk.color : "#94a3b8"}
-													fillOpacity={isHighlighted ? 0.52 : tracedChain ? 0.035 : 0.2}
-													style={{ pointerEvents: "none" }}
-												/>
-											);
-										})}
-
-										{/* Sankey Nodes (grabbable & movable; short click inspects) */}
-										{chain.sankeyNodes.map((n) => {
-											const off = nodeOffsets[n.id] || { dx: 0, dy: 0 };
-											const inTrace = tracedChain ? tracedChain.nodes.has(n.id) : true;
-											const isSelected = selectedTicker === n.id;
-											const isDragging = draggingNodeId === n.id;
-											const isFocused = hoveredTicker === n.id || isSelected || isDragging;
-											const hasCustomRecipe = Boolean(selectedRecipeByTicker[n.id]);
-											const showDetail = isFocused || (n.height >= 12 && inTrace);
-											return (
-												<g
-													key={n.id}
-													transform={`translate(${n.x + off.dx}, ${n.y + off.dy})`}
-													opacity={inTrace ? 1 : 0.16}
-													style={{ cursor: isDragging ? "grabbing" : "grab" }}
-													onMouseEnter={() => {
-														if (!dragRef.current) setHoveredTicker(n.id);
-													}}
-													onPointerDown={(e) => handleNodePointerDown(e, n.id)}
-												>
-													<rect
-														width={n.width}
-														height={n.height}
-														rx={1.5}
-														fill={n.color}
-														stroke={
-															isSelected
-																? "#ffffff"
-																: isFocused
-																	? "#e2e8f0"
-																	: n.buyFromCx
-																		? "#38bdf8"
-																		: hasCustomRecipe
-																			? "#c084fc"
-																			: n.coverageStatus === "covered"
-																				? "#10b981"
-																				: "#0b0d17"
+										<g
+											transform={`translate(${camera.x}, ${camera.y}) scale(${camera.zoom})`}
+										>
+											{/* Filled tapered Sankey Ribbons (follow dragged nodes in real time!) */}
+											{chain.sankeyLinks.map((lnk) => {
+												const src = sankeyNodeById.get(lnk.sourceId);
+												const dst = sankeyNodeById.get(lnk.targetId);
+												if (!src || !dst) return null;
+												const srcOff = nodeOffsets[lnk.sourceId] || {
+													dx: 0,
+													dy: 0,
+												};
+												const dstOff = nodeOffsets[lnk.targetId] || {
+													dx: 0,
+													dy: 0,
+												};
+												const x0 = src.x + src.width + srcOff.dx;
+												const x1 = dst.x + dstOff.dx;
+												const cx = (x0 + x1) / 2;
+												const y0Top = lnk.y0Top + srcOff.dy;
+												const y0Bot = lnk.y0Bot + srcOff.dy;
+												const y1Top = lnk.y1Top + dstOff.dy;
+												const y1Bot = lnk.y1Bot + dstOff.dy;
+												const inTrace = tracedChain
+													? tracedChain.links.has(lnk.id)
+													: true;
+												const isHighlighted = Boolean(tracedChain && inTrace);
+												const d = `M ${x0} ${y0Top} C ${cx} ${y0Top}, ${cx} ${y1Top}, ${x1} ${y1Top} L ${x1} ${y1Bot} C ${cx} ${y1Bot}, ${cx} ${y0Bot}, ${x0} ${y0Bot} Z`;
+												return (
+													<path
+														key={lnk.id}
+														d={d}
+														fill={isHighlighted ? lnk.color : "#94a3b8"}
+														fillOpacity={
+															isHighlighted ? 0.52 : tracedChain ? 0.035 : 0.2
 														}
-														strokeWidth={isSelected ? 2.2 : isFocused || n.buyFromCx || hasCustomRecipe || n.coverageStatus === "covered" ? 1.5 : 0.6}
+														style={{ pointerEvents: "none" }}
 													/>
-													<text
-														x={n.width + 5}
-														y={n.height / 2 + 3.2}
-														fill="#f8fafc"
-														fontSize={n.height >= 10 ? "9.5" : "8"}
-														fontWeight="700"
-														style={{
-															paintOrder: "stroke",
-															stroke: "#090b14",
-															strokeWidth: 3,
-															strokeLinejoin: "round",
-															pointerEvents: "none",
+												);
+											})}
+
+											{/* Sankey Nodes (grabbable & movable; short click inspects) */}
+											{chain.sankeyNodes.map((n) => {
+												const off = nodeOffsets[n.id] || { dx: 0, dy: 0 };
+												const inTrace = tracedChain
+													? tracedChain.nodes.has(n.id)
+													: true;
+												const isSelected = selectedTicker === n.id;
+												const isDragging = draggingNodeId === n.id;
+												const isFocused =
+													hoveredTicker === n.id || isSelected || isDragging;
+												const hasCustomRecipe = Boolean(
+													selectedRecipeByTicker[n.id],
+												);
+												const showDetail =
+													isFocused || (n.height >= 12 && inTrace);
+												return (
+													<g
+														key={n.id}
+														transform={`translate(${n.x + off.dx}, ${n.y + off.dy})`}
+														opacity={inTrace ? 1 : 0.16}
+														style={{ cursor: isDragging ? "grabbing" : "grab" }}
+														onMouseEnter={() => {
+															if (!dragRef.current) setHoveredTicker(n.id);
 														}}
+														onPointerDown={(e) =>
+															handleNodePointerDown(e, n.id)
+														}
 													>
-														{n.label}
-														{n.buyFromCx ? (
-															<tspan fill="#38bdf8" fontWeight="700"> (CX)</tspan>
-														) : showDetail && n.estBuildings >= 0.05 ? (
-															<tspan fill="#cbd5e1" fontWeight="500">{` ${n.estBuildings.toFixed(1)}×${n.buildingTicker}`}</tspan>
-														) : null}
-														{hasCustomRecipe ? <tspan fill="#c084fc"> ★</tspan> : null}
-													</text>
-												</g>
-											);
-										})}
+														<rect
+															width={n.width}
+															height={n.height}
+															rx={1.5}
+															fill={n.color}
+															stroke={
+																isSelected
+																	? "#ffffff"
+																	: isFocused
+																		? "#e2e8f0"
+																		: n.buyFromCx
+																			? "#38bdf8"
+																			: hasCustomRecipe
+																				? "#c084fc"
+																				: n.coverageStatus === "covered"
+																					? "#10b981"
+																					: "#0b0d17"
+															}
+															strokeWidth={
+																isSelected
+																	? 2.2
+																	: isFocused ||
+																		  n.buyFromCx ||
+																		  hasCustomRecipe ||
+																		  n.coverageStatus === "covered"
+																		? 1.5
+																		: 0.6
+															}
+														/>
+														<text
+															x={n.width + 5}
+															y={n.height / 2 + 3.2}
+															fill="#f8fafc"
+															fontSize={n.height >= 10 ? "9.5" : "8"}
+															fontWeight="700"
+															style={{
+																paintOrder: "stroke",
+																stroke: "#090b14",
+																strokeWidth: 3,
+																strokeLinejoin: "round",
+																pointerEvents: "none",
+															}}
+														>
+															{n.label}
+															{n.buyFromCx ? (
+																<tspan fill="#38bdf8" fontWeight="700">
+																	{" "}
+																	(CX)
+																</tspan>
+															) : showDetail && n.estBuildings >= 0.05 ? (
+																<tspan
+																	fill="#cbd5e1"
+																	fontWeight="500"
+																>{` ${n.estBuildings.toFixed(1)}×${n.buildingTicker}`}</tspan>
+															) : null}
+															{hasCustomRecipe ? (
+																<tspan fill="#c084fc"> ★</tspan>
+															) : null}
+														</text>
+													</g>
+												);
+											})}
 										</g>
 									</svg>
 								</Box>
@@ -1392,34 +1905,73 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 										<>
 											<MaterialBadge ticker={hoveredNode.ticker} />
 											<Typography variant="caption" fontWeight={700}>
-												Need {formatCompactQty(hoveredNode.totalQtyPerDay)}/d · ${formatCompactCurrency(hoveredNode.dailyValue)}/d
+												Need {formatCompactQty(hoveredNode.totalQtyPerDay)}/d ·
+												${formatCompactCurrency(hoveredNode.dailyValue)}/d
 											</Typography>
 											<Typography variant="caption" color="text.secondary">
 												{hoveredNode.expertise}
-												{hoveredNode.buildingTicker ? ` · ~${getDeficitBuildings(hoveredNode).toFixed(1)} to build (${hoveredNode.estBuildings.toFixed(1)} total × ${hoveredNode.buildingTicker})` : ""}
+												{hoveredNode.buildingTicker
+													? ` · ~${getDeficitBuildings(hoveredNode).toFixed(1)} to build (${hoveredNode.estBuildings.toFixed(1)} total × ${hoveredNode.buildingTicker})`
+													: ""}
 											</Typography>
-											<Typography variant="caption" color="info.light" fontWeight={700} sx={{ ml: "auto" }}>
+											<Typography
+												variant="caption"
+												color="info.light"
+												fontWeight={700}
+												sx={{ ml: "auto" }}
+											>
 												Click to inspect & choose recipe
 											</Typography>
 										</>
 									) : (
 										<Typography variant="caption" color="text.secondary">
-											Hover to trace full chain · <strong>Click any node</strong> to inspect, pick its recipe, or toggle <strong>Make ↔ Buy CX</strong>.
+											Hover to trace full chain ·{" "}
+											<strong>Click any node</strong> to inspect, pick its
+											recipe, or toggle <strong>Make ↔ Buy CX</strong>.
 										</Typography>
 									)}
 								</Box>
 
 								{/* Expertise Legend */}
-								<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.2, rowGap: 0.4, width: "100%", minWidth: 0 }}>
+								<Box
+									sx={{
+										display: "flex",
+										flexWrap: "wrap",
+										alignItems: "center",
+										columnGap: 1.2,
+										rowGap: 0.4,
+										width: "100%",
+										minWidth: 0,
+									}}
+								>
 									{activeExpertises.map((exp) => (
-										<Stack key={exp} direction="row" spacing={0.5} alignItems="center">
-											<Box sx={{ width: 9, height: 9, borderRadius: "2px", bgcolor: EXPERTISE_COLORS[exp] || "#64748b" }} />
-											<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.68rem" }}>
+										<Stack
+											key={exp}
+											direction="row"
+											spacing={0.5}
+											alignItems="center"
+										>
+											<Box
+												sx={{
+													width: 9,
+													height: 9,
+													borderRadius: "2px",
+													bgcolor: EXPERTISE_COLORS[exp] || "#64748b",
+												}}
+											/>
+											<Typography
+												variant="caption"
+												color="text.secondary"
+												sx={{ fontSize: "0.68rem" }}
+											>
 												{exp}
 											</Typography>
 										</Stack>
 									))}
-									<Typography variant="caption" sx={{ fontSize: "0.66rem", color: "#c084fc", ml: "auto" }}>
+									<Typography
+										variant="caption"
+										sx={{ fontSize: "0.66rem", color: "#c084fc", ml: "auto" }}
+									>
 										★ = Custom recipe
 									</Typography>
 								</Box>
@@ -1428,7 +1980,16 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 
 						{viewMode === "table" && (
 							<>
-								<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.75, width: "100%", minWidth: 0 }}>
+								<Box
+									sx={{
+										display: "flex",
+										flexWrap: "wrap",
+										alignItems: "center",
+										gap: 0.75,
+										width: "100%",
+										minWidth: 0,
+									}}
+								>
 									<TextField
 										size="small"
 										placeholder="Filter ticker, building, expertise…"
@@ -1452,27 +2013,81 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 											color={tableFilter === val ? "primary" : "default"}
 											variant={tableFilter === val ? "filled" : "outlined"}
 											onClick={() => setTableFilter(val)}
-											sx={{ fontWeight: 700, fontSize: "0.66rem", cursor: "pointer" }}
+											sx={{
+												fontWeight: 700,
+												fontSize: "0.66rem",
+												cursor: "pointer",
+											}}
 										/>
 									))}
 								</Box>
-								<TableContainer sx={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 1 }}>
-									<Table size="small" stickyHeader sx={{ width: "100%", tableLayout: "fixed" }}>
+								<TableContainer
+									sx={{
+										flex: 1,
+										minHeight: 0,
+										overflowX: "hidden",
+										overflowY: "auto",
+										border: "1px solid rgba(255,255,255,0.08)",
+										borderRadius: 1,
+									}}
+								>
+									<Table
+										size="small"
+										stickyHeader
+										sx={{ width: "100%", tableLayout: "fixed" }}
+									>
 										<TableHead>
 											<TableRow>
-												<TableCell sx={{ fontWeight: 800, width: 46, px: 0.75 }}>Tier</TableCell>
-												<TableCell sx={{ fontWeight: 800, width: 72, px: 0.75 }}>Mat</TableCell>
-												<TableCell sx={{ fontWeight: 800, px: 0.75 }}>Recipe Used</TableCell>
-												<TableCell align="right" sx={{ fontWeight: 800, width: 68, px: 0.75 }}>Need/d</TableCell>
-												<TableCell align="right" sx={{ fontWeight: 800, width: 74, px: 0.75 }}>Empire</TableCell>
-												<TableCell align="right" sx={{ fontWeight: 800, width: 82, px: 0.75 }}>To Build</TableCell>
-												<TableCell align="right" sx={{ fontWeight: 800, width: 70, px: 0.75 }}>Val/d</TableCell>
-												<TableCell align="center" sx={{ fontWeight: 800, width: 74, px: 0.5 }}>Source</TableCell>
+												<TableCell
+													sx={{ fontWeight: 800, width: 46, px: 0.75 }}
+												>
+													Tier
+												</TableCell>
+												<TableCell
+													sx={{ fontWeight: 800, width: 72, px: 0.75 }}
+												>
+													Mat
+												</TableCell>
+												<TableCell sx={{ fontWeight: 800, px: 0.75 }}>
+													Recipe Used
+												</TableCell>
+												<TableCell
+													align="right"
+													sx={{ fontWeight: 800, width: 68, px: 0.75 }}
+												>
+													Need/d
+												</TableCell>
+												<TableCell
+													align="right"
+													sx={{ fontWeight: 800, width: 74, px: 0.75 }}
+												>
+													Empire
+												</TableCell>
+												<TableCell
+													align="right"
+													sx={{ fontWeight: 800, width: 82, px: 0.75 }}
+												>
+													To Build
+												</TableCell>
+												<TableCell
+													align="right"
+													sx={{ fontWeight: 800, width: 70, px: 0.75 }}
+												>
+													Val/d
+												</TableCell>
+												<TableCell
+													align="center"
+													sx={{ fontWeight: 800, width: 74, px: 0.5 }}
+												>
+													Source
+												</TableCell>
 											</TableRow>
 										</TableHead>
 										<TableBody>
 											{tableRows.map((n) => {
-												const activeRecipe = n.recipeId ? recipeById.get(n.recipeId) : null;
+												const activeRecipe = n.recipeId
+													? recipeById.get(n.recipeId)
+													: null;
 												const deficitB = getDeficitBuildings(n);
 												return (
 													<TableRow
@@ -1482,18 +2097,43 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 														onClick={() => setSelectedTicker(n.ticker)}
 														sx={{ cursor: "pointer" }}
 													>
-														<TableCell sx={{ fontSize: "0.7rem", fontWeight: 700, px: 0.75 }}>D{n.depth}</TableCell>
-														<TableCell sx={{ px: 0.75 }}><MaterialBadge ticker={n.ticker} /></TableCell>
-														<TableCell onClick={(e) => e.stopPropagation()} sx={{ px: 0.75, overflowWrap: "anywhere", wordBreak: "break-word" }}>
-															{n.availableRecipeIds.length > 1 && !n.buyFromCx ? (
+														<TableCell
+															sx={{
+																fontSize: "0.7rem",
+																fontWeight: 700,
+																px: 0.75,
+															}}
+														>
+															D{n.depth}
+														</TableCell>
+														<TableCell sx={{ px: 0.75 }}>
+															<MaterialBadge ticker={n.ticker} />
+														</TableCell>
+														<TableCell
+															onClick={(e) => e.stopPropagation()}
+															sx={{
+																px: 0.75,
+																overflowWrap: "anywhere",
+																wordBreak: "break-word",
+															}}
+														>
+															{n.availableRecipeIds.length > 1 &&
+															!n.buyFromCx ? (
 																<Select
 																	size="small"
 																	fullWidth
 																	value={n.recipeId || ""}
-																	onChange={(e) => handleSelectRecipe(n.ticker, String(e.target.value))}
+																	onChange={(e) =>
+																		handleSelectRecipe(
+																			n.ticker,
+																			String(e.target.value),
+																		)
+																	}
 																	sx={{
 																		fontSize: "0.68rem",
-																		color: selectedRecipeByTicker[n.ticker] ? "#d8b4fe" : undefined,
+																		color: selectedRecipeByTicker[n.ticker]
+																			? "#d8b4fe"
+																			: undefined,
 																		"& .MuiSelect-select": {
 																			whiteSpace: "normal",
 																			wordBreak: "break-word",
@@ -1506,14 +2146,33 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 																		const r = recipeById.get(rid);
 																		if (!r) return null;
 																		return (
-																			<MenuItem key={rid} value={rid} sx={{ fontSize: "0.7rem", whiteSpace: "normal", maxWidth: 420 }}>
-																				{getRecipeBldg(r)}: {formatRecipeFormula(r)}
+																			<MenuItem
+																				key={rid}
+																				value={rid}
+																				sx={{
+																					fontSize: "0.7rem",
+																					whiteSpace: "normal",
+																					maxWidth: 420,
+																				}}
+																			>
+																				{getRecipeBldg(r)}:{" "}
+																				{formatRecipeFormula(r)}
 																			</MenuItem>
 																		);
 																	})}
 																</Select>
 															) : (
-																<Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: "0.68rem", whiteSpace: "normal", wordBreak: "break-word", lineHeight: 1.25 }}>
+																<Typography
+																	variant="caption"
+																	color="text.secondary"
+																	sx={{
+																		display: "block",
+																		fontSize: "0.68rem",
+																		whiteSpace: "normal",
+																		wordBreak: "break-word",
+																		lineHeight: 1.25,
+																	}}
+																>
 																	{n.buyFromCx
 																		? "Purchased from CX"
 																		: activeRecipe
@@ -1522,30 +2181,92 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 																</Typography>
 															)}
 														</TableCell>
-														<TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 700, fontSize: "0.71rem", px: 0.75, overflowWrap: "anywhere" }}>
+														<TableCell
+															align="right"
+															sx={{
+																fontVariantNumeric: "tabular-nums",
+																fontWeight: 700,
+																fontSize: "0.71rem",
+																px: 0.75,
+																overflowWrap: "anywhere",
+															}}
+														>
 															{formatCompactQty(n.totalQtyPerDay)}
 														</TableCell>
-														<TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums", fontSize: "0.71rem", px: 0.75, overflowWrap: "anywhere", color: n.coverageStatus === "covered" ? "success.main" : n.coverageStatus === "partial" ? "warning.main" : "error.main" }}>
-															{n.empireNetPerDay >= 0 ? "+" : ""}{formatCompactQty(n.empireNetPerDay)}
+														<TableCell
+															align="right"
+															sx={{
+																fontVariantNumeric: "tabular-nums",
+																fontSize: "0.71rem",
+																px: 0.75,
+																overflowWrap: "anywhere",
+																color:
+																	n.coverageStatus === "covered"
+																		? "success.main"
+																		: n.coverageStatus === "partial"
+																			? "warning.main"
+																			: "error.main",
+															}}
+														>
+															{n.empireNetPerDay >= 0 ? "+" : ""}
+															{formatCompactQty(n.empireNetPerDay)}
 														</TableCell>
-														<TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums", fontSize: "0.7rem", px: 0.75, wordBreak: "break-word", fontWeight: deficitB > 0 ? 700 : 400 }}>
+														<TableCell
+															align="right"
+															sx={{
+																fontVariantNumeric: "tabular-nums",
+																fontSize: "0.7rem",
+																px: 0.75,
+																wordBreak: "break-word",
+																fontWeight: deficitB > 0 ? 700 : 400,
+															}}
+														>
 															{n.buildingTicker && !n.buyFromCx
 																? deficitB > 0.04
 																	? `${deficitB.toFixed(1)}× ${n.buildingTicker}`
 																	: "0 (ok)"
 																: "—"}
 														</TableCell>
-														<TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums", fontSize: "0.71rem", px: 0.75, overflowWrap: "anywhere" }}>
+														<TableCell
+															align="right"
+															sx={{
+																fontVariantNumeric: "tabular-nums",
+																fontSize: "0.71rem",
+																px: 0.75,
+																overflowWrap: "anywhere",
+															}}
+														>
 															${formatCompactCurrency(n.dailyValue)}
 														</TableCell>
-														<TableCell align="center" onClick={(e) => e.stopPropagation()} sx={{ px: 0.5 }}>
+														<TableCell
+															align="center"
+															onClick={(e) => e.stopPropagation()}
+															sx={{ px: 0.5 }}
+														>
 															<Chip
 																size="small"
-																label={n.buyFromCx ? "BUY CX" : n.isRaw ? "RAW" : "MAKE"}
-																color={n.buyFromCx ? "info" : n.isRaw ? "warning" : "success"}
+																label={
+																	n.buyFromCx
+																		? "BUY CX"
+																		: n.isRaw
+																			? "RAW"
+																			: "MAKE"
+																}
+																color={
+																	n.buyFromCx
+																		? "info"
+																		: n.isRaw
+																			? "warning"
+																			: "success"
+																}
 																variant={n.buyFromCx ? "filled" : "outlined"}
 																onClick={() => toggleBuyCx(n.ticker)}
-																sx={{ height: 20, fontSize: "0.61rem", fontWeight: 800, cursor: "pointer" }}
+																sx={{
+																	height: 20,
+																	fontSize: "0.61rem",
+																	fontWeight: 800,
+																	cursor: "pointer",
+																}}
 															/>
 														</TableCell>
 													</TableRow>
@@ -1558,20 +2279,55 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 						)}
 
 						{viewMode === "action" && (
-							<Box sx={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto", display: "flex", flexDirection: "column", gap: 1.25, pr: 0.5 }}>
+							<Box
+								sx={{
+									flex: 1,
+									minHeight: 0,
+									overflowX: "hidden",
+									overflowY: "auto",
+									display: "flex",
+									flexDirection: "column",
+									gap: 1.25,
+									pr: 0.5,
+								}}
+							>
 								{/* 1. What Needs Building (grouped by building) */}
-								<Paper variant="outlined" sx={{ p: 1.25, bgcolor: "rgba(15,23,42,0.45)", borderColor: "rgba(148,163,184,0.2)" }}>
-									<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 0.5, mb: 1 }}>
+								<Paper
+									variant="outlined"
+									sx={{
+										p: 1.25,
+										bgcolor: "rgba(15,23,42,0.45)",
+										borderColor: "rgba(148,163,184,0.2)",
+									}}
+								>
+									<Box
+										sx={{
+											display: "flex",
+											flexWrap: "wrap",
+											alignItems: "center",
+											justifyContent: "space-between",
+											gap: 0.5,
+											mb: 1,
+										}}
+									>
 										<Typography variant="subtitle2" fontWeight={800}>
-											1. Needs Building ({actionPlan.groups.length} building types · ~{actionPlan.totalDeficitBldgs.toFixed(1)} bldgs @ {effPctLabel})
+											1. Needs Building ({actionPlan.groups.length} building
+											types · ~{actionPlan.totalDeficitBldgs.toFixed(1)} bldgs @{" "}
+											{effPctLabel})
 										</Typography>
 										<Typography variant="caption" color="text.secondary">
-											Groups ≤ 3 bldgs can often be mixed into an existing base to save permits
+											Groups ≤ 3 bldgs can often be mixed into an existing base
+											to save permits
 										</Typography>
 									</Box>
 									{actionPlan.groups.length === 0 ? (
-										<Typography variant="caption" color="success.main" fontWeight={700}>
-											Everything is either covered by your empire or set to Buy CX!
+										<Typography
+											variant="caption"
+											color="success.main"
+											fontWeight={700}
+										>
+											Everything is either covered by your empire or set to Buy
+											CX!
 										</Typography>
 									) : (
 										<Stack spacing={0.85}>
@@ -1585,28 +2341,67 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 														bgcolor: "rgba(9,11,20,0.6)",
 													}}
 												>
-													<Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
-														<Typography variant="caption" fontWeight={800} sx={{ color: g.color }}>
+													<Stack
+														direction="row"
+														alignItems="center"
+														spacing={1}
+														sx={{ mb: 0.5 }}
+													>
+														<Typography
+															variant="caption"
+															fontWeight={800}
+															sx={{ color: g.color }}
+														>
 															{g.building}
 														</Typography>
-														<Typography variant="caption" color="text.secondary">
-															{g.expertise} · ~{Math.ceil(g.totalBldgs)} bldgs ({g.totalBldgs.toFixed(1)} exact)
+														<Typography
+															variant="caption"
+															color="text.secondary"
+														>
+															{g.expertise} · ~{Math.ceil(g.totalBldgs)} bldgs (
+															{g.totalBldgs.toFixed(1)} exact)
 														</Typography>
 														{g.totalBldgs <= 3 && (
 															<Tooltip title="Small footprint — consider mixing into an existing base (saves a 500-area permit; keeps WF 100% + experts, skips CoGC +25%)">
-																<Chip size="small" variant="outlined" label="Mixable" color="warning" sx={{ height: 17, fontSize: "0.56rem", fontWeight: 800 }} />
+																<Chip
+																	size="small"
+																	variant="outlined"
+																	label="Mixable"
+																	color="warning"
+																	sx={{
+																		height: 17,
+																		fontSize: "0.56rem",
+																		fontWeight: 800,
+																	}}
+																/>
 															</Tooltip>
 														)}
 													</Stack>
-													<Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.6, width: "100%", minWidth: 0 }}>
+													<Box
+														sx={{
+															display: "flex",
+															flexWrap: "wrap",
+															gap: 0.6,
+															width: "100%",
+															minWidth: 0,
+														}}
+													>
 														{g.items.map((n) => (
 															<Chip
 																key={n.ticker}
 																size="small"
 																onClick={() => setSelectedTicker(n.ticker)}
 																label={`${n.ticker} · ${getDeficitBuildings(n).toFixed(1)}× (${formatCompactQty(getDeficitQty(n))}/d short)`}
-																color={selectedTicker === n.ticker ? "primary" : "default"}
-																variant={selectedRecipeByTicker[n.ticker] ? "filled" : "outlined"}
+																color={
+																	selectedTicker === n.ticker
+																		? "primary"
+																		: "default"
+																}
+																variant={
+																	selectedRecipeByTicker[n.ticker]
+																		? "filled"
+																		: "outlined"
+																}
 																sx={{
 																	height: 24,
 																	flexShrink: 0,
@@ -1614,7 +2409,9 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 																	fontSize: "0.66rem",
 																	fontWeight: 700,
 																	cursor: "pointer",
-																	borderColor: selectedRecipeByTicker[n.ticker] ? "#c084fc" : undefined,
+																	borderColor: selectedRecipeByTicker[n.ticker]
+																		? "#c084fc"
+																		: undefined,
 																}}
 															/>
 														))}
@@ -1626,21 +2423,55 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								</Paper>
 
 								{/* 2. Marked Buy from CX */}
-								<Paper variant="outlined" sx={{ p: 1.25, bgcolor: "rgba(15,23,42,0.45)", borderColor: "rgba(56,189,248,0.28)" }}>
-									<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 0.5, mb: 0.75 }}>
-										<Typography variant="subtitle2" fontWeight={800} color="info.light">
+								<Paper
+									variant="outlined"
+									sx={{
+										p: 1.25,
+										bgcolor: "rgba(15,23,42,0.45)",
+										borderColor: "rgba(56,189,248,0.28)",
+									}}
+								>
+									<Box
+										sx={{
+											display: "flex",
+											flexWrap: "wrap",
+											alignItems: "center",
+											justifyContent: "space-between",
+											gap: 0.5,
+											mb: 0.75,
+										}}
+									>
+										<Typography
+											variant="subtitle2"
+											fontWeight={800}
+											color="info.light"
+										>
 											2. Buy from CX ({actionPlan.buyList.length})
 										</Typography>
-										<Button size="small" variant="outlined" startIcon={<ContentCopyIcon fontSize="small" />} onClick={handleCopyMissingXit}>
+										<Button
+											size="small"
+											variant="outlined"
+											startIcon={<ContentCopyIcon fontSize="small" />}
+											onClick={handleCopyMissingXit}
+										>
 											Copy Missing XIT
 										</Button>
 									</Box>
 									{actionPlan.buyList.length === 0 ? (
 										<Typography variant="caption" color="text.secondary">
-											No materials marked Buy CX yet — click any node and pick &quot;Buy from CX&quot; to outsource it.
+											No materials marked Buy CX yet — click any node and pick
+											&quot;Buy from CX&quot; to outsource it.
 										</Typography>
 									) : (
-										<Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.6, width: "100%", minWidth: 0 }}>
+										<Box
+											sx={{
+												display: "flex",
+												flexWrap: "wrap",
+												gap: 0.6,
+												width: "100%",
+												minWidth: 0,
+											}}
+										>
 											{actionPlan.buyList.map((n) => (
 												<Chip
 													key={n.ticker}
@@ -1664,19 +2495,51 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								</Paper>
 
 								{/* 3. Already Covered */}
-								<Paper variant="outlined" sx={{ p: 1.25, bgcolor: "rgba(15,23,42,0.35)", borderColor: "rgba(16,185,129,0.28)" }}>
-									<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 0.5 }}>
-										<Typography variant="subtitle2" fontWeight={800} color="success.main">
+								<Paper
+									variant="outlined"
+									sx={{
+										p: 1.25,
+										bgcolor: "rgba(15,23,42,0.35)",
+										borderColor: "rgba(16,185,129,0.28)",
+									}}
+								>
+									<Box
+										sx={{
+											display: "flex",
+											flexWrap: "wrap",
+											alignItems: "center",
+											justifyContent: "space-between",
+											gap: 0.5,
+										}}
+									>
+										<Typography
+											variant="subtitle2"
+											fontWeight={800}
+											color="success.main"
+										>
 											3. Already Covered by Empire ({actionPlan.covered.length})
 										</Typography>
 										{actionPlan.covered.length > 0 && (
-											<Button size="small" onClick={() => setShowCoveredAction((v) => !v)} sx={{ fontSize: "0.66rem" }}>
+											<Button
+												size="small"
+												onClick={() => setShowCoveredAction((v) => !v)}
+												sx={{ fontSize: "0.66rem" }}
+											>
 												{showCoveredAction ? "Hide" : "Show"}
 											</Button>
 										)}
 									</Box>
 									{showCoveredAction && actionPlan.covered.length > 0 && (
-										<Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, width: "100%", minWidth: 0, mt: 0.75 }}>
+										<Box
+											sx={{
+												display: "flex",
+												flexWrap: "wrap",
+												gap: 0.5,
+												width: "100%",
+												minWidth: 0,
+												mt: 0.75,
+											}}
+										>
 											{actionPlan.covered.map((n) => (
 												<Chip
 													key={n.ticker}
@@ -1685,7 +2548,13 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 													variant="outlined"
 													label={`${n.ticker} (+${formatCompactQty(n.empireNetPerDay)}/d)`}
 													onClick={() => setSelectedTicker(n.ticker)}
-													sx={{ height: 24, flexShrink: 0, "& .MuiChip-label": { whiteSpace: "nowrap" }, fontSize: "0.65rem", fontWeight: 700 }}
+													sx={{
+														height: 24,
+														flexShrink: 0,
+														"& .MuiChip-label": { whiteSpace: "nowrap" },
+														fontSize: "0.65rem",
+														fontWeight: 700,
+													}}
 												/>
 											))}
 										</Box>
@@ -1710,38 +2579,127 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								overflow: "hidden",
 							}}
 						>
-							<Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, px: 1.25, py: 0.9, borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
-								<Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.75, minWidth: 0 }}>
+							<Box
+								sx={{
+									display: "flex",
+									alignItems: "center",
+									justifyContent: "space-between",
+									gap: 1,
+									px: 1.25,
+									py: 0.9,
+									borderBottom: "1px solid rgba(255,255,255,0.08)",
+								}}
+							>
+								<Box
+									sx={{
+										display: "flex",
+										flexWrap: "wrap",
+										alignItems: "center",
+										gap: 0.75,
+										minWidth: 0,
+									}}
+								>
 									<MaterialBadge ticker={selectedNode.ticker} />
-									<Chip size="small" label={`D${selectedNode.depth}`} sx={{ height: 18, fontSize: "0.62rem", fontWeight: 800 }} />
+									<Chip
+										size="small"
+										label={`D${selectedNode.depth}`}
+										sx={{ height: 18, fontSize: "0.62rem", fontWeight: 800 }}
+									/>
 									<Chip
 										size="small"
 										label={selectedNode.coverageStatus.toUpperCase()}
-										color={selectedNode.coverageStatus === "covered" ? "success" : selectedNode.coverageStatus === "partial" ? "warning" : "error"}
+										color={
+											selectedNode.coverageStatus === "covered"
+												? "success"
+												: selectedNode.coverageStatus === "partial"
+													? "warning"
+													: "error"
+										}
 										sx={{ height: 18, fontSize: "0.6rem", fontWeight: 800 }}
 									/>
 								</Box>
-								<IconButton size="small" onClick={() => setSelectedTicker(null)}>
+								<IconButton
+									size="small"
+									onClick={() => setSelectedTicker(null)}
+								>
 									<CloseIcon sx={{ fontSize: 16 }} />
 								</IconButton>
 							</Box>
 
-							<Box sx={{ flex: 1, overflowX: "hidden", overflowY: "auto", p: 1.25, display: "flex", flexDirection: "column", gap: 1.25 }}>
+							<Box
+								sx={{
+									flex: 1,
+									overflowX: "hidden",
+									overflowY: "auto",
+									p: 1.25,
+									display: "flex",
+									flexDirection: "column",
+									gap: 1.25,
+								}}
+							>
 								{/* Stats Grid */}
-								<Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.75 }}>
+								<Box
+									sx={{
+										display: "grid",
+										gridTemplateColumns: "1fr 1fr",
+										gap: 0.75,
+									}}
+								>
 									{[
-										["Need / Day", formatCompactQty(selectedNode.totalQtyPerDay)],
-										["Empire Net / Day", `${selectedNode.empireNetPerDay >= 0 ? "+" : ""}${formatCompactQty(selectedNode.empireNetPerDay)}`],
-										["Short / Day", formatCompactQty(getDeficitQty(selectedNode))],
-										["Daily Value", `$${formatCompactCurrency(selectedNode.dailyValue)}`],
-										["Total Bldgs", selectedNode.buildingTicker && !selectedNode.buyFromCx ? `${selectedNode.estBuildings.toFixed(1)}× ${selectedNode.buildingTicker}` : "—"],
-										["To Build", selectedNode.buildingTicker && !selectedNode.buyFromCx ? `${getDeficitBuildings(selectedNode).toFixed(1)}× ${selectedNode.buildingTicker}` : "—"],
+										[
+											"Need / Day",
+											formatCompactQty(selectedNode.totalQtyPerDay),
+										],
+										[
+											"Empire Net / Day",
+											`${selectedNode.empireNetPerDay >= 0 ? "+" : ""}${formatCompactQty(selectedNode.empireNetPerDay)}`,
+										],
+										[
+											"Short / Day",
+											formatCompactQty(getDeficitQty(selectedNode)),
+										],
+										[
+											"Daily Value",
+											`$${formatCompactCurrency(selectedNode.dailyValue)}`,
+										],
+										[
+											"Total Bldgs",
+											selectedNode.buildingTicker && !selectedNode.buyFromCx
+												? `${selectedNode.estBuildings.toFixed(1)}× ${selectedNode.buildingTicker}`
+												: "—",
+										],
+										[
+											"To Build",
+											selectedNode.buildingTicker && !selectedNode.buyFromCx
+												? `${getDeficitBuildings(selectedNode).toFixed(1)}× ${selectedNode.buildingTicker}`
+												: "—",
+										],
 									].map(([lbl, val]) => (
-										<Box key={lbl} sx={{ p: 0.65, borderRadius: 1, bgcolor: "rgba(9,11,20,0.65)", border: "1px solid rgba(255,255,255,0.06)" }}>
-											<Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: "0.62rem" }}>
+										<Box
+											key={lbl}
+											sx={{
+												p: 0.65,
+												borderRadius: 1,
+												bgcolor: "rgba(9,11,20,0.65)",
+												border: "1px solid rgba(255,255,255,0.06)",
+											}}
+										>
+											<Typography
+												variant="caption"
+												color="text.secondary"
+												sx={{ display: "block", fontSize: "0.62rem" }}
+											>
 												{lbl}
 											</Typography>
-											<Typography variant="caption" fontWeight={800} sx={{ display: "block", fontSize: "0.75rem", fontVariantNumeric: "tabular-nums" }}>
+											<Typography
+												variant="caption"
+												fontWeight={800}
+												sx={{
+													display: "block",
+													fontSize: "0.75rem",
+													fontVariantNumeric: "tabular-nums",
+												}}
+											>
 												{val}
 											</Typography>
 										</Box>
@@ -1750,7 +2708,17 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 
 								{/* Sourcing Toggle */}
 								<Box>
-									<Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ display: "block", mb: 0.5, fontSize: "0.64rem", letterSpacing: 0.5 }}>
+									<Typography
+										variant="caption"
+										fontWeight={800}
+										color="text.secondary"
+										sx={{
+											display: "block",
+											mb: 0.5,
+											fontSize: "0.64rem",
+											letterSpacing: 0.5,
+										}}
+									>
 										SOURCING
 									</Typography>
 									<ToggleButtonGroup
@@ -1760,13 +2728,22 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 										value={selectedNode.buyFromCx ? "cx" : "make"}
 										onChange={(_, v) => {
 											if (v === "cx") setNodeBuyCx(selectedNode.ticker, true);
-											if (v === "make") setNodeBuyCx(selectedNode.ticker, false);
+											if (v === "make")
+												setNodeBuyCx(selectedNode.ticker, false);
 										}}
 									>
-										<ToggleButton value="make" sx={{ py: 0.4, fontSize: "0.68rem", fontWeight: 700 }}>
-											{selectedNode.isRaw ? "Extract / Make" : "Make Internally"}
+										<ToggleButton
+											value="make"
+											sx={{ py: 0.4, fontSize: "0.68rem", fontWeight: 700 }}
+										>
+											{selectedNode.isRaw
+												? "Extract / Make"
+												: "Make Internally"}
 										</ToggleButton>
-										<ToggleButton value="cx" sx={{ py: 0.4, fontSize: "0.68rem", fontWeight: 700 }}>
+										<ToggleButton
+											value="cx"
+											sx={{ py: 0.4, fontSize: "0.68rem", fontWeight: 700 }}
+										>
 											Buy from CX
 										</ToggleButton>
 									</ToggleButtonGroup>
@@ -1775,8 +2752,21 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								{/* Recipe Picker */}
 								{selectedNode.availableRecipeIds.length > 0 && (
 									<Box>
-										<Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 0.5 }}>
-											<Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ fontSize: "0.64rem", letterSpacing: 0.5 }}>
+										<Box
+											sx={{
+												display: "flex",
+												alignItems: "center",
+												justifyContent: "space-between",
+												gap: 1,
+												mb: 0.5,
+											}}
+										>
+											<Typography
+												variant="caption"
+												fontWeight={800}
+												color="text.secondary"
+												sx={{ fontSize: "0.64rem", letterSpacing: 0.5 }}
+											>
 												RECIPES ({selectedNode.availableRecipeIds.length})
 											</Typography>
 											{selectedRecipeByTicker[selectedNode.ticker] && (
@@ -1799,30 +2789,71 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 											{selectedNode.availableRecipeIds.map((rid) => {
 												const r = recipeById.get(rid);
 												if (!r) return null;
-												const isActive = selectedNode.recipeId === rid && !selectedNode.buyFromCx;
+												const isActive =
+													selectedNode.recipeId === rid &&
+													!selectedNode.buyFromCx;
 												const bldg = getRecipeBldg(r);
 												return (
 													<Box
 														key={rid}
-														onClick={() => handleSelectRecipe(selectedNode.ticker, rid)}
+														onClick={() =>
+															handleSelectRecipe(selectedNode.ticker, rid)
+														}
 														sx={{
 															p: 0.75,
 															borderRadius: 1,
 															cursor: "pointer",
-															bgcolor: isActive ? "rgba(123,104,238,0.18)" : "rgba(9,11,20,0.55)",
-															border: isActive ? "1px solid #a78bfa" : "1px solid rgba(255,255,255,0.08)",
+															bgcolor: isActive
+																? "rgba(123,104,238,0.18)"
+																: "rgba(9,11,20,0.55)",
+															border: isActive
+																? "1px solid #a78bfa"
+																: "1px solid rgba(255,255,255,0.08)",
 															"&:hover": { borderColor: "#7dd3fc" },
 														}}
 													>
-														<Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 0.25 }}>
-															<Typography variant="caption" fontWeight={800} sx={{ fontSize: "0.7rem" }}>
-																{bldg || "RAW"} · {formatDurationShort(r.duration)}
+														<Box
+															sx={{
+																display: "flex",
+																alignItems: "center",
+																justifyContent: "space-between",
+																gap: 1,
+																mb: 0.25,
+															}}
+														>
+															<Typography
+																variant="caption"
+																fontWeight={800}
+																sx={{ fontSize: "0.7rem" }}
+															>
+																{bldg || "RAW"} ·{" "}
+																{formatDurationShort(r.duration)}
 															</Typography>
 															{isActive && (
-																<Chip size="small" label="ACTIVE" color="primary" sx={{ height: 16, fontSize: "0.56rem", fontWeight: 800, flexShrink: 0 }} />
+																<Chip
+																	size="small"
+																	label="ACTIVE"
+																	color="primary"
+																	sx={{
+																		height: 16,
+																		fontSize: "0.56rem",
+																		fontWeight: 800,
+																		flexShrink: 0,
+																	}}
+																/>
 															)}
 														</Box>
-														<Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: "0.67rem", lineHeight: 1.35, whiteSpace: "normal", wordBreak: "break-word" }}>
+														<Typography
+															variant="caption"
+															color="text.secondary"
+															sx={{
+																display: "block",
+																fontSize: "0.67rem",
+																lineHeight: 1.35,
+																whiteSpace: "normal",
+																wordBreak: "break-word",
+															}}
+														>
 															{formatRecipeFormula(r)}
 														</Typography>
 													</Box>
@@ -1835,29 +2866,73 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								{/* Connected Dependencies Quick-Jump */}
 								{(outAdj.get(selectedNode.ticker)?.length || 0) > 0 && (
 									<Box>
-										<Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ display: "block", mb: 0.45, fontSize: "0.64rem", letterSpacing: 0.5 }}>
+										<Typography
+											variant="caption"
+											fontWeight={800}
+											color="text.secondary"
+											sx={{
+												display: "block",
+												mb: 0.45,
+												fontSize: "0.64rem",
+												letterSpacing: 0.5,
+											}}
+										>
 											REQUIRES (CLICK TO JUMP)
 										</Typography>
-										<Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.45, width: "100%", minWidth: 0 }}>
+										<Box
+											sx={{
+												display: "flex",
+												flexWrap: "wrap",
+												gap: 0.45,
+												width: "100%",
+												minWidth: 0,
+											}}
+										>
 											{(outAdj.get(selectedNode.ticker) || []).map((t) => (
 												<Chip
 													key={t}
 													size="small"
 													label={t}
 													onClick={() => setSelectedTicker(t)}
-													sx={{ height: 22, flexShrink: 0, fontSize: "0.64rem", fontWeight: 700, cursor: "pointer" }}
+													sx={{
+														height: 22,
+														flexShrink: 0,
+														fontSize: "0.64rem",
+														fontWeight: 700,
+														cursor: "pointer",
+													}}
 												/>
 											))}
 										</Box>
 									</Box>
 								)}
 
-								{(inAdj.get(selectedNode.ticker)?.filter((t) => t !== "BUNDLE_ROOT").length || 0) > 0 && (
+								{(inAdj
+									.get(selectedNode.ticker)
+									?.filter((t) => t !== "BUNDLE_ROOT").length || 0) > 0 && (
 									<Box>
-										<Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ display: "block", mb: 0.45, fontSize: "0.64rem", letterSpacing: 0.5 }}>
+										<Typography
+											variant="caption"
+											fontWeight={800}
+											color="text.secondary"
+											sx={{
+												display: "block",
+												mb: 0.45,
+												fontSize: "0.64rem",
+												letterSpacing: 0.5,
+											}}
+										>
 											USED BY
 										</Typography>
-										<Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.45, width: "100%", minWidth: 0 }}>
+										<Box
+											sx={{
+												display: "flex",
+												flexWrap: "wrap",
+												gap: 0.45,
+												width: "100%",
+												minWidth: 0,
+											}}
+										>
 											{(inAdj.get(selectedNode.ticker) || [])
 												.filter((t) => t !== "BUNDLE_ROOT")
 												.map((t) => (
@@ -1867,7 +2942,13 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 														variant="outlined"
 														label={t}
 														onClick={() => setSelectedTicker(t)}
-														sx={{ height: 22, flexShrink: 0, fontSize: "0.64rem", fontWeight: 700, cursor: "pointer" }}
+														sx={{
+															height: 22,
+															flexShrink: 0,
+															fontSize: "0.64rem",
+															fontWeight: 700,
+															cursor: "pointer",
+														}}
 													/>
 												))}
 										</Box>
@@ -1881,9 +2962,18 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 
 			<Divider />
 
-			<DialogActions sx={{ px: 2, py: 0.9, justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
+			<DialogActions
+				sx={{
+					px: 2,
+					py: 0.9,
+					justifyContent: "space-between",
+					flexWrap: "wrap",
+					gap: 1,
+				}}
+			>
 				<Typography variant="caption" color="text.secondary">
-					Recipe & Buy-CX choices are auto-saved per plan/preset in your browser.
+					Recipe & Buy-CX choices are auto-saved per plan/preset in your
+					browser.
 				</Typography>
 				<Stack direction="row" spacing={1}>
 					<Button
@@ -1904,40 +2994,53 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 					>
 						Copy Raw XIT
 					</Button>
-					{canCreateSector && onAddToSector && existingSectors.length > 0 && (() => {
-						const targeted = targetSectorId
-							? existingSectors.find((s) => s.id === targetSectorId) || null
-							: null;
-						return targeted ? (
-							<Button
-								size="small"
-								variant="contained"
-								color="info"
-								startIcon={<AddCircleOutlineIcon fontSize="small" />}
-								onClick={() => handleAddToExistingSector(targeted.id)}
-							>
-								Add "{chainLabel}" to "{targeted.name}"
-							</Button>
-						) : (
-							<Select
-								size="small"
-								displayEmpty
-								value=""
-								renderValue={() => "+ Add to Sector…"}
-								onChange={(e) => {
-									const sid = String(e.target.value);
-									if (sid) handleAddToExistingSector(sid);
-								}}
-								sx={{ height: 30, minWidth: 165, fontSize: "0.74rem", fontWeight: 700, borderColor: "rgba(56,189,248,0.45)" }}
-							>
-								{existingSectors.map((sec) => (
-									<MenuItem key={sec.id} value={sec.id} sx={{ fontSize: "0.74rem" }}>
-										Add to "{sec.name}"
-									</MenuItem>
-								))}
-							</Select>
-						);
-					})()}
+					{canCreateSector &&
+						onAddToSector &&
+						existingSectors.length > 0 &&
+						(() => {
+							const targeted = targetSectorId
+								? existingSectors.find((s) => s.id === targetSectorId) || null
+								: null;
+							return targeted ? (
+								<Button
+									size="small"
+									variant="contained"
+									color="info"
+									startIcon={<AddCircleOutlineIcon fontSize="small" />}
+									onClick={() => handleAddToExistingSector(targeted.id)}
+								>
+									Add "{chainLabel}" to "{targeted.name}"
+								</Button>
+							) : (
+								<Select
+									size="small"
+									displayEmpty
+									value=""
+									renderValue={() => "+ Add to Sector…"}
+									onChange={(e) => {
+										const sid = String(e.target.value);
+										if (sid) handleAddToExistingSector(sid);
+									}}
+									sx={{
+										height: 30,
+										minWidth: 165,
+										fontSize: "0.74rem",
+										fontWeight: 700,
+										borderColor: "rgba(56,189,248,0.45)",
+									}}
+								>
+									{existingSectors.map((sec) => (
+										<MenuItem
+											key={sec.id}
+											value={sec.id}
+											sx={{ fontSize: "0.74rem" }}
+										>
+											Add to "{sec.name}"
+										</MenuItem>
+									))}
+								</Select>
+							);
+						})()}
 					{canCreateSector && onCreateSector && (
 						<Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
 							<TextField
@@ -1947,7 +3050,14 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								value={customSectorName}
 								onChange={(e) => setCustomSectorName(e.target.value)}
 								InputLabelProps={{ shrink: true }}
-								sx={{ width: 155, "& .MuiInputBase-input": { py: 0.45, px: 0.8, fontSize: "0.72rem" } }}
+								sx={{
+									width: 155,
+									"& .MuiInputBase-input": {
+										py: 0.45,
+										px: 0.8,
+										fontSize: "0.72rem",
+									},
+								}}
 							/>
 							<Button
 								size="small"
@@ -1955,7 +3065,8 @@ export const ChainBuilderDialog: React.FC<ChainBuilderDialogProps> = ({
 								startIcon={<AddCircleOutlineIcon fontSize="small" />}
 								onClick={handleCreateSector}
 							>
-								Create Sector "{customSectorName.trim() || `${chainLabel} Chain`}"
+								Create Sector "
+								{customSectorName.trim() || `${chainLabel} Chain`}"
 							</Button>
 						</Stack>
 					)}

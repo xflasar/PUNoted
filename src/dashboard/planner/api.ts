@@ -13,7 +13,10 @@ import type {
 	UserSearchResult,
 } from "./types";
 
-async function parseJsonOrThrow<T>(res: Response, fallbackMsg: string): Promise<T> {
+async function parseJsonOrThrow<T>(
+	res: Response,
+	fallbackMsg: string,
+): Promise<T> {
 	if (!res.ok) {
 		let detail: any = fallbackMsg;
 		try {
@@ -34,7 +37,10 @@ async function parseJsonOrThrow<T>(res: Response, fallbackMsg: string): Promise<
 
 export async function fetchPlannerBootstrap(): Promise<PlannerBootstrap> {
 	const res = await fetchClient("/internal/planner/bootstrap");
-	const json = await parseJsonOrThrow<any>(res, "Failed to load planner bootstrap");
+	const json = await parseJsonOrThrow<any>(
+		res,
+		"Failed to load planner bootstrap",
+	);
 	return {
 		hq: json.hq || null,
 		empires: json.empires || [],
@@ -46,7 +52,10 @@ export async function fetchPlannerBootstrap(): Promise<PlannerBootstrap> {
 
 export async function fetchPlannerPlanetsCatalog(): Promise<PlannerPlanetsCatalog> {
 	const res = await fetchClient("/internal/planner/planets");
-	const json = await parseJsonOrThrow<any>(res, "Failed to load planets catalog");
+	const json = await parseJsonOrThrow<any>(
+		res,
+		"Failed to load planets catalog",
+	);
 	return {
 		planets: json.planets || [],
 		systems: json.systems || [],
@@ -103,11 +112,17 @@ export async function upsertEmpireMemberApi(
 	empireId: string,
 	payload: { accountid?: string; username?: string; role: "viewer" | "editor" },
 ): Promise<PlannerMember[]> {
-	const res = await fetchClient(`/internal/planner/empires/${empireId}/members`, {
-		method: "POST",
-		body: JSON.stringify(payload),
-	});
-	const json = await parseJsonOrThrow<any>(res, "Failed to update empire member");
+	const res = await fetchClient(
+		`/internal/planner/empires/${empireId}/members`,
+		{
+			method: "POST",
+			body: JSON.stringify(payload),
+		},
+	);
+	const json = await parseJsonOrThrow<any>(
+		res,
+		"Failed to update empire member",
+	);
 	return json.members || [];
 }
 
@@ -128,7 +143,9 @@ export async function fetchPlanApi(planId: string): Promise<BasePlanRecord> {
 	return json.plan;
 }
 
-export async function fetchPublicPlanApi(planId: string): Promise<BasePlanRecord> {
+export async function fetchPublicPlanApi(
+	planId: string,
+): Promise<BasePlanRecord> {
 	const res = await fetch(`${API_BASE_URL}public/planner/plans/${planId}`);
 	const json = await parseJsonOrThrow<any>(
 		res,
@@ -219,7 +236,10 @@ export async function fetchPlanVersionsApi(
 	planId: string,
 ): Promise<PlanVersionRecord[]> {
 	const res = await fetchClient(`/internal/planner/plans/${planId}/versions`);
-	const json = await parseJsonOrThrow<any>(res, "Failed to load version history");
+	const json = await parseJsonOrThrow<any>(
+		res,
+		"Failed to load version history",
+	);
 	return json.versions || [];
 }
 
@@ -227,8 +247,13 @@ export async function fetchPlanVersionApi(
 	planId: string,
 	versionId: string,
 ): Promise<PlanVersionRecord & { plan_data: Partial<PlanDataPayload> }> {
-	const res = await fetchClient(`/internal/planner/plans/${planId}/versions/${versionId}`);
-	const json = await parseJsonOrThrow<any>(res, "Failed to load version snapshot");
+	const res = await fetchClient(
+		`/internal/planner/plans/${planId}/versions/${versionId}`,
+	);
+	const json = await parseJsonOrThrow<any>(
+		res,
+		"Failed to load version snapshot",
+	);
 	return json.version;
 }
 
@@ -257,10 +282,10 @@ export async function respondSectorInviteApi(
 			body: JSON.stringify({ action }),
 		},
 	);
-	const json = await parseJsonOrThrow<{ success: boolean; chainSettings: EmpireChainSettings }>(
-		res,
-		"Failed to respond to sector invite",
-	);
+	const json = await parseJsonOrThrow<{
+		success: boolean;
+		chainSettings: EmpireChainSettings;
+	}>(res, "Failed to respond to sector invite");
 	return json.chainSettings;
 }
 
@@ -281,10 +306,10 @@ export async function respondSectorSlotApi(
 			body: JSON.stringify({ action, planId, planName, amount }),
 		},
 	);
-	const json = await parseJsonOrThrow<{ success: boolean; chainSettings: EmpireChainSettings }>(
-		res,
-		"Failed to respond to sector slot invite",
-	);
+	const json = await parseJsonOrThrow<{
+		success: boolean;
+		chainSettings: EmpireChainSettings;
+	}>(res, "Failed to respond to sector slot invite");
 	return json.chainSettings;
 }
 
@@ -330,10 +355,16 @@ export async function updateEmpireChainSettingsApi(
 	empireId: string,
 	patch: Partial<EmpireChainSettings>,
 ): Promise<EmpireChainSettings> {
-	const res = await fetchClient(`/internal/planner/empires/${empireId}/chain-settings`, {
-		method: "PATCH",
-		body: JSON.stringify(patch),
-	});
-	const json = await parseJsonOrThrow<any>(res, "Failed to save empire chain settings");
+	const res = await fetchClient(
+		`/internal/planner/empires/${empireId}/chain-settings`,
+		{
+			method: "PATCH",
+			body: JSON.stringify(patch),
+		},
+	);
+	const json = await parseJsonOrThrow<any>(
+		res,
+		"Failed to save empire chain settings",
+	);
 	return json.chainSettings;
 }

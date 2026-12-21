@@ -169,7 +169,7 @@ describe("productionChainBuilder", () => {
 		expect(wgt.expertise).toBe("Construction");
 		expect(ber.estBuildings).toBeCloseTo(1, 2); // 70/d / (70/d per EXT)
 		expect(h2o.estBuildings).toBeCloseTo(1, 2); // 70/d / (70/d per RIG)
-		expect(o.estBuildings).toBeCloseTo(1, 2);   // 60/d / (60/d per COL)
+		expect(o.estBuildings).toBeCloseTo(1, 2); // 60/d / (60/d per COL)
 		expect(chain.sankeyNodes.find((n) => n.ticker === "TINY")).toBeUndefined();
 	});
 
@@ -287,19 +287,60 @@ describe("productionChainBuilder", () => {
 		expect(merged.buyList[0].qtyPerDay).toBeCloseTo(140);
 
 		const planets = [
-			{ naturalid: "OCC-1", cogc: "Metallurgy", surface: true, temperature: 20, gravity: 1, pressure: 1, resources: [] },
-			{ naturalid: "MET-HOT", cogc: "Metallurgy", surface: true, temperature: 120, gravity: 1, pressure: 1, resources: [] },
-			{ naturalid: "MET-NICE", cogc: "Metallurgy", surface: true, temperature: 20, gravity: 1, pressure: 1, resources: [] },
-			{ naturalid: "EXT-BEST", cogc: "Resource Extraction", surface: true, temperature: 20, gravity: 1, pressure: 1, resources: [{ ticker: "H2O", factor: 0.72 }] },
+			{
+				naturalid: "OCC-1",
+				cogc: "Metallurgy",
+				surface: true,
+				temperature: 20,
+				gravity: 1,
+				pressure: 1,
+				resources: [],
+			},
+			{
+				naturalid: "MET-HOT",
+				cogc: "Metallurgy",
+				surface: true,
+				temperature: 120,
+				gravity: 1,
+				pressure: 1,
+				resources: [],
+			},
+			{
+				naturalid: "MET-NICE",
+				cogc: "Metallurgy",
+				surface: true,
+				temperature: 20,
+				gravity: 1,
+				pressure: 1,
+				resources: [],
+			},
+			{
+				naturalid: "EXT-BEST",
+				cogc: "Resource Extraction",
+				surface: true,
+				temperature: 20,
+				gravity: 1,
+				pressure: 1,
+				resources: [{ ticker: "H2O", factor: 0.72 }],
+			},
 		];
 
-		const metRecs = recommendPlanetsForGroup(planets, merged.groups[0], new Set(["OCC-1"]), 3);
+		const metRecs = recommendPlanetsForGroup(
+			planets,
+			merged.groups[0],
+			new Set(["OCC-1"]),
+			3,
+		);
 		expect(metRecs[0].planet.naturalid).toBe("MET-NICE");
 		expect(metRecs.find((r) => r.planet.naturalid === "OCC-1")).toBeUndefined();
 
 		const extRecs = recommendPlanetsForGroup(
 			planets,
-			{ building: "RIG", expertise: "Resource Extraction", items: [{ ticker: "H2O", qtyPerDay: 70, bldgs: 1 }] },
+			{
+				building: "RIG",
+				expertise: "Resource Extraction",
+				items: [{ ticker: "H2O", qtyPerDay: 70, bldgs: 1 }],
+			},
 			new Set(),
 			3,
 		);
@@ -313,30 +354,77 @@ describe("productionChainBuilder", () => {
 			0,
 			{ includeOccupied: true },
 		);
-		expect(withOccupied.find((r) => r.planet.naturalid === "OCC-1")?.isOccupied).toBe(true);
+		expect(
+			withOccupied.find((r) => r.planet.naturalid === "OCC-1")?.isOccupied,
+		).toBe(true);
 
 		// Bottom-up sort: Extraction first -> deepest intermediate -> final
 		const ordered = mergeSectorBuildGuides([
 			{
 				groups: [
-					{ building: "PP1", expertise: "Construction", color: "#3b82f6", totalBldgs: 2, maxDepth: 1, items: [] },
-					{ building: "SME", expertise: "Metallurgy", color: "#64748b", totalBldgs: 5, maxDepth: 5, items: [] },
-					{ building: "EXT", expertise: "Resource Extraction", color: "#b45309", totalBldgs: 3, maxDepth: 6, items: [] },
+					{
+						building: "PP1",
+						expertise: "Construction",
+						color: "#3b82f6",
+						totalBldgs: 2,
+						maxDepth: 1,
+						items: [],
+					},
+					{
+						building: "SME",
+						expertise: "Metallurgy",
+						color: "#64748b",
+						totalBldgs: 5,
+						maxDepth: 5,
+						items: [],
+					},
+					{
+						building: "EXT",
+						expertise: "Resource Extraction",
+						color: "#b45309",
+						totalBldgs: 3,
+						maxDepth: 6,
+						items: [],
+					},
 				],
 				buyList: [],
 			},
 		]);
-		expect(ordered.groups.map((g) => g.building)).toEqual(["EXT", "SME", "PP1"]);
+		expect(ordered.groups.map((g) => g.building)).toEqual([
+			"EXT",
+			"SME",
+			"PP1",
+		]);
 	});
 
 	it("matches ADVERTISING_ CoGC prefixes and builds reverse depth layers with co-location links", () => {
 		const planets = [
-			{ naturalid: "AD-MET", cogc: "ADVERTISING_METALLURGY", surface: true, temperature: 20, gravity: 1, pressure: 1, resources: [] },
-			{ naturalid: "AD-ELE", cogc: "ADVERTISING_ELECTRONICS", surface: true, temperature: 20, gravity: 1, pressure: 1, resources: [] },
+			{
+				naturalid: "AD-MET",
+				cogc: "ADVERTISING_METALLURGY",
+				surface: true,
+				temperature: 20,
+				gravity: 1,
+				pressure: 1,
+				resources: [],
+			},
+			{
+				naturalid: "AD-ELE",
+				cogc: "ADVERTISING_ELECTRONICS",
+				surface: true,
+				temperature: 20,
+				gravity: 1,
+				pressure: 1,
+				resources: [],
+			},
 		];
 		const metRecs = recommendPlanetsForGroup(
 			planets,
-			{ building: "SME", expertise: "Metallurgy", items: [{ ticker: "TI", qtyPerDay: 100, bldgs: 5 }] },
+			{
+				building: "SME",
+				expertise: "Metallurgy",
+				items: [{ ticker: "TI", qtyPerDay: 100, bldgs: 5 }],
+			},
 			new Set(),
 			5,
 		);
@@ -371,7 +459,13 @@ describe("productionChainBuilder", () => {
 				totalBldgs: 1,
 				items: [
 					// Skip-layer: WCB depends on BOTH Layer 0 (TIO) and Layer 2 (MLI) -> lands at Layer 3!
-					{ ticker: "WCB", qtyPerDay: 1, bldgs: 1, inputs: ["TIO", "MLI"], isTarget: true },
+					{
+						ticker: "WCB",
+						qtyPerDay: 1,
+						bldgs: 1,
+						inputs: ["TIO", "MLI"],
+						isTarget: true,
+					},
 				],
 			},
 		]);
@@ -390,26 +484,76 @@ describe("productionChainBuilder", () => {
 	});
 
 	it("extractPlanPlatforms handles both baseData.platforms and legacy platforms", () => {
-		expect(extractPlanPlatforms({ baseData: { platforms: [{ buildingTicker: "SME", amount: 3 }] } })).toHaveLength(1);
-		expect(extractPlanPlatforms({ platforms: [{ buildingTicker: "EXT", amount: 2 }] })).toHaveLength(1);
+		expect(
+			extractPlanPlatforms({
+				baseData: { platforms: [{ buildingTicker: "SME", amount: 3 }] },
+			}),
+		).toHaveLength(1);
+		expect(
+			extractPlanPlatforms({
+				platforms: [{ buildingTicker: "EXT", amount: 2 }],
+			}),
+		).toHaveLength(1);
 		expect(extractPlanPlatforms({})).toEqual([]);
 	});
 
 	it("preloads platforms, activeRecipes IDs, HB infra, 100% workforce needs, experts & 1p mix-ins", () => {
 		const bldgs: ChainBuildingDef[] = [
-			{ ticker: "SME", name: "Smelter", category: "Metallurgy", area: 35, workers: { Pioneer: 20, Settler: 30 } },
-			{ ticker: "WEL", name: "Welders", category: "Construction", area: 20, workers: { Pioneer: 25 } },
-			{ ticker: "ASM", name: "Assembly", category: "Electronics", area: 40, workers: { Technician: 40 } },
+			{
+				ticker: "SME",
+				name: "Smelter",
+				category: "Metallurgy",
+				area: 35,
+				workers: { Pioneer: 20, Settler: 30 },
+			},
+			{
+				ticker: "WEL",
+				name: "Welders",
+				category: "Construction",
+				area: 20,
+				workers: { Pioneer: 25 },
+			},
+			{
+				ticker: "ASM",
+				name: "Assembly",
+				category: "Electronics",
+				area: 40,
+				workers: { Technician: 40 },
+			},
 			{ ticker: "HB1", name: "Pioneer Hab", area: 12 },
 			{ ticker: "HB2", name: "Settler Hab", area: 14 },
 			{ ticker: "HB3", name: "Tech Hab", area: 16 },
 			{ ticker: "STO", name: "Storage", area: 12 },
 		];
 		const recs: ChainRecipeDef[] = [
-			{ id: "r-ti-custom", madeIn: "SME", duration: 3600, outputs: [{ ticker: "TI", amount: 1 }], inputs: [{ ticker: "TIO", amount: 2 }] },
-			{ id: "r-ti-alt", madeIn: "SME", duration: 4000, outputs: [{ ticker: "TI", amount: 1 }], inputs: [{ ticker: "TIO", amount: 3 }] },
-			{ id: "r-cha", madeIn: "WEL", duration: 3600, outputs: [{ ticker: "CHA", amount: 1 }], inputs: [{ ticker: "TI", amount: 2 }] },
-			{ id: "r-big", madeIn: "ASM", duration: 3600, outputs: [{ ticker: "FET", amount: 1 }], inputs: [{ ticker: "TI", amount: 1 }] },
+			{
+				id: "r-ti-custom",
+				madeIn: "SME",
+				duration: 3600,
+				outputs: [{ ticker: "TI", amount: 1 }],
+				inputs: [{ ticker: "TIO", amount: 2 }],
+			},
+			{
+				id: "r-ti-alt",
+				madeIn: "SME",
+				duration: 4000,
+				outputs: [{ ticker: "TI", amount: 1 }],
+				inputs: [{ ticker: "TIO", amount: 3 }],
+			},
+			{
+				id: "r-cha",
+				madeIn: "WEL",
+				duration: 3600,
+				outputs: [{ ticker: "CHA", amount: 1 }],
+				inputs: [{ ticker: "TI", amount: 2 }],
+			},
+			{
+				id: "r-big",
+				madeIn: "ASM",
+				duration: 3600,
+				outputs: [{ ticker: "FET", amount: 1 }],
+				inputs: [{ ticker: "TI", amount: 1 }],
+			},
 		];
 
 		const res = buildPreloadedPlanPayload({
@@ -418,7 +562,15 @@ describe("productionChainBuilder", () => {
 				expertise: "Metallurgy",
 				color: "#64748b",
 				totalBldgs: 5,
-				items: [{ ticker: "TI", qtyPerDay: 100, bldgs: 5, inputs: ["TIO"], recipeId: "r-ti-custom" }],
+				items: [
+					{
+						ticker: "TI",
+						qtyPerDay: 100,
+						bldgs: 5,
+						inputs: ["TIO"],
+						recipeId: "r-ti-custom",
+					},
+				],
 			},
 			candidateMixGroups: [
 				{
@@ -453,10 +605,18 @@ describe("productionChainBuilder", () => {
 		const welPlat = res.platforms.find((p) => p.buildingTicker === "WEL")!;
 		expect(welPlat.activeRecipes).toEqual(["r-cha"]);
 		// Exact HB infra: Pioneer demand = 5*20 + 2*25 = 150 -> 2x HB1; Settler = 5*30 = 150 -> 2x HB2; Tech = 0
-		expect(res.infrastructure.find((i) => i.buildingTicker === "HB1")?.amount).toBe(2);
-		expect(res.infrastructure.find((i) => i.buildingTicker === "HB2")?.amount).toBe(2);
-		expect(res.infrastructure.find((i) => i.buildingTicker === "HB3")).toBeUndefined();
-		expect(res.infrastructure.find((i) => i.buildingTicker === "STO")?.amount).toBeGreaterThanOrEqual(1);
+		expect(
+			res.infrastructure.find((i) => i.buildingTicker === "HB1")?.amount,
+		).toBe(2);
+		expect(
+			res.infrastructure.find((i) => i.buildingTicker === "HB2")?.amount,
+		).toBe(2);
+		expect(
+			res.infrastructure.find((i) => i.buildingTicker === "HB3"),
+		).toBeUndefined();
+		expect(
+			res.infrastructure.find((i) => i.buildingTicker === "STO")?.amount,
+		).toBeGreaterThanOrEqual(1);
 		// 100% workforce needs only for demanded tiers
 		expect(res.activeNeeds.Pioneer?.COF).toBe(true);
 		expect(res.activeNeeds.Pioneer?.RAT).toBe(true);
@@ -470,7 +630,13 @@ describe("productionChainBuilder", () => {
 
 	it("caps oversized groups to 1 base (3 permits <= 1,000 area) and reports overflow", () => {
 		const bldgs: ChainBuildingDef[] = [
-			{ ticker: "TNP", name: "Plant", category: "Manufacturing", area: 35, workers: { Technician: 50 } },
+			{
+				ticker: "TNP",
+				name: "Plant",
+				category: "Manufacturing",
+				area: 35,
+				workers: { Technician: 50 },
+			},
 			{ ticker: "HB3", name: "Tech Hab", area: 16 },
 			{ ticker: "STO", name: "Storage", area: 12 },
 		];
@@ -483,7 +649,15 @@ describe("productionChainBuilder", () => {
 				items: [{ ticker: "O", qtyPerDay: 500, bldgs: 50, inputs: [] }],
 			},
 			buildings: bldgs,
-			recipes: [{ id: "r-o", madeIn: "TNP", duration: 3600, outputs: [{ ticker: "O", amount: 1 }], inputs: [] }],
+			recipes: [
+				{
+					id: "r-o",
+					madeIn: "TNP",
+					duration: 3600,
+					outputs: [{ ticker: "O", amount: 1 }],
+					inputs: [],
+				},
+			],
 		});
 		expect(res.cappedForBase).toBe(true);
 		expect(res.totalArea).toBeLessThanOrEqual(1000);
@@ -493,16 +667,52 @@ describe("productionChainBuilder", () => {
 
 	it("subtracts already-planned counts and blocks mix-ins whose inputs are unplanned", () => {
 		const bldgs: ChainBuildingDef[] = [
-			{ ticker: "SME", name: "Smelter", category: "Metallurgy", area: 35, workers: { Pioneer: 20, Settler: 30 } },
-			{ ticker: "WEL", name: "Welders", category: "Construction", area: 20, workers: { Pioneer: 25 } },
+			{
+				ticker: "SME",
+				name: "Smelter",
+				category: "Metallurgy",
+				area: 35,
+				workers: { Pioneer: 20, Settler: 30 },
+			},
+			{
+				ticker: "WEL",
+				name: "Welders",
+				category: "Construction",
+				area: 20,
+				workers: { Pioneer: 25 },
+			},
 			{ ticker: "HB1", name: "Pioneer Hab", area: 12 },
 			{ ticker: "HB2", name: "Settler Hab", area: 14 },
 			{ ticker: "STO", name: "Storage", area: 12 },
 		];
 		const recs: ChainRecipeDef[] = [
-			{ id: "r-ti", madeIn: "SME", duration: 3600, outputs: [{ ticker: "TI", amount: 1 }], inputs: [{ ticker: "TIO", amount: 2 }] },
-			{ id: "r-cha-ready", madeIn: "WEL", duration: 3600, outputs: [{ ticker: "CHA", amount: 1 }], inputs: [{ ticker: "TI", amount: 1 }, { ticker: "FLX", amount: 1 }] },
-			{ id: "r-wal-missing", madeIn: "WEL", duration: 3600, outputs: [{ ticker: "WAL", amount: 1 }], inputs: [{ ticker: "TI", amount: 1 }, { ticker: "UNPLANNED", amount: 1 }] },
+			{
+				id: "r-ti",
+				madeIn: "SME",
+				duration: 3600,
+				outputs: [{ ticker: "TI", amount: 1 }],
+				inputs: [{ ticker: "TIO", amount: 2 }],
+			},
+			{
+				id: "r-cha-ready",
+				madeIn: "WEL",
+				duration: 3600,
+				outputs: [{ ticker: "CHA", amount: 1 }],
+				inputs: [
+					{ ticker: "TI", amount: 1 },
+					{ ticker: "FLX", amount: 1 },
+				],
+			},
+			{
+				id: "r-wal-missing",
+				madeIn: "WEL",
+				duration: 3600,
+				outputs: [{ ticker: "WAL", amount: 1 }],
+				inputs: [
+					{ ticker: "TI", amount: 1 },
+					{ ticker: "UNPLANNED", amount: 1 },
+				],
+			},
 		];
 
 		// Existing sector plan already covers 3x SME -> TI (multiplier 1)
@@ -512,7 +722,14 @@ describe("productionChainBuilder", () => {
 					plan_data: {
 						planMultiplier: 1,
 						baseData: {
-							platforms: [{ id: "p1", buildingTicker: "SME", amount: 3, activeRecipes: ["r-ti"] }],
+							platforms: [
+								{
+									id: "p1",
+									buildingTicker: "SME",
+									amount: 3,
+									activeRecipes: ["r-ti"],
+								},
+							],
 						},
 					},
 				},
@@ -529,7 +746,15 @@ describe("productionChainBuilder", () => {
 				expertise: "Metallurgy",
 				color: "#64748b",
 				totalBldgs: 5,
-				items: [{ ticker: "TI", qtyPerDay: 100, bldgs: 5, inputs: ["TIO"], recipeId: "r-ti" }],
+				items: [
+					{
+						ticker: "TI",
+						qtyPerDay: 100,
+						bldgs: 5,
+						inputs: ["TIO"],
+						recipeId: "r-ti",
+					},
+				],
 			},
 			candidateMixGroups: [
 				{
@@ -539,7 +764,12 @@ describe("productionChainBuilder", () => {
 					totalBldgs: 4,
 					items: [
 						{ ticker: "CHA", qtyPerDay: 10, bldgs: 2, inputs: ["TI", "FLX"] }, // TI on-base + FLX on CX => ready!
-						{ ticker: "WAL", qtyPerDay: 10, bldgs: 2, inputs: ["TI", "UNPLANNED"] }, // missing UNPLANNED => held back!
+						{
+							ticker: "WAL",
+							qtyPerDay: 10,
+							bldgs: 2,
+							inputs: ["TI", "UNPLANNED"],
+						}, // missing UNPLANNED => held back!
 					],
 				},
 			],
@@ -553,7 +783,9 @@ describe("productionChainBuilder", () => {
 
 		// 5 needed - 3 already planned = 2 remaining!
 		expect(res.alreadyPlannedSkipped).toBe(3);
-		expect(res.platforms.find((p) => p.buildingTicker === "SME")?.amount).toBe(2);
+		expect(res.platforms.find((p) => p.buildingTicker === "SME")?.amount).toBe(
+			2,
+		);
 		// Primary TI needs TIO which is neither planned nor CX -> reported as missing
 		expect(res.primaryInputCheck.missing).toEqual(["TIO"]);
 		// CHA mixed in (TI on-base + FLX CX), WAL blocked because UNPLANNED isn't ready
@@ -565,16 +797,46 @@ describe("productionChainBuilder", () => {
 
 	it("planSectorBases fills main quotas first, never mixes full 3p chunks, upgrades 1p->2p when it saves a base, and recalculates live", () => {
 		const bldgs: ChainBuildingDef[] = [
-			{ ticker: "SME", name: "Smelter", category: "Metallurgy", area: 35, workers: { Pioneer: 20, Settler: 30 } },
-			{ ticker: "WEL", name: "Welders", category: "Construction", area: 25, workers: { Pioneer: 40 } },
+			{
+				ticker: "SME",
+				name: "Smelter",
+				category: "Metallurgy",
+				area: 35,
+				workers: { Pioneer: 20, Settler: 30 },
+			},
+			{
+				ticker: "WEL",
+				name: "Welders",
+				category: "Construction",
+				area: 25,
+				workers: { Pioneer: 40 },
+			},
 			{ ticker: "HB1", name: "Pioneer Hab", area: 12 },
 			{ ticker: "HB2", name: "Settler Hab", area: 14 },
 			{ ticker: "STO", name: "Storage", area: 12 },
 		];
 		const recs: ChainRecipeDef[] = [
-			{ id: "r-ti", madeIn: "SME", duration: 3600, outputs: [{ ticker: "TI", amount: 1 }], inputs: [] },
-			{ id: "r-al", madeIn: "SME", duration: 3600, outputs: [{ ticker: "AL", amount: 1 }], inputs: [] },
-			{ id: "r-cha", madeIn: "WEL", duration: 3600, outputs: [{ ticker: "CHA", amount: 1 }], inputs: [{ ticker: "AL", amount: 1 }] },
+			{
+				id: "r-ti",
+				madeIn: "SME",
+				duration: 3600,
+				outputs: [{ ticker: "TI", amount: 1 }],
+				inputs: [],
+			},
+			{
+				id: "r-al",
+				madeIn: "SME",
+				duration: 3600,
+				outputs: [{ ticker: "AL", amount: 1 }],
+				inputs: [],
+			},
+			{
+				id: "r-cha",
+				madeIn: "WEL",
+				duration: 3600,
+				outputs: [{ ticker: "CHA", amount: 1 }],
+				inputs: [{ ticker: "AL", amount: 1 }],
+			},
 		];
 
 		// TI needs 25x SME (overflows 1x 3p base):
@@ -607,7 +869,12 @@ describe("productionChainBuilder", () => {
 		});
 
 		// Full 3p TI chunk MUST stay unmixed
-		const tiFull = plan.bases.find((b) => b.primaryBuilding === "SME" && b.entries[0].ticker === "TI" && b.permitLevel === 3);
+		const tiFull = plan.bases.find(
+			(b) =>
+				b.primaryBuilding === "SME" &&
+				b.entries[0].ticker === "TI" &&
+				b.permitLevel === 3,
+		);
 		expect(tiFull).toBeDefined();
 		expect(tiFull!.isMixed).toBe(false);
 		expect(tiFull!.baseCount).toBeGreaterThanOrEqual(1);
@@ -639,15 +906,36 @@ describe("productionChainBuilder", () => {
 					items: [{ ticker: "TIO", qtyPerDay: 1000, bldgs: 25, inputs: [] }],
 				},
 			],
-			buildings: [{ ticker: "EXT", name: "Extractor", category: "Resource Extraction", area: 35, workers: { Pioneer: 20 } }, ...bldgs],
-			recipes: [{ id: "ext-TIO", madeIn: "EXT", duration: 43200, outputs: [{ ticker: "TIO", amount: 35 }], inputs: [] }],
+			buildings: [
+				{
+					ticker: "EXT",
+					name: "Extractor",
+					category: "Resource Extraction",
+					area: 35,
+					workers: { Pioneer: 20 },
+				},
+				...bldgs,
+			],
+			recipes: [
+				{
+					id: "ext-TIO",
+					madeIn: "EXT",
+					duration: 43200,
+					outputs: [{ ticker: "TIO", amount: 35 }],
+					inputs: [],
+				},
+			],
 			permitStrategy: "prefer_1p",
 		});
 		expect(extPlan.bases.some((b) => b.permitLevel === 3)).toBe(true);
-		expect(extPlan.bases.find((b) => b.permitLevel === 3)?.permitTradeoffNote).toContain("deposit");
+		expect(
+			extPlan.bases.find((b) => b.permitLevel === 3)?.permitTradeoffNote,
+		).toContain("deposit");
 
 		// CHA must fold into AL (same-tier OR +1p upgrade saving duplicate CM + STO + habs)
-		const chaHost = plan.bases.find((b) => b.entries.some((e) => e.ticker === "CHA"));
+		const chaHost = plan.bases.find((b) =>
+			b.entries.some((e) => e.ticker === "CHA"),
+		);
 		expect(chaHost).toBeDefined();
 		expect(chaHost!.isMixed).toBe(true);
 		expect(chaHost!.entries.some((e) => e.ticker === "AL")).toBe(true);
@@ -680,9 +968,19 @@ describe("productionChainBuilder", () => {
 	});
 
 	it("evaluates CX market support honestly, flags low-util bases, and auto-CXs only supported items", () => {
-		expect(evaluateCxMarketSupport("H2O", 100, { H2O: { dailyTraded: 500, price: 10 } }).status).toBe("supported");
-		expect(evaluateCxMarketSupport("AL", 100, { AL: { dailyTraded: 150, price: 50 } }).status).toBe("tight");
-		const thin = evaluateCxMarketSupport("PDA", 100, { PDA: { dailyTraded: 20, askSupply: 10, filteredAskAmt: 5000 } });
+		expect(
+			evaluateCxMarketSupport("H2O", 100, {
+				H2O: { dailyTraded: 500, price: 10 },
+			}).status,
+		).toBe("supported");
+		expect(
+			evaluateCxMarketSupport("AL", 100, {
+				AL: { dailyTraded: 150, price: 50 },
+			}).status,
+		).toBe("tight");
+		const thin = evaluateCxMarketSupport("PDA", 100, {
+			PDA: { dailyTraded: 20, askSupply: 10, filteredAskAmt: 5000 },
+		});
 		expect(thin.status).toBe("unsupported");
 		expect(thin.recommendStableSource).toBe(true);
 		expect(thin.filteredAskAmt).toBe(5000);
@@ -691,15 +989,39 @@ describe("productionChainBuilder", () => {
 		expect(evaluateCxMarketSupport("XYZ", 100, {}).status).toBe("unknown");
 
 		const bldgs: ChainBuildingDef[] = [
-			{ ticker: "CHP", name: "Chem Plant", category: "Chemistry", area: 30, workers: { Settler: 20 } },
-			{ ticker: "FP", name: "Food Proc", category: "Food Industries", area: 25, workers: { Pioneer: 20 } },
+			{
+				ticker: "CHP",
+				name: "Chem Plant",
+				category: "Chemistry",
+				area: 30,
+				workers: { Settler: 20 },
+			},
+			{
+				ticker: "FP",
+				name: "Food Proc",
+				category: "Food Industries",
+				area: 25,
+				workers: { Pioneer: 20 },
+			},
 			{ ticker: "HB1", name: "Pioneer Hab", area: 12 },
 			{ ticker: "HB2", name: "Settler Hab", area: 14 },
 			{ ticker: "STO", name: "Storage", area: 12 },
 		];
 		const recs: ChainRecipeDef[] = [
-			{ id: "r-flx", madeIn: "CHP", duration: 3600, outputs: [{ ticker: "FLX", amount: 1 }], inputs: [] },
-			{ id: "r-pda", madeIn: "FP", duration: 3600, outputs: [{ ticker: "PDA", amount: 1 }], inputs: [] },
+			{
+				id: "r-flx",
+				madeIn: "CHP",
+				duration: 3600,
+				outputs: [{ ticker: "FLX", amount: 1 }],
+				inputs: [],
+			},
+			{
+				id: "r-pda",
+				madeIn: "FP",
+				duration: 3600,
+				outputs: [{ ticker: "PDA", amount: 1 }],
+				inputs: [],
+			},
 		];
 		const groups = [
 			{
@@ -773,9 +1095,16 @@ describe("productionChainBuilder", () => {
 			},
 		});
 		expect(soloAutoCx.autoCxItems.map((c) => c.ticker)).toEqual(["FLX"]);
-		expect(soloAutoCx.bases.some((b) => b.entries.some((e) => e.ticker === "PDA"))).toBe(true);
-		expect(soloAutoCx.bases.find((b) => b.entries.some((e) => e.ticker === "PDA"))?.lowUtilization).toBe(true);
-		expect(autoCxPlan.summary.totalPermits).toBeLessThanOrEqual(warnPlan.summary.totalPermits);
+		expect(
+			soloAutoCx.bases.some((b) => b.entries.some((e) => e.ticker === "PDA")),
+		).toBe(true);
+		expect(
+			soloAutoCx.bases.find((b) => b.entries.some((e) => e.ticker === "PDA"))
+				?.lowUtilization,
+		).toBe(true);
+		expect(autoCxPlan.summary.totalPermits).toBeLessThanOrEqual(
+			warnPlan.summary.totalPermits,
+		);
 	});
 
 	it("ranks planets by jump range from Home/CX and consolidates low-util extraction onto real multi-resource planets", () => {
@@ -812,7 +1141,11 @@ describe("productionChainBuilder", () => {
 		// Max jumps = 10 excludes FAR-HIGH and picks NEAR-OK with jump label
 		const ranked = recommendPlanetsForGroup(
 			planets,
-			{ building: "EXT", expertise: "Resource Extraction", items: [{ ticker: "ALO", qtyPerDay: 70, bldgs: 1 }] },
+			{
+				building: "EXT",
+				expertise: "Resource Extraction",
+				items: [{ ticker: "ALO", qtyPerDay: 70, bldgs: 1 }],
+			},
 			new Set(),
 			5,
 			{ distancesBySystem: distances, maxJumps: 10 },
@@ -823,7 +1156,13 @@ describe("productionChainBuilder", () => {
 
 		// Two low-util extraction bases (ALO + FEO) merge cleanly onto NEAR-OK (within 10j, has BOTH!)
 		const bldgs: ChainBuildingDef[] = [
-			{ ticker: "EXT", name: "Extractor", category: "Resource Extraction", area: 35, workers: { Pioneer: 20 } },
+			{
+				ticker: "EXT",
+				name: "Extractor",
+				category: "Resource Extraction",
+				area: 35,
+				workers: { Pioneer: 20 },
+			},
 			{ ticker: "HB1", name: "Pioneer Hab", area: 12 },
 			{ ticker: "STO", name: "Storage", area: 12 },
 		];
@@ -842,8 +1181,20 @@ describe("productionChainBuilder", () => {
 			],
 			buildings: bldgs,
 			recipes: [
-				{ id: "ext-ALO", madeIn: "EXT", duration: 43200, outputs: [{ ticker: "ALO", amount: 35 }], inputs: [] },
-				{ id: "ext-FEO", madeIn: "EXT", duration: 43200, outputs: [{ ticker: "FEO", amount: 35 }], inputs: [] },
+				{
+					id: "ext-ALO",
+					madeIn: "EXT",
+					duration: 43200,
+					outputs: [{ ticker: "ALO", amount: 35 }],
+					inputs: [],
+				},
+				{
+					id: "ext-FEO",
+					madeIn: "EXT",
+					duration: 43200,
+					outputs: [{ ticker: "FEO", amount: 35 }],
+					inputs: [],
+				},
 			],
 			minPermitUtilPct: 65,
 			planets,
@@ -852,11 +1203,19 @@ describe("productionChainBuilder", () => {
 		});
 		expect(mergedExt.bases).toHaveLength(1);
 		expect(mergedExt.bases[0].isMixed).toBe(true);
-		expect(mergedExt.bases[0].group.requiredResources?.sort()).toEqual(["ALO", "FEO"]);
+		expect(mergedExt.bases[0].group.requiredResources?.sort()).toEqual([
+			"ALO",
+			"FEO",
+		]);
 
 		// Mixed EXT base with explicit requiredResources MUST reject a planet carrying only FEO!
 		const strictPlanets = [
-			{ naturalid: "ONLY-FEO", systemid: "sys-near", cogc: "Resource Extraction", resources: [{ ticker: "FEO", factor: 0.9 }] },
+			{
+				naturalid: "ONLY-FEO",
+				systemid: "sys-near",
+				cogc: "Resource Extraction",
+				resources: [{ ticker: "FEO", factor: 0.9 }],
+			},
 			...planets,
 		];
 		const strictRanked = recommendPlanetsForGroup(
@@ -871,26 +1230,98 @@ describe("productionChainBuilder", () => {
 
 	it("packs multiple small 1p bases tightly toward 500 area via Best-Fit-Decreasing (BFD)", () => {
 		const bldgs: ChainBuildingDef[] = [
-			{ ticker: "B1", name: "B1", category: "Metallurgy", area: 40, workers: { Pioneer: 20 } },
-			{ ticker: "B2", name: "B2", category: "Chemistry", area: 40, workers: { Pioneer: 20 } },
-			{ ticker: "B3", name: "B3", category: "Construction", area: 40, workers: { Pioneer: 20 } },
-			{ ticker: "B4", name: "B4", category: "Electronics", area: 40, workers: { Pioneer: 20 } },
+			{
+				ticker: "B1",
+				name: "B1",
+				category: "Metallurgy",
+				area: 40,
+				workers: { Pioneer: 20 },
+			},
+			{
+				ticker: "B2",
+				name: "B2",
+				category: "Chemistry",
+				area: 40,
+				workers: { Pioneer: 20 },
+			},
+			{
+				ticker: "B3",
+				name: "B3",
+				category: "Construction",
+				area: 40,
+				workers: { Pioneer: 20 },
+			},
+			{
+				ticker: "B4",
+				name: "B4",
+				category: "Electronics",
+				area: 40,
+				workers: { Pioneer: 20 },
+			},
 			{ ticker: "HB1", name: "Pioneer Hab", area: 12 },
 			{ ticker: "STO", name: "Storage", area: 12 },
 		];
 		const res = planSectorBases({
 			groups: [
-				{ building: "B1", expertise: "Metallurgy", color: "#64748b", totalBldgs: 6, items: [{ ticker: "M1", qtyPerDay: 50, bldgs: 6, inputs: [] }] }, // ~301
-				{ building: "B2", expertise: "Chemistry", color: "#e11d48", totalBldgs: 4, items: [{ ticker: "M2", qtyPerDay: 50, bldgs: 4, inputs: [] }] }, // ~209
-				{ building: "B3", expertise: "Construction", color: "#3b82f6", totalBldgs: 4, items: [{ ticker: "M3", qtyPerDay: 50, bldgs: 4, inputs: [] }] }, // ~209
-				{ building: "B4", expertise: "Electronics", color: "#9333ea", totalBldgs: 3, items: [{ ticker: "M4", qtyPerDay: 50, bldgs: 3, inputs: [] }] }, // ~169
+				{
+					building: "B1",
+					expertise: "Metallurgy",
+					color: "#64748b",
+					totalBldgs: 6,
+					items: [{ ticker: "M1", qtyPerDay: 50, bldgs: 6, inputs: [] }],
+				}, // ~301
+				{
+					building: "B2",
+					expertise: "Chemistry",
+					color: "#e11d48",
+					totalBldgs: 4,
+					items: [{ ticker: "M2", qtyPerDay: 50, bldgs: 4, inputs: [] }],
+				}, // ~209
+				{
+					building: "B3",
+					expertise: "Construction",
+					color: "#3b82f6",
+					totalBldgs: 4,
+					items: [{ ticker: "M3", qtyPerDay: 50, bldgs: 4, inputs: [] }],
+				}, // ~209
+				{
+					building: "B4",
+					expertise: "Electronics",
+					color: "#9333ea",
+					totalBldgs: 3,
+					items: [{ ticker: "M4", qtyPerDay: 50, bldgs: 3, inputs: [] }],
+				}, // ~169
 			],
 			buildings: bldgs,
 			recipes: [
-				{ id: "r1", madeIn: "B1", duration: 3600, outputs: [{ ticker: "M1", amount: 1 }], inputs: [] },
-				{ id: "r2", madeIn: "B2", duration: 3600, outputs: [{ ticker: "M2", amount: 1 }], inputs: [] },
-				{ id: "r3", madeIn: "B3", duration: 3600, outputs: [{ ticker: "M3", amount: 1 }], inputs: [] },
-				{ id: "r4", madeIn: "B4", duration: 3600, outputs: [{ ticker: "M4", amount: 1 }], inputs: [] },
+				{
+					id: "r1",
+					madeIn: "B1",
+					duration: 3600,
+					outputs: [{ ticker: "M1", amount: 1 }],
+					inputs: [],
+				},
+				{
+					id: "r2",
+					madeIn: "B2",
+					duration: 3600,
+					outputs: [{ ticker: "M2", amount: 1 }],
+					inputs: [],
+				},
+				{
+					id: "r3",
+					madeIn: "B3",
+					duration: 3600,
+					outputs: [{ ticker: "M3", amount: 1 }],
+					inputs: [],
+				},
+				{
+					id: "r4",
+					madeIn: "B4",
+					duration: 3600,
+					outputs: [{ ticker: "M4", amount: 1 }],
+					inputs: [],
+				},
 			],
 		});
 
@@ -899,22 +1330,66 @@ describe("productionChainBuilder", () => {
 		expect(res.bases).toHaveLength(2);
 		expect(res.bases.every((b) => b.permitLevel === 1)).toBe(true);
 		expect(res.bases.every((b) => b.utilizationPct >= 65)).toBe(true);
-		expect(Math.max(...res.bases.map((b) => b.utilizationPct))).toBeGreaterThanOrEqual(90);
+		expect(
+			Math.max(...res.bases.map((b) => b.utilizationPct)),
+		).toBeGreaterThanOrEqual(90);
 	});
 
 	it("planetAwareMix adapts the exact same primary base differently for each planet's CoGC and resources", () => {
 		const bldgs: ChainBuildingDef[] = [
-			{ ticker: "EXT", name: "Extractor", category: "Resource Extraction", area: 35, workers: { Pioneer: 20 } },
-			{ ticker: "SME", name: "Smelter", category: "Metallurgy", area: 35, workers: { Pioneer: 20 } },
-			{ ticker: "CHP", name: "Chem Plant", category: "Chemistry", area: 30, workers: { Pioneer: 20 } },
+			{
+				ticker: "EXT",
+				name: "Extractor",
+				category: "Resource Extraction",
+				area: 35,
+				workers: { Pioneer: 20 },
+			},
+			{
+				ticker: "SME",
+				name: "Smelter",
+				category: "Metallurgy",
+				area: 35,
+				workers: { Pioneer: 20 },
+			},
+			{
+				ticker: "CHP",
+				name: "Chem Plant",
+				category: "Chemistry",
+				area: 30,
+				workers: { Pioneer: 20 },
+			},
 			{ ticker: "HB1", name: "Pioneer Hab", area: 12 },
 			{ ticker: "STO", name: "Storage", area: 12 },
 		];
 		const recs: ChainRecipeDef[] = [
-			{ id: "ext-FEO", madeIn: "EXT", duration: 43200, outputs: [{ ticker: "FEO", amount: 35 }], inputs: [] },
-			{ id: "ext-ALO", madeIn: "EXT", duration: 43200, outputs: [{ ticker: "ALO", amount: 35 }], inputs: [] },
-			{ id: "r-al", madeIn: "SME", duration: 3600, outputs: [{ ticker: "AL", amount: 1 }], inputs: [] },
-			{ id: "r-flx", madeIn: "CHP", duration: 3600, outputs: [{ ticker: "FLX", amount: 1 }], inputs: [] },
+			{
+				id: "ext-FEO",
+				madeIn: "EXT",
+				duration: 43200,
+				outputs: [{ ticker: "FEO", amount: 35 }],
+				inputs: [],
+			},
+			{
+				id: "ext-ALO",
+				madeIn: "EXT",
+				duration: 43200,
+				outputs: [{ ticker: "ALO", amount: 35 }],
+				inputs: [],
+			},
+			{
+				id: "r-al",
+				madeIn: "SME",
+				duration: 3600,
+				outputs: [{ ticker: "AL", amount: 1 }],
+				inputs: [],
+			},
+			{
+				id: "r-flx",
+				madeIn: "CHP",
+				duration: 3600,
+				outputs: [{ ticker: "FLX", amount: 1 }],
+				inputs: [],
+			},
 		];
 		const primaryGroup = {
 			building: "EXT",
@@ -924,12 +1399,32 @@ describe("productionChainBuilder", () => {
 			items: [{ ticker: "FEO", qtyPerDay: 200, bldgs: 4, inputs: [] }],
 		};
 		const candidateMixGroups = [
-			{ building: "SME", expertise: "Metallurgy", color: "#64748b", totalBldgs: 3, items: [{ ticker: "AL", qtyPerDay: 30, bldgs: 3, inputs: [] }] },
-			{ building: "CHP", expertise: "Chemistry", color: "#e11d48", totalBldgs: 3, items: [{ ticker: "FLX", qtyPerDay: 30, bldgs: 3, inputs: [] }] },
+			{
+				building: "SME",
+				expertise: "Metallurgy",
+				color: "#64748b",
+				totalBldgs: 3,
+				items: [{ ticker: "AL", qtyPerDay: 30, bldgs: 3, inputs: [] }],
+			},
+			{
+				building: "CHP",
+				expertise: "Chemistry",
+				color: "#e11d48",
+				totalBldgs: 3,
+				items: [{ ticker: "FLX", qtyPerDay: 30, bldgs: 3, inputs: [] }],
+			},
 		];
 
-		const metPlanet = { naturalid: "P-MET", cogc: "ADVERTISING_METALLURGY", resources: [{ ticker: "FEO", factor: 0.7 }] };
-		const chmPlanet = { naturalid: "P-CHM", cogc: "ADVERTISING_CHEMISTRY", resources: [{ ticker: "FEO", factor: 0.7 }] };
+		const metPlanet = {
+			naturalid: "P-MET",
+			cogc: "ADVERTISING_METALLURGY",
+			resources: [{ ticker: "FEO", factor: 0.7 }],
+		};
+		const chmPlanet = {
+			naturalid: "P-CHM",
+			cogc: "ADVERTISING_CHEMISTRY",
+			resources: [{ ticker: "FEO", factor: 0.7 }],
+		};
 
 		const mixMet = buildPreloadedPlanPayload({
 			primaryGroup,
@@ -957,15 +1452,39 @@ describe("productionChainBuilder", () => {
 
 	it("sizes EXT count using real planet factor + CoGC + experts and mixes downstream FE into remaining 500 area", () => {
 		const bldgs: ChainBuildingDef[] = [
-			{ ticker: "EXT", name: "Extractor", category: "Resource Extraction", area: 35, workers: { Pioneer: 20 } },
-			{ ticker: "SME", name: "Smelter", category: "Metallurgy", area: 35, workers: { Pioneer: 20, Settler: 20 } },
+			{
+				ticker: "EXT",
+				name: "Extractor",
+				category: "Resource Extraction",
+				area: 35,
+				workers: { Pioneer: 20 },
+			},
+			{
+				ticker: "SME",
+				name: "Smelter",
+				category: "Metallurgy",
+				area: 35,
+				workers: { Pioneer: 20, Settler: 20 },
+			},
 			{ ticker: "HB1", name: "Pioneer Hab", area: 12 },
 			{ ticker: "HB2", name: "Settler Hab", area: 14 },
 			{ ticker: "STO", name: "Storage", area: 12 },
 		];
 		const recs: ChainRecipeDef[] = [
-			{ id: "ext-FEO", madeIn: "EXT", duration: 43200, outputs: [{ ticker: "FEO", amount: 35 }], inputs: [] },
-			{ id: "r-fe", madeIn: "SME", duration: 3600, outputs: [{ ticker: "FE", amount: 1 }], inputs: [{ ticker: "FEO", amount: 2 }] },
+			{
+				id: "ext-FEO",
+				madeIn: "EXT",
+				duration: 43200,
+				outputs: [{ ticker: "FEO", amount: 35 }],
+				inputs: [],
+			},
+			{
+				id: "r-fe",
+				madeIn: "SME",
+				duration: 3600,
+				outputs: [{ ticker: "FE", amount: 1 }],
+				inputs: [{ ticker: "FEO", amount: 2 }],
+			},
 		];
 		const feoGroup = {
 			building: "EXT",
@@ -989,7 +1508,11 @@ describe("productionChainBuilder", () => {
 		const rich = buildPreloadedPlanPayload({
 			primaryGroup: feoGroup,
 			candidateMixGroups: mixGroups,
-			selectedPlanet: { naturalid: "RICH-FEO", cogc: "Resource Extraction", resources: [{ ticker: "FEO", factor: 0.9 }] },
+			selectedPlanet: {
+				naturalid: "RICH-FEO",
+				cogc: "Resource Extraction",
+				resources: [{ ticker: "FEO", factor: 0.9 }],
+			},
 			buildings: bldgs,
 			recipes: recs,
 			expertLevel: 5,
@@ -999,15 +1522,23 @@ describe("productionChainBuilder", () => {
 		const poor = buildPreloadedPlanPayload({
 			primaryGroup: feoGroup,
 			candidateMixGroups: mixGroups,
-			selectedPlanet: { naturalid: "POOR-FEO", cogc: null, resources: [{ ticker: "FEO", factor: 0.3 }] },
+			selectedPlanet: {
+				naturalid: "POOR-FEO",
+				cogc: null,
+				resources: [{ ticker: "FEO", factor: 0.3 }],
+			},
 			buildings: bldgs,
 			recipes: recs,
 			expertLevel: 5,
 			planetAwareMix: true,
 		});
 
-		expect(rich.platforms.find((p) => p.buildingTicker === "EXT")?.amount).toBe(2);
-		expect(poor.platforms.find((p) => p.buildingTicker === "EXT")?.amount).toBe(8);
+		expect(rich.platforms.find((p) => p.buildingTicker === "EXT")?.amount).toBe(
+			2,
+		);
+		expect(poor.platforms.find((p) => p.buildingTicker === "EXT")?.amount).toBe(
+			8,
+		);
 		// Rich planet uses only 2x EXT -> mixes downstream FE cleanly into remaining 1p space!
 		expect(rich.mixedSuggestions[0].ticker).toBe("FE");
 		expect(rich.mixedSuggestions[0].reason).toContain("uses primary output");
@@ -1016,7 +1547,13 @@ describe("productionChainBuilder", () => {
 
 	it("sizes storage from real daily weight/volume and caps loop buffer at 7 days max (no bloated 10k defaults)", () => {
 		const bldgs: ChainBuildingDef[] = [
-			{ ticker: "EXT", name: "Extractor", category: "Resource Extraction", area: 35, workers: { Pioneer: 20 } },
+			{
+				ticker: "EXT",
+				name: "Extractor",
+				category: "Resource Extraction",
+				area: 35,
+				workers: { Pioneer: 20 },
+			},
 			{ ticker: "HB1", name: "Pioneer Hab", area: 12 },
 			{ ticker: "STA", name: "Small Storage", area: 9 },
 			{ ticker: "STO", name: "Storage", area: 12 },
@@ -1025,7 +1562,13 @@ describe("productionChainBuilder", () => {
 			{ ticker: "STE", name: "Huge Storage", area: 20 },
 		];
 		const recs: ChainRecipeDef[] = [
-			{ id: "ext-ALO", madeIn: "EXT", duration: 43200, outputs: [{ ticker: "ALO", amount: 35 }], inputs: [] },
+			{
+				id: "ext-ALO",
+				madeIn: "EXT",
+				duration: 43200,
+				outputs: [{ ticker: "ALO", amount: 35 }],
+				inputs: [],
+			},
 		];
 		// ~1000 ALO/d @ 1.3t / 1.0m³ -> 1300 t/d, 1000 m³/d -> 5d loop = 6500t / 5000m³ -> 1x STO (NOT 2x STO = 10k!)
 		const alo = buildPreloadedPlanPayload({
@@ -1036,7 +1579,11 @@ describe("productionChainBuilder", () => {
 				totalBldgs: 14,
 				items: [{ ticker: "ALO", qtyPerDay: 1000, bldgs: 14, inputs: [] }],
 			},
-			selectedPlanet: { naturalid: "EY-047e", cogc: "Resource Extraction", resources: [{ ticker: "ALO", factor: 0.65 }] },
+			selectedPlanet: {
+				naturalid: "EY-047e",
+				cogc: "Resource Extraction",
+				resources: [{ ticker: "ALO", factor: 0.65 }],
+			},
 			buildings: bldgs,
 			recipes: recs,
 			expertLevel: 5,
@@ -1047,7 +1594,9 @@ describe("productionChainBuilder", () => {
 		});
 		expect(alo.storageReport?.bufferDays).toBe(7);
 		// Verify no bloated default 2x STO unless 7d demand truly exceeds 6500t
-		expect(alo.storageReport?.totalWeightCap).toBeGreaterThanOrEqual(alo.storageReport?.neededWeight || 0);
+		expect(alo.storageReport?.totalWeightCap).toBeGreaterThanOrEqual(
+			alo.storageReport?.neededWeight || 0,
+		);
 		expect(alo.storageReport?.daysOfExportCover).toBeGreaterThanOrEqual(7);
 
 		// Tiny output base -> CM alone (1,500 t/m³) covers 5d loop, so 0 storage buildings added!
@@ -1059,7 +1608,10 @@ describe("productionChainBuilder", () => {
 				totalBldgs: 1,
 				items: [{ ticker: "ALO", qtyPerDay: 50, bldgs: 1, inputs: [] }],
 			},
-			selectedPlanet: { naturalid: "TINY-1", resources: [{ ticker: "ALO", factor: 0.5 }] },
+			selectedPlanet: {
+				naturalid: "TINY-1",
+				resources: [{ ticker: "ALO", factor: 0.5 }],
+			},
 			buildings: bldgs,
 			recipes: recs,
 			expertLevel: 5,
@@ -1069,7 +1621,11 @@ describe("productionChainBuilder", () => {
 		});
 		expect(tiny.storageReport?.buildingTicker).toBeNull();
 		expect(tiny.storageReport?.amount).toBe(0);
-		expect(tiny.infrastructure.find((i) => i.buildingTicker === "STO" || i.buildingTicker === "STA")).toBeUndefined();
+		expect(
+			tiny.infrastructure.find(
+				(i) => i.buildingTicker === "STO" || i.buildingTicker === "STA",
+			),
+		).toBeUndefined();
 	});
 
 	it("auto-disables exclusive upstream inputs when consumers are CX or Contract, keeping shared inputs active", () => {
@@ -1136,7 +1692,13 @@ describe("productionChainBuilder", () => {
 
 	it("buildPreloadedPlanPayload trims storage to drop from 3p (760/1000) to 2p (<=750) when >=1d export cover stays intact", () => {
 		const bldgs: ChainBuildingDef[] = [
-			{ ticker: "EXT", name: "Extractor", category: "Resource Extraction", area: 25, workers: { Pioneer: 60 } },
+			{
+				ticker: "EXT",
+				name: "Extractor",
+				category: "Resource Extraction",
+				area: 25,
+				workers: { Pioneer: 60 },
+			},
 			{ ticker: "HB1", name: "Pioneer Hab", area: 12 },
 			{ ticker: "STO", name: "Storage", area: 12 },
 			{ ticker: "STE", name: "Ext Storage", area: 20 },
@@ -1149,7 +1711,13 @@ describe("productionChainBuilder", () => {
 		// Exact 724 non-STO + 3x STO (36) = 760 (3p)!
 		// 23x EXT (area 24, 50 pio): 23*24=552 + 25 CM = 577; 12 HB1*12 = 144 -> 721 non-STO + 3x STO (36) = 757 (3p!) -> trim to 2x STO (24) = 745 (2p!)
 		const bldgsExact: ChainBuildingDef[] = [
-			{ ticker: "EXT", name: "Extractor", category: "Resource Extraction", area: 24, workers: { Pioneer: 50 } },
+			{
+				ticker: "EXT",
+				name: "Extractor",
+				category: "Resource Extraction",
+				area: 24,
+				workers: { Pioneer: 50 },
+			},
 			{ ticker: "HB1", name: "Pioneer Hab", area: 12 },
 			{ ticker: "STO", name: "Storage", area: 12 },
 			{ ticker: "STE", name: "Ext Storage", area: 20 },
@@ -1185,7 +1753,13 @@ describe("productionChainBuilder", () => {
 
 	it("buildPreloadedPlanPayload tops up >10% free area inside the same permit with primary surplus for CX/Contract", () => {
 		const bldgs: ChainBuildingDef[] = [
-			{ ticker: "EXT", name: "Extractor", category: "Resource Extraction", area: 25, workers: { Pioneer: 20 } },
+			{
+				ticker: "EXT",
+				name: "Extractor",
+				category: "Resource Extraction",
+				area: 25,
+				workers: { Pioneer: 20 },
+			},
 			{ ticker: "HB1", name: "Pioneer Hab", area: 12 },
 			{ ticker: "STO", name: "Storage", area: 12 },
 		];
@@ -1206,7 +1780,9 @@ describe("productionChainBuilder", () => {
 		expect(withFill.totalArea).toBeLessThanOrEqual(500);
 		expect(withFill.totalArea / 500).toBeGreaterThanOrEqual(0.9);
 		expect(withFill.surplusFill?.addedAmount).toBeGreaterThan(0);
-		expect(withFill.permitOptimizationNote).toContain("surplus for CX/Contract");
+		expect(withFill.permitOptimizationNote).toContain(
+			"surplus for CX/Contract",
+		);
 
 		const withoutFill = buildPreloadedPlanPayload({
 			primaryGroup: {

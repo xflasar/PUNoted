@@ -38,7 +38,9 @@ describe("prunplannerConverter", () => {
 			plan_permits_used: 2,
 			plan_cogc: "MANUFACTURING",
 			plan_corphq: false,
-			empires: [{ uuid: "emp-1", empire_name: "Main Empire", empire_faction: "HORTUS" }],
+			empires: [
+				{ uuid: "emp-1", empire_name: "Main Empire", empire_faction: "HORTUS" },
+			],
 			plan_data: {
 				experts: [
 					{ type: "Manufacturing", amount: 4 },
@@ -56,13 +58,19 @@ describe("prunplannerConverter", () => {
 					{
 						name: "BMP",
 						amount: 27,
-						active_recipes: [{ recipeid: "BMP#4xLST 2xSIO=>50xMCG", amount: 2 }],
+						active_recipes: [
+							{ recipeid: "BMP#4xLST 2xSIO=>50xMCG", amount: 2 },
+						],
 					},
 				],
 			},
 		};
 
-		const result = fromPrunplannerPlan(prunPlan, SAMPLE_RECIPES, deterministicId);
+		const result = fromPrunplannerPlan(
+			prunPlan,
+			SAMPLE_RECIPES,
+			deterministicId,
+		);
 
 		expect(result.name).toBe("Nova Honshu MCG");
 		expect(result.planetNaturalId).toBe("BS-788c");
@@ -102,7 +110,10 @@ describe("prunplannerConverter", () => {
 			plan_cogc: "PIONEERS",
 			plan_corphq: true,
 			plan_data: {
-				experts: [{ type: "Unknown_Cat", amount: 2 }, { type: "Resource_Extraction", amount: 9 }],
+				experts: [
+					{ type: "Unknown_Cat", amount: 2 },
+					{ type: "Resource_Extraction", amount: 9 },
+				],
 				workforce: [{ type: "unknown_tier", lux1: true, lux2: true }],
 				infrastructure: [
 					{ building: "HB1", amount: 2 },
@@ -121,7 +132,11 @@ describe("prunplannerConverter", () => {
 			},
 		};
 
-		const result = fromPrunplannerPlan(edgePlan, SAMPLE_RECIPES, deterministicId);
+		const result = fromPrunplannerPlan(
+			edgePlan,
+			SAMPLE_RECIPES,
+			deterministicId,
+		);
 
 		expect(result.planData.baseData?.permitLevel).toBe(1);
 		expect(result.planData.activeCogc).toBeNull();
@@ -171,8 +186,12 @@ describe("prunplannerConverter", () => {
 		expect(payload.plan_permits_used).toBe(2);
 		expect(payload.plan_cogc).toBe("FOOD_INDUSTRIES");
 		expect(payload.plan_corphq).toBe(false);
-		expect(payload.plan_data.experts).toEqual([{ type: "Food_Industries", amount: 3 }]);
-		expect(payload.plan_data.workforce.find((w) => w.type === "pioneer")).toEqual({
+		expect(payload.plan_data.experts).toEqual([
+			{ type: "Food_Industries", amount: 3 },
+		]);
+		expect(
+			payload.plan_data.workforce.find((w) => w.type === "pioneer"),
+		).toEqual({
 			type: "pioneer",
 			lux1: true,
 			lux2: false,
@@ -193,7 +212,12 @@ describe("prunplannerConverter", () => {
 			plan_permits_used: 1,
 			plan_cogc: "---",
 			plan_corphq: false,
-			plan_data: { experts: [], workforce: [], infrastructure: [], buildings: [] },
+			plan_data: {
+				experts: [],
+				workforce: [],
+				infrastructure: [],
+				buildings: [],
+			},
 		});
 		const parsed = parsePrunplannerJson(json);
 		expect(parsed.error).toBeUndefined();

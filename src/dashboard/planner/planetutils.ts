@@ -1,8 +1,4 @@
-import type {
-	BasePlanRecord,
-	PlannerPlanet,
-	PlannerSystem,
-} from "./types";
+import type { BasePlanRecord, PlannerPlanet, PlannerSystem } from "./types";
 
 export function buildPlanetExtractionRecipes(
 	planetResources: Array<{
@@ -62,7 +58,9 @@ export function normalizeCogcProgram(raw: string | null | undefined): string {
 }
 
 export function normalizeCxCode(raw: string | null | undefined): string {
-	const code = String(raw || "").trim().toUpperCase();
+	const code = String(raw || "")
+		.trim()
+		.toUpperCase();
 	const valid = new Set(["AI1", "IC1", "CI1", "NC1", "NC2", "CI2"]);
 	if (valid.has(code)) return code;
 	const legacyMap: Record<string, string> = {
@@ -77,7 +75,9 @@ export function normalizeCxCode(raw: string | null | undefined): string {
 }
 
 export function normalizeFactionName(raw: string | null | undefined): string {
-	const cleaned = String(raw || "").trim().toLowerCase();
+	const cleaned = String(raw || "")
+		.trim()
+		.toLowerCase();
 	const map: Record<string, string> = {
 		"no faction": "No faction",
 		"antares initiative": "Antares Initiative",
@@ -148,10 +148,17 @@ export function buildLiveSiteBaseline(
 					: b.BuildingTicker || b.buildingTicker || b.ticker || "",
 			).toUpperCase();
 			if (!ticker || ticker === "CM") continue;
-			const amt = typeof b === "object" && b !== null ? Number(b.amount ?? b.count ?? 1) || 1 : 1;
+			const amt =
+				typeof b === "object" && b !== null
+					? Number(b.amount ?? b.count ?? 1) || 1
+					: 1;
 			counts.set(ticker, (counts.get(ticker) || 0) + amt);
 		}
-	} else if (rawSource && typeof rawSource === "object" && !Array.isArray(rawSource)) {
+	} else if (
+		rawSource &&
+		typeof rawSource === "object" &&
+		!Array.isArray(rawSource)
+	) {
 		Object.entries(rawSource).forEach(([k, v]) => {
 			const ticker = String(k).toUpperCase();
 			const amt = Number(v) || 0;
@@ -322,7 +329,9 @@ export function computeSystemDistance(
 	return map.get(toSystemId) ?? null;
 }
 
-export function getPlanetEnvironmentTags(planet: PlannerPlanet): PlanetEnvTag[] {
+export function getPlanetEnvironmentTags(
+	planet: PlannerPlanet,
+): PlanetEnvTag[] {
 	const tags: PlanetEnvTag[] = [];
 
 	if (planet.surface === false) {
@@ -395,7 +404,11 @@ export function getPlanetEnvironmentTags(planet: PlannerPlanet): PlanetEnvTag[] 
 		}
 	}
 
-	if (planet.fertility !== null && planet.fertility !== undefined && planet.fertility > -1) {
+	if (
+		planet.fertility !== null &&
+		planet.fertility !== undefined &&
+		planet.fertility > -1
+	) {
 		tags.push({
 			key: "fertile",
 			label: `Fertile (${planet.fertility.toFixed(2)})`,
@@ -417,7 +430,9 @@ export interface PlanQuickSummary {
 	planetFactor: number;
 }
 
-export function buildPlanMetricsSummary(plan: BasePlanRecord): PlanQuickSummary {
+export function buildPlanMetricsSummary(
+	plan: BasePlanRecord,
+): PlanQuickSummary {
 	const data = plan.plan_data || {};
 	const baseData: any = data.baseData || {};
 	const platforms: any[] = Array.isArray(baseData.platforms)

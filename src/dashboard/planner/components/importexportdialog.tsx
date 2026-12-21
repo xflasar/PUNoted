@@ -33,7 +33,12 @@ import {
 	SwapHoriz as SwapHorizIcon,
 	UploadFile as UploadFileIcon,
 } from "@mui/icons-material";
-import type { BasePlanRecord, EmpireRecord, PlannerHQ, PlannerPlanet } from "../types";
+import type {
+	BasePlanRecord,
+	EmpireRecord,
+	PlannerHQ,
+	PlannerPlanet,
+} from "../types";
 import { buildPlanetExtractionRecipes, normalizeCxCode } from "../planetutils";
 import {
 	fromPrunplannerPlan,
@@ -93,10 +98,14 @@ function buildAvailableRecipesForPlanet(
 		for (const m of staticData.materials) {
 			for (let idx = 0; idx < (m.inputRecipes || []).length; idx++) {
 				const r = m.inputRecipes[idx];
-				const madeInUpper = String(r.madeIn || "").trim().toUpperCase();
+				const madeInUpper = String(r.madeIn || "")
+					.trim()
+					.toUpperCase();
 				if (
 					planetMeta?.resources?.length &&
-					(madeInUpper === "COL" || madeInUpper === "EXT" || madeInUpper === "RIG")
+					(madeInUpper === "COL" ||
+						madeInUpper === "EXT" ||
+						madeInUpper === "RIG")
 				) {
 					continue;
 				}
@@ -148,7 +157,9 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 		selectedEmpireId || empires[0]?.id || "",
 	);
 
-	const [exportPlanId, setExportPlanId] = useState<string>(activePlan?.id || myPlans[0]?.id || "");
+	const [exportPlanId, setExportPlanId] = useState<string>(
+		activePlan?.id || myPlans[0]?.id || "",
+	);
 	const [jsonInput, setJsonInput] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -200,7 +211,9 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 			setKeyPreview(st.keyPreview);
 			setKeyInput("");
 			setSuccessMsg(
-				st.hasKey ? "PRUNplanner API key saved to your account." : "PRUNplanner API key cleared.",
+				st.hasKey
+					? "PRUNplanner API key saved to your account."
+					: "PRUNplanner API key cleared.",
 			);
 		} catch (err: any) {
 			setErrorMsg(err?.message || "Failed to save PRUNplanner API key");
@@ -219,7 +232,9 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 			setRemotePlans(plans);
 			setSelectedUuids(new Set(plans.map((p, idx) => p.uuid || String(idx))));
 			if (plans.length === 0) {
-				setSuccessMsg("Connected cleanly, but no plans were found on PRUNplanner.");
+				setSuccessMsg(
+					"Connected cleanly, but no plans were found on PRUNplanner.",
+				);
 			}
 		} catch (err: any) {
 			setErrorMsg(err?.message || "Failed to fetch PRUNplanner plans");
@@ -228,7 +243,9 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 		}
 	};
 
-	const importParsedPlans = async (plansToImport: Partial<PrunplannerPlanDetail>[]) => {
+	const importParsedPlans = async (
+		plansToImport: Partial<PrunplannerPlanDetail>[],
+	) => {
 		if (plansToImport.length === 0) return;
 		setBusy(true);
 		setErrorMsg(null);
@@ -247,18 +264,26 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 				const natId = String(prunPlan.planet_natural_id || "").trim();
 				const pMeta = planetById.get(natId);
 				const recipes = buildAvailableRecipesForPlanet(staticData, pMeta);
-				const hqDefaults = useHqDefaults && hq
-					? {
-						faction: hq.faction || "No faction",
-						usedPermits: hq.used_permits ?? undefined,
-						totalPermits: hq.total_permits ?? undefined,
-					}
-					: undefined;
-				const conv = fromPrunplannerPlan(prunPlan, recipes, undefined, hqDefaults);
+				const hqDefaults =
+					useHqDefaults && hq
+						? {
+								faction: hq.faction || "No faction",
+								usedPermits: hq.used_permits ?? undefined,
+								totalPermits: hq.total_permits ?? undefined,
+							}
+						: undefined;
+				const conv = fromPrunplannerPlan(
+					prunPlan,
+					recipes,
+					undefined,
+					hqDefaults,
+				);
 
 				let destEmpireId = fallbackEmpireId;
 				if (empireMode === "auto" && conv.sourceEmpires.length > 0) {
-					const empName = String(conv.sourceEmpires[0].empire_name || "").trim();
+					const empName = String(
+						conv.sourceEmpires[0].empire_name || "",
+					).trim();
 					if (empName) {
 						const existing = empireByName.get(empName.toLowerCase());
 						if (existing) {
@@ -388,7 +413,10 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 	const handleDownloadJson = () => {
 		if (!exportedResult) return;
 		const payload = exportEmpireName.trim()
-			? ({ ...exportedResult.payload, empire_name: exportEmpireName.trim() } as any)
+			? ({
+					...exportedResult.payload,
+					empire_name: exportEmpireName.trim(),
+				} as any)
 			: exportedResult.payload;
 		const json = serializePrunplannerJson(payload);
 		const blob = new Blob([json], { type: "application/json" });
@@ -402,14 +430,23 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 
 	return (
 		<Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
-			<DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, pb: 1 }}>
+			<DialogTitle
+				sx={{ display: "flex", alignItems: "center", gap: 1, pb: 1 }}
+			>
 				<SwapHorizIcon color="primary" />
 				<Typography variant="h6" fontWeight={700}>
 					Import / Export (PRUNplanner & JSON)
 				</Typography>
 			</DialogTitle>
-			<DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-				<Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ borderBottom: 1, borderColor: "divider" }}>
+			<DialogContent
+				dividers
+				sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}
+			>
+				<Tabs
+					value={tab}
+					onChange={(_, v) => setTab(v)}
+					sx={{ borderBottom: 1, borderColor: "divider" }}
+				>
 					<Tab value="api" label="PRUNplanner API Sync" />
 					<Tab value="json" label="JSON Import / Export" />
 				</Tabs>
@@ -428,7 +465,16 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 								bgcolor: "rgba(18, 18, 38, 0.55)",
 							}}
 						>
-							<Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1, flexWrap: "wrap", gap: 0.5 }}>
+							<Box
+								sx={{
+									display: "flex",
+									alignItems: "center",
+									justifyContent: "space-between",
+									mb: 1,
+									flexWrap: "wrap",
+									gap: 0.5,
+								}}
+							>
 								<Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
 									<KeyIcon fontSize="small" color="primary" />
 									<Typography variant="subtitle2" fontWeight={700}>
@@ -438,11 +484,16 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 										size="small"
 										color={hasSavedKey ? "success" : "default"}
 										variant="outlined"
-										label={hasSavedKey ? `Saved (${keyPreview || "DB"})` : "Not saved"}
+										label={
+											hasSavedKey
+												? `Saved (${keyPreview || "DB"})`
+												: "Not saved"
+										}
 									/>
 								</Box>
 								<Typography variant="caption" color="text.secondary">
-									Uses <code>Authorization: Api-Key</code> · Write export requires <code>read_write</code> scope
+									Uses <code>Authorization: Api-Key</code> · Write export
+									requires <code>read_write</code> scope
 								</Typography>
 							</Box>
 							<Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
@@ -470,7 +521,13 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 								<Button
 									variant="contained"
 									size="small"
-									startIcon={loadingPlans ? <CircularProgress size={14} /> : <CloudDownloadIcon />}
+									startIcon={
+										loadingPlans ? (
+											<CircularProgress size={14} />
+										) : (
+											<CloudDownloadIcon />
+										)
+									}
 									disabled={loadingPlans || (!hasSavedKey && !keyInput.trim())}
 									onClick={handleFetchRemotePlans}
 								>
@@ -489,51 +546,94 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 									bgcolor: "rgba(12, 12, 28, 0.45)",
 								}}
 							>
-								<Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1, mb: 1 }}>
+								<Box
+									sx={{
+										display: "flex",
+										justifyContent: "space-between",
+										alignItems: "center",
+										flexWrap: "wrap",
+										gap: 1,
+										mb: 1,
+									}}
+								>
 									<Typography variant="subtitle2" fontWeight={700}>
-										Select Plans to Import ({selectedUuids.size} / {remotePlans.length})
+										Select Plans to Import ({selectedUuids.size} /{" "}
+										{remotePlans.length})
 									</Typography>
 									<Box sx={{ display: "flex", gap: 1 }}>
 										<Button
 											size="small"
 											onClick={() =>
 												setSelectedUuids(
-													new Set(remotePlans.map((p, idx) => p.uuid || String(idx))),
+													new Set(
+														remotePlans.map((p, idx) => p.uuid || String(idx)),
+													),
 												)
 											}
 										>
 											Select All
 										</Button>
-										<Button size="small" onClick={() => setSelectedUuids(new Set())}>
+										<Button
+											size="small"
+											onClick={() => setSelectedUuids(new Set())}
+										>
 											Clear
 										</Button>
 									</Box>
 								</Box>
 
-								<Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 2, mb: 1 }}>
+								<Box
+									sx={{
+										display: "flex",
+										alignItems: "center",
+										flexWrap: "wrap",
+										gap: 2,
+										mb: 1,
+									}}
+								>
 									<RadioGroup
 										row
 										value={empireMode}
-										onChange={(e) => setEmpireMode(e.target.value as "auto" | "target")}
+										onChange={(e) =>
+											setEmpireMode(e.target.value as "auto" | "target")
+										}
 									>
 										<FormControlLabel
 											value="auto"
 											control={<Radio size="small" />}
-											label={<Typography variant="caption">Auto-group by PRUNplanner Empire</Typography>}
+											label={
+												<Typography variant="caption">
+													Auto-group by PRUNplanner Empire
+												</Typography>
+											}
 										/>
 										<FormControlLabel
 											value="target"
 											control={<Radio size="small" />}
-											label={<Typography variant="caption">Import into selected Empire</Typography>}
+											label={
+												<Typography variant="caption">
+													Import into selected Empire
+												</Typography>
+											}
 										/>
 									</RadioGroup>
 									{empires.length > 0 && (
 										<FormControl size="small" sx={{ minWidth: 180 }}>
-											<InputLabel>{empireMode === "auto" ? "Fallback Empire" : "Target Empire"}</InputLabel>
+											<InputLabel>
+												{empireMode === "auto"
+													? "Fallback Empire"
+													: "Target Empire"}
+											</InputLabel>
 											<Select
 												value={targetEmpireId}
-												label={empireMode === "auto" ? "Fallback Empire" : "Target Empire"}
-												onChange={(e) => setTargetEmpireId(String(e.target.value))}
+												label={
+													empireMode === "auto"
+														? "Fallback Empire"
+														: "Target Empire"
+												}
+												onChange={(e) =>
+													setTargetEmpireId(String(e.target.value))
+												}
 											>
 												{empires.map((emp) => (
 													<MenuItem key={emp.id} value={emp.id}>
@@ -553,17 +653,31 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 										}
 										label={
 											<Typography variant="caption">
-												Use HQ Faction & Permits{hq?.faction ? ` (${hq.faction}, ${hq.used_permits ?? 1}/${hq.total_permits ?? 1})` : ""}
+												Use HQ Faction & Permits
+												{hq?.faction
+													? ` (${hq.faction}, ${hq.used_permits ?? 1}/${hq.total_permits ?? 1})`
+													: ""}
 											</Typography>
 										}
 									/>
 								</Box>
 
-								<Box sx={{ maxHeight: 220, overflowY: "auto", display: "flex", flexDirection: "column", gap: 0.5 }}>
+								<Box
+									sx={{
+										maxHeight: 220,
+										overflowY: "auto",
+										display: "flex",
+										flexDirection: "column",
+										gap: 0.5,
+									}}
+								>
 									{remotePlans.map((rp, idx) => {
 										const key = rp.uuid || String(idx);
 										const checked = selectedUuids.has(key);
-										const empNames = (rp.empires || []).map((e) => e.empire_name).filter(Boolean).join(", ");
+										const empNames = (rp.empires || [])
+											.map((e) => e.empire_name)
+											.filter(Boolean)
+											.join(", ");
 										return (
 											<Box
 												key={key}
@@ -582,38 +696,75 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 													borderRadius: 1,
 													cursor: "pointer",
 													border: "1px solid",
-													borderColor: checked ? "primary.main" : "rgba(255,255,255,0.08)",
-													bgcolor: checked ? "rgba(123, 104, 238, 0.1)" : "transparent",
+													borderColor: checked
+														? "primary.main"
+														: "rgba(255,255,255,0.08)",
+													bgcolor: checked
+														? "rgba(123, 104, 238, 0.1)"
+														: "transparent",
 												}}
 											>
-												<Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
-													<Checkbox size="small" checked={checked} sx={{ p: 0.25 }} />
+												<Box
+													sx={{
+														display: "flex",
+														alignItems: "center",
+														gap: 0.75,
+														minWidth: 0,
+													}}
+												>
+													<Checkbox
+														size="small"
+														checked={checked}
+														sx={{ p: 0.25 }}
+													/>
 													<Typography variant="body2" fontWeight={700} noWrap>
 														{rp.plan_name}
 													</Typography>
-													<Chip size="small" label={rp.planet_natural_id} sx={{ height: 20, fontSize: "0.7rem" }} />
+													<Chip
+														size="small"
+														label={rp.planet_natural_id}
+														sx={{ height: 20, fontSize: "0.7rem" }}
+													/>
 													{empNames && (
-														<Typography variant="caption" color="text.secondary" noWrap>
+														<Typography
+															variant="caption"
+															color="text.secondary"
+															noWrap
+														>
 															({empNames})
 														</Typography>
 													)}
 												</Box>
-												<Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
-													{(rp.plan_data?.buildings || []).length} bld · {rp.plan_cogc || "---"}
+												<Typography
+													variant="caption"
+													color="text.secondary"
+													sx={{ flexShrink: 0 }}
+												>
+													{(rp.plan_data?.buildings || []).length} bld ·{" "}
+													{rp.plan_cogc || "---"}
 												</Typography>
 											</Box>
 										);
 									})}
 								</Box>
 
-								<Box sx={{ mt: 1.25, display: "flex", justifyContent: "flex-end" }}>
+								<Box
+									sx={{ mt: 1.25, display: "flex", justifyContent: "flex-end" }}
+								>
 									<Button
 										variant="contained"
 										disabled={busy || selectedUuids.size === 0}
 										onClick={handleImportSelectedApi}
-										startIcon={busy ? <CircularProgress size={14} /> : <CloudDownloadIcon />}
+										startIcon={
+											busy ? (
+												<CircularProgress size={14} />
+											) : (
+												<CloudDownloadIcon />
+											)
+										}
 									>
-										Import {selectedUuids.size} Selected Plan{selectedUuids.size === 1 ? "" : "s"}
+										Import {selectedUuids.size} Selected Plan
+										{selectedUuids.size === 1 ? "" : "s"}
 									</Button>
 								</Box>
 							</Box>
@@ -629,17 +780,30 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 									bgcolor: "rgba(12, 12, 28, 0.45)",
 								}}
 							>
-								<Typography variant="subtitle2" fontWeight={700} sx={{ mb: 0.75 }}>
+								<Typography
+									variant="subtitle2"
+									fontWeight={700}
+									sx={{ mb: 0.75 }}
+								>
 									Export Plan to PRUNplanner (POST /planning/plan/)
 								</Typography>
-								<Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+								<Box
+									sx={{
+										display: "flex",
+										gap: 1,
+										alignItems: "center",
+										flexWrap: "wrap",
+									}}
+								>
 									{!activePlan && myPlans.length > 0 && (
 										<FormControl size="small" sx={{ minWidth: 220 }}>
 											<InputLabel>Plan to Export</InputLabel>
 											<Select
 												value={exportPlanId}
 												label="Plan to Export"
-												onChange={(e) => setExportPlanId(String(e.target.value))}
+												onChange={(e) =>
+													setExportPlanId(String(e.target.value))
+												}
 											>
 												{myPlans.map((p) => (
 													<MenuItem key={p.id} value={p.id}>
@@ -653,10 +817,17 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 										variant="contained"
 										color="secondary"
 										disabled={busy || (!hasSavedKey && !keyInput.trim())}
-										startIcon={busy ? <CircularProgress size={14} /> : <CloudUploadIcon />}
+										startIcon={
+											busy ? (
+												<CircularProgress size={14} />
+											) : (
+												<CloudUploadIcon />
+											)
+										}
 										onClick={handleExportToApi}
 									>
-										Push &quot;{exportedResult.payload.plan_name}&quot; to PRUNplanner
+										Push &quot;{exportedResult.payload.plan_name}&quot; to
+										PRUNplanner
 									</Button>
 								</Box>
 								{exportedResult.warnings.length > 0 && (
@@ -673,7 +844,16 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 					<Stack spacing={1.5}>
 						{/* JSON Import */}
 						<Box>
-							<Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.75, flexWrap: "wrap", gap: 1 }}>
+							<Box
+								sx={{
+									display: "flex",
+									justifyContent: "space-between",
+									alignItems: "center",
+									mb: 0.75,
+									flexWrap: "wrap",
+									gap: 1,
+								}}
+							>
 								<Typography variant="subtitle2" fontWeight={700}>
 									Import PRUNplanner JSON (Single plan or Array)
 								</Typography>
@@ -684,7 +864,9 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 											<Select
 												value={targetEmpireId}
 												label="Target Empire"
-												onChange={(e) => setTargetEmpireId(String(e.target.value))}
+												onChange={(e) =>
+													setTargetEmpireId(String(e.target.value))
+												}
 											>
 												{empires.map((emp) => (
 													<MenuItem key={emp.id} value={emp.id}>
@@ -701,7 +883,12 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 										startIcon={<UploadFileIcon />}
 									>
 										Upload .json
-										<input type="file" accept=".json,application/json" hidden onChange={handleFileUpload} />
+										<input
+											type="file"
+											accept=".json,application/json"
+											hidden
+											onChange={handleFileUpload}
+										/>
 									</Button>
 								</Box>
 							</Box>
@@ -713,9 +900,22 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 								placeholder='Paste PRUNplanner JSON here ({ "plan_name": "...", "planet_natural_id": "...", "plan_data": { ... } })'
 								value={jsonInput}
 								onChange={(e) => setJsonInput(e.target.value)}
-								slotProps={{ htmlInput: { style: { fontFamily: "monospace", fontSize: "0.78rem" } } }}
+								slotProps={{
+									htmlInput: {
+										style: { fontFamily: "monospace", fontSize: "0.78rem" },
+									},
+								}}
 							/>
-							<Box sx={{ mt: 1, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+							<Box
+								sx={{
+									mt: 1,
+									display: "flex",
+									justifyContent: "space-between",
+									alignItems: "center",
+									flexWrap: "wrap",
+									gap: 1,
+								}}
+							>
 								<FormControlLabel
 									control={
 										<Checkbox
@@ -726,7 +926,10 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 									}
 									label={
 										<Typography variant="caption">
-											Use HQ Faction & Permits{hq?.faction ? ` (${hq.faction}, ${hq.used_permits ?? 1}/${hq.total_permits ?? 1})` : ""}
+											Use HQ Faction & Permits
+											{hq?.faction
+												? ` (${hq.faction}, ${hq.used_permits ?? 1}/${hq.total_permits ?? 1})`
+												: ""}
 										</Typography>
 									}
 								/>
@@ -745,7 +948,16 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 						{/* JSON Export */}
 						{selectedExportPlan && exportedResult && (
 							<Box>
-								<Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.75, flexWrap: "wrap", gap: 1 }}>
+								<Box
+									sx={{
+										display: "flex",
+										justifyContent: "space-between",
+										alignItems: "center",
+										mb: 0.75,
+										flexWrap: "wrap",
+										gap: 1,
+									}}
+								>
 									<Typography variant="subtitle2" fontWeight={700}>
 										Export as PRUNplanner JSON
 									</Typography>
@@ -756,7 +968,9 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 												<Select
 													value={exportPlanId}
 													label="Plan"
-													onChange={(e) => setExportPlanId(String(e.target.value))}
+													onChange={(e) =>
+														setExportPlanId(String(e.target.value))
+													}
 												>
 													{myPlans.map((p) => (
 														<MenuItem key={p.id} value={p.id}>
@@ -787,7 +1001,14 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 											placeholder="Leave blank for plain plan"
 											value={exportEmpireName}
 											onChange={(e) => setExportEmpireName(e.target.value)}
-											sx={{ mr: 0.75, minWidth: 195, "& .MuiInputBase-input": { py: 0.5, fontSize: "0.75rem" } }}
+											sx={{
+												mr: 0.75,
+												minWidth: 195,
+												"& .MuiInputBase-input": {
+													py: 0.5,
+													fontSize: "0.75rem",
+												},
+											}}
 										/>
 										<Button
 											size="small"
@@ -841,12 +1062,20 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 									}
 									sx={{ py: 0.25 }}
 								>
-									<Typography variant="caption" fontWeight={700} display="block">
+									<Typography
+										variant="caption"
+										fontWeight={700}
+										display="block"
+									>
 										{entry.planName} ({entry.planetNaturalId})
 										{entry.error ? ` — Failed: ${entry.error}` : " — Imported"}
 									</Typography>
 									{entry.warnings.length > 0 && (
-										<Typography variant="caption" display="block" color="text.secondary">
+										<Typography
+											variant="caption"
+											display="block"
+											color="text.secondary"
+										>
 											{entry.warnings.join(" · ")}
 										</Typography>
 									)}

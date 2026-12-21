@@ -136,7 +136,9 @@ const AppShell: React.FC = () => {
 	const theme = useTheme();
 	const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 	const isNarrowViewport = useMediaQuery("(max-width: 1279px)");
-	const [isDrawerOpen, setIsDrawerOpen] = useState(!isMobile && !isNarrowViewport);
+	const [isDrawerOpen, setIsDrawerOpen] = useState(
+		!isMobile && !isNarrowViewport,
+	);
 	const navigate = useNavigate();
 	const location = useLocation();
 

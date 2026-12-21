@@ -22,12 +22,7 @@ import {
 	Tooltip,
 	Typography,
 } from "@mui/material";
-import {
-	Delete,
-	PersonAdd,
-	Shield,
-	SwapHoriz,
-} from "@mui/icons-material";
+import { Delete, PersonAdd, Shield, SwapHoriz } from "@mui/icons-material";
 import { searchPlannerUsersApi } from "../api";
 import type {
 	BasePlanRecord,
@@ -67,11 +62,19 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 	const [ownerAccountId, setOwnerAccountId] = useState<string | null>(null);
 	const [ownerName, setOwnerName] = useState<string | null>(null);
 	const [members, setMembers] = useState<SectorMember[]>([]);
-	const [viewerEnabledPlanIds, setViewerEnabledPlanIds] = useState<string[]>([]);
+	const [viewerEnabledPlanIds, setViewerEnabledPlanIds] = useState<string[]>(
+		[],
+	);
 	const [isolated, setIsolated] = useState(false);
-	const [excessPolicy, setExcessPolicy] = useState<"sector" | "producer">("sector");
-	const [contractPrices, setContractPrices] = useState<Record<string, SectorContractPrice>>({});
-	const [plannedContracts, setPlannedContracts] = useState<SectorPlannedContract[]>([]);
+	const [excessPolicy, setExcessPolicy] = useState<"sector" | "producer">(
+		"sector",
+	);
+	const [contractPrices, setContractPrices] = useState<
+		Record<string, SectorContractPrice>
+	>({});
+	const [plannedContracts, setPlannedContracts] = useState<
+		SectorPlannedContract[]
+	>([]);
 	const [newPcDir, setNewPcDir] = useState<"in" | "out">("in");
 	const [newPcPartner, setNewPcPartner] = useState("");
 	const [newPcTicker, setNewPcTicker] = useState("");
@@ -82,11 +85,16 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 	const [searchQuery, setSearchQuery] = useState("");
 	const [searchResults, setSearchResults] = useState<UserSearchResult[]>([]);
 	const [searching, setSearching] = useState(false);
-	const [selectedUser, setSelectedUser] = useState<UserSearchResult | null>(null);
+	const [selectedUser, setSelectedUser] = useState<UserSearchResult | null>(
+		null,
+	);
 	const [newRole, setNewRole] = useState<"admin" | "viewer">("viewer");
 	const [transferTarget, setTransferTarget] = useState<string>("");
 	const [confirmDelete, setConfirmDelete] = useState(false);
-	const [feedback, setFeedback] = useState<{ type: "info" | "warning" | "error"; msg: string } | null>(null);
+	const [feedback, setFeedback] = useState<{
+		type: "info" | "warning" | "error";
+		msg: string;
+	} | null>(null);
 
 	useEffect(() => {
 		if (!open || !sector) return;
@@ -149,7 +157,10 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 	const handleAddMember = () => {
 		if (!selectedUser) return;
 		if (ownerAccountId && selectedUser.accountid === ownerAccountId) {
-			setFeedback({ type: "warning", msg: "That user is already the sector owner." });
+			setFeedback({
+				type: "warning",
+				msg: "That user is already the sector owner.",
+			});
 			return;
 		}
 		const entry: SectorMember = {
@@ -180,10 +191,13 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 		if (!target) return;
 		const prevOwnerId = ownerAccountId;
 		const prevOwnerName = ownerName || "Previous Owner";
-		const nextOwnerLabel = target.displayname || target.username || target.companycode || "Owner";
+		const nextOwnerLabel =
+			target.displayname || target.username || target.companycode || "Owner";
 
 		// Demote old owner to admin so they keep access, remove new owner from members list
-		const nextMembers: SectorMember[] = members.filter((m) => m.accountid !== target.accountid);
+		const nextMembers: SectorMember[] = members.filter(
+			(m) => m.accountid !== target.accountid,
+		);
 		if (prevOwnerId && prevOwnerId !== target.accountid) {
 			nextMembers.push({
 				accountid: prevOwnerId,
@@ -204,7 +218,9 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 
 	const toggleViewerPlan = (planId: string) => {
 		setViewerEnabledPlanIds((prev) =>
-			prev.includes(planId) ? prev.filter((id) => id !== planId) : [...prev, planId],
+			prev.includes(planId)
+				? prev.filter((id) => id !== planId)
+				: [...prev, planId],
 		);
 	};
 
@@ -230,7 +246,12 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 	return (
 		<Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
 			<DialogTitle>
-				<Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+				<Stack
+					direction="row"
+					justifyContent="space-between"
+					alignItems="center"
+					spacing={1}
+				>
 					<Stack direction="row" spacing={1} alignItems="center">
 						<Shield sx={{ color: sector.color, fontSize: 20 }} />
 						<Typography variant="h6" fontWeight={700}>
@@ -240,7 +261,13 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 					{currentUserRole && (
 						<Chip
 							size="small"
-							color={isOwner ? "success" : currentUserRole === "admin" ? "primary" : "default"}
+							color={
+								isOwner
+									? "success"
+									: currentUserRole === "admin"
+										? "primary"
+										: "default"
+							}
 							variant="outlined"
 							label={`Your role: ${currentUserRole.toUpperCase()}`}
 							sx={{ fontWeight: 700, fontSize: "0.68rem" }}
@@ -252,7 +279,7 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 				<Stack spacing={2}>
 					{feedback && <Alert severity={feedback.type}>{feedback.msg}</Alert>}
 
-						<Stack direction="row" spacing={1.25} alignItems="center">
+					<Stack direction="row" spacing={1.25} alignItems="center">
 						<TextField
 							size="small"
 							fullWidth
@@ -298,11 +325,21 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 							}
 							label={
 								<Box>
-									<Typography variant="body2" fontWeight={700} sx={{ fontSize: "0.78rem" }}>
+									<Typography
+										variant="body2"
+										fontWeight={700}
+										sx={{ fontSize: "0.78rem" }}
+									>
 										Closed / Self-Contained Sector
 									</Typography>
-									<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem" }}>
-										Isolates CX Buy/Sell, Contracts &amp; Storage to this sector only. Does not pull from unassigned plans or other sectors unless explicitly linked.
+									<Typography
+										variant="caption"
+										color="text.secondary"
+										sx={{ fontSize: "0.66rem" }}
+									>
+										Isolates CX Buy/Sell, Contracts &amp; Storage to this sector
+										only. Does not pull from unassigned plans or other sectors
+										unless explicitly linked.
 									</Typography>
 								</Box>
 							}
@@ -313,16 +350,28 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 									size="small"
 									disabled={!canManage}
 									checked={excessPolicy === "producer"}
-									onChange={(e) => setExcessPolicy(e.target.checked ? "producer" : "sector")}
+									onChange={(e) =>
+										setExcessPolicy(e.target.checked ? "producer" : "sector")
+									}
 								/>
 							}
 							label={
 								<Box>
-									<Typography variant="body2" fontWeight={700} sx={{ fontSize: "0.78rem" }}>
+									<Typography
+										variant="body2"
+										fontWeight={700}
+										sx={{ fontSize: "0.78rem" }}
+									>
 										Producer Keeps / Sells Excess Material
 									</Typography>
-									<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.66rem" }}>
-										When enabled, unallocated surplus belongs to the producing player and counts toward their personal Daily Financial. Otherwise it stays in sector Overflow Storage.
+									<Typography
+										variant="caption"
+										color="text.secondary"
+										sx={{ fontSize: "0.66rem" }}
+									>
+										When enabled, unallocated surplus belongs to the producing
+										player and counts toward their personal Daily Financial.
+										Otherwise it stays in sector Overflow Storage.
 									</Typography>
 								</Box>
 							}
@@ -337,9 +386,21 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 							bgcolor: "rgba(255,255,255,0.02)",
 						}}
 					>
-						<Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
-							<Typography variant="caption" fontWeight={700} color="text.secondary">
-								SECTOR OWNER: <span style={{ color: "#e2e8f0" }}>{ownerName || "Owner"}</span>
+						<Stack
+							direction="row"
+							justifyContent="space-between"
+							alignItems="center"
+							spacing={1}
+							flexWrap="wrap"
+							useFlexGap
+						>
+							<Typography
+								variant="caption"
+								fontWeight={700}
+								color="text.secondary"
+							>
+								SECTOR OWNER:{" "}
+								<span style={{ color: "#e2e8f0" }}>{ownerName || "Owner"}</span>
 							</Typography>
 							{isOwner && members.length > 0 && (
 								<Stack direction="row" spacing={0.75} alignItems="center">
@@ -355,7 +416,10 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 										</MenuItem>
 										{members.map((m) => (
 											<MenuItem key={m.accountid} value={m.accountid}>
-												{m.displayname || m.username || m.companycode || m.accountid}
+												{m.displayname ||
+													m.username ||
+													m.companycode ||
+													m.accountid}
 											</MenuItem>
 										))}
 									</Select>
@@ -368,7 +432,12 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 												disabled={!transferTarget}
 												startIcon={<SwapHoriz sx={{ fontSize: 15 }} />}
 												onClick={handleTransferOwnership}
-												sx={{ height: 28, fontSize: "0.68rem", textTransform: "none", fontWeight: 700 }}
+												sx={{
+													height: 28,
+													fontSize: "0.68rem",
+													textTransform: "none",
+													fontWeight: 700,
+												}}
 											>
 												Transfer
 											</Button>
@@ -385,13 +454,25 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 						<Typography variant="subtitle2" fontWeight={700} sx={{ mb: 0.75 }}>
 							Sector Collaborators
 						</Typography>
-						<Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
-							<strong>Admin:</strong> sees &amp; edits every plan in this sector (cannot delete or transfer ownership).{" "}
-							<strong>Viewer:</strong> sees only their own, directly shared, or viewer-enabled plans below.
+						<Typography
+							variant="caption"
+							color="text.secondary"
+							display="block"
+							sx={{ mb: 1 }}
+						>
+							<strong>Admin:</strong> sees &amp; edits every plan in this sector
+							(cannot delete or transfer ownership). <strong>Viewer:</strong>{" "}
+							sees only their own, directly shared, or viewer-enabled plans
+							below.
 						</Typography>
 
 						{canManage && (
-							<Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+							<Stack
+								direction={{ xs: "column", sm: "row" }}
+								spacing={1}
+								alignItems="center"
+								sx={{ mb: 1.5 }}
+							>
 								<Autocomplete
 									sx={{ flex: 1, width: "100%" }}
 									size="small"
@@ -422,7 +503,9 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 								<Select
 									size="small"
 									value={newRole}
-									onChange={(e) => setNewRole(e.target.value as "admin" | "viewer")}
+									onChange={(e) =>
+										setNewRole(e.target.value as "admin" | "viewer")
+									}
 									sx={{ minWidth: 110 }}
 								>
 									<MenuItem value="admin">Admin</MenuItem>
@@ -465,7 +548,12 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 											<Typography variant="body2" fontWeight={700}>
 												{m.displayname || m.username || "User"}
 												{m.companycode ? (
-													<Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>
+													<Typography
+														component="span"
+														variant="caption"
+														color="text.secondary"
+														sx={{ ml: 0.75 }}
+													>
 														[{m.companycode}]
 													</Typography>
 												) : null}
@@ -480,7 +568,10 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 													setMembers((prev) =>
 														prev.map((x) =>
 															x.accountid === m.accountid
-																? { ...x, role: e.target.value as "admin" | "viewer" }
+																? {
+																		...x,
+																		role: e.target.value as "admin" | "viewer",
+																	}
 																: x,
 														),
 													)
@@ -495,7 +586,9 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 													size="small"
 													color="error"
 													onClick={() =>
-														setMembers((prev) => prev.filter((x) => x.accountid !== m.accountid))
+														setMembers((prev) =>
+															prev.filter((x) => x.accountid !== m.accountid),
+														)
 													}
 												>
 													<Delete fontSize="small" />
@@ -514,17 +607,31 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 						<Typography variant="subtitle2" fontWeight={700} sx={{ mb: 0.5 }}>
 							Delegated Material Prices (Internal Contracts)
 						</Typography>
-						<Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.75 }}>
-							Set what you pay builders per unit for delegated materials (e.g. <strong>GAL → 300 ICA/u</strong>). Used for payout previews across the sector.
+						<Typography
+							variant="caption"
+							color="text.secondary"
+							display="block"
+							sx={{ mb: 0.75 }}
+						>
+							Set what you pay builders per unit for delegated materials (e.g.{" "}
+							<strong>GAL → 300 ICA/u</strong>). Used for payout previews across
+							the sector.
 						</Typography>
 						{canManage && (
-							<Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 1 }}>
+							<Stack
+								direction="row"
+								spacing={0.75}
+								alignItems="center"
+								sx={{ mb: 1 }}
+							>
 								<TextField
 									size="small"
 									label="Ticker"
 									placeholder="GAL"
 									value={newPriceTicker}
-									onChange={(e) => setNewPriceTicker(e.target.value.toUpperCase().slice(0, 8))}
+									onChange={(e) =>
+										setNewPriceTicker(e.target.value.toUpperCase().slice(0, 8))
+									}
 									sx={{ width: 95 }}
 								/>
 								<TextField
@@ -550,7 +657,9 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 								<Button
 									size="small"
 									variant="outlined"
-									disabled={!newPriceTicker.trim() || !(Number(newPriceAmount) > 0)}
+									disabled={
+										!newPriceTicker.trim() || !(Number(newPriceAmount) > 0)
+									}
 									onClick={() => {
 										const tkr = newPriceTicker.trim().toUpperCase();
 										const price = Number(newPriceAmount);
@@ -562,7 +671,12 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 										setNewPriceTicker("");
 										setNewPriceAmount("");
 									}}
-									sx={{ height: 40, px: 1.5, textTransform: "none", fontWeight: 700 }}
+									sx={{
+										height: 40,
+										px: 1.5,
+										textTransform: "none",
+										fontWeight: 700,
+									}}
 								>
 									Set
 								</Button>
@@ -604,11 +718,24 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 						<Typography variant="subtitle2" fontWeight={700} sx={{ mb: 0.5 }}>
 							Planned Sector Contracts (In / Out)
 						</Typography>
-						<Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.75 }}>
-							Sector-only planned deliveries (independent of historical game contracts). Visible to everyone in this sector.
+						<Typography
+							variant="caption"
+							color="text.secondary"
+							display="block"
+							sx={{ mb: 0.75 }}
+						>
+							Sector-only planned deliveries (independent of historical game
+							contracts). Visible to everyone in this sector.
 						</Typography>
 						{canManage && (
-							<Stack direction="row" spacing={0.6} alignItems="center" sx={{ mb: 1 }} flexWrap="wrap" useFlexGap>
+							<Stack
+								direction="row"
+								spacing={0.6}
+								alignItems="center"
+								sx={{ mb: 1 }}
+								flexWrap="wrap"
+								useFlexGap
+							>
 								<Select
 									size="small"
 									value={newPcDir}
@@ -631,7 +758,9 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 									label="Ticker"
 									placeholder="LST"
 									value={newPcTicker}
-									onChange={(e) => setNewPcTicker(e.target.value.toUpperCase().slice(0, 10))}
+									onChange={(e) =>
+										setNewPcTicker(e.target.value.toUpperCase().slice(0, 10))
+									}
 									sx={{ width: 85 }}
 								/>
 								<TextField
@@ -646,7 +775,11 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 								<Button
 									size="small"
 									variant="outlined"
-									disabled={!newPcPartner.trim() || !newPcTicker.trim() || !(Number(newPcQty) > 0)}
+									disabled={
+										!newPcPartner.trim() ||
+										!newPcTicker.trim() ||
+										!(Number(newPcQty) > 0)
+									}
 									onClick={() => {
 										const id = `pc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 										setPlannedContracts((prev) => [
@@ -663,7 +796,12 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 										setNewPcTicker("");
 										setNewPcQty("");
 									}}
-									sx={{ height: 40, px: 1.5, textTransform: "none", fontWeight: 700 }}
+									sx={{
+										height: 40,
+										px: 1.5,
+										textTransform: "none",
+										fontWeight: 700,
+									}}
 								>
 									Add
 								</Button>
@@ -684,7 +822,10 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 										label={`${pc.direction.toUpperCase()} · ${pc.partner} · ${pc.qtyPerDay.toLocaleString()} ${pc.ticker}/d`}
 										onDelete={
 											canManage
-												? () => setPlannedContracts((prev) => prev.filter((x) => x.id !== pc.id))
+												? () =>
+														setPlannedContracts((prev) =>
+															prev.filter((x) => x.id !== pc.id),
+														)
 												: undefined
 										}
 										sx={{ fontWeight: 700, fontSize: "0.7rem" }}
@@ -698,10 +839,23 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 
 					<Box>
 						<Typography variant="subtitle2" fontWeight={700} sx={{ mb: 0.5 }}>
-							Viewer-Enabled Plans ({viewerEnabledPlanIds.filter((id) => sectorPlans.some((p) => p.id === id)).length}/{sectorPlans.length})
+							Viewer-Enabled Plans (
+							{
+								viewerEnabledPlanIds.filter((id) =>
+									sectorPlans.some((p) => p.id === id),
+								).length
+							}
+							/{sectorPlans.length})
 						</Typography>
-						<Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.75 }}>
-							Admins &amp; Owners always see every plan in this sector. Toggle which plans <strong>Viewers</strong> are allowed to see (their own &amp; directly shared plans are always visible to them).
+						<Typography
+							variant="caption"
+							color="text.secondary"
+							display="block"
+							sx={{ mb: 0.75 }}
+						>
+							Admins &amp; Owners always see every plan in this sector. Toggle
+							which plans <strong>Viewers</strong> are allowed to see (their own
+							&amp; directly shared plans are always visible to them).
 						</Typography>
 						{sectorPlans.length === 0 ? (
 							<Typography variant="caption" color="text.secondary">
@@ -712,7 +866,12 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 								{sectorPlans.map((p) => (
 									<FormControlLabel
 										key={p.id}
-										sx={{ m: 0, px: 0.5, borderRadius: 0.75, "&:hover": { bgcolor: "rgba(255,255,255,0.03)" } }}
+										sx={{
+											m: 0,
+											px: 0.5,
+											borderRadius: 0.75,
+											"&:hover": { bgcolor: "rgba(255,255,255,0.03)" },
+										}}
 										control={
 											<Checkbox
 												size="small"
@@ -725,7 +884,10 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 											<Typography variant="caption" fontWeight={600}>
 												{p.name}
 												{p.planet_natural_id ? (
-													<span style={{ opacity: 0.65 }}> · {p.planet_natural_id}</span>
+													<span style={{ opacity: 0.65 }}>
+														{" "}
+														· {p.planet_natural_id}
+													</span>
 												) : null}
 											</Typography>
 										}
@@ -738,13 +900,24 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 					{isOwner && onDeleteSector && (
 						<>
 							<Divider />
-							<Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+							<Box
+								sx={{
+									display: "flex",
+									alignItems: "center",
+									justifyContent: "space-between",
+									gap: 1,
+								}}
+							>
 								<Typography variant="caption" color="text.secondary">
-									Only the <strong>Sector Owner</strong> can delete this sector (plans return to Unassigned).
+									Only the <strong>Sector Owner</strong> can delete this sector
+									(plans return to Unassigned).
 								</Typography>
 								{confirmDelete ? (
 									<Stack direction="row" spacing={0.75}>
-										<Button size="small" onClick={() => setConfirmDelete(false)}>
+										<Button
+											size="small"
+											onClick={() => setConfirmDelete(false)}
+										>
 											Cancel
 										</Button>
 										<Button
@@ -778,7 +951,11 @@ export const SectorMembersDialog: React.FC<SectorMembersDialogProps> = ({
 			<DialogActions>
 				<Button onClick={onClose}>Close</Button>
 				{canManage && (
-					<Button variant="contained" disabled={!name.trim()} onClick={handleSave}>
+					<Button
+						variant="contained"
+						disabled={!name.trim()}
+						onClick={handleSave}
+					>
 						Save Settings
 					</Button>
 				)}

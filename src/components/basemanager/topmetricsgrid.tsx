@@ -11,7 +11,11 @@ import {
 	Tooltip,
 	alpha,
 } from "@mui/material";
-import { Add as AddIcon, Remove as RemoveIcon, InfoOutlined as InfoOutlinedIcon } from "@mui/icons-material";
+import {
+	Add as AddIcon,
+	Remove as RemoveIcon,
+	InfoOutlined as InfoOutlinedIcon,
+} from "@mui/icons-material";
 import { formatCurrency } from "./helpers";
 import { EXPERT_CATEGORIES } from "./constants";
 
@@ -75,7 +79,15 @@ export const TopMetricsGrid: React.FC<TopMetricsGridProps> = ({
 }) => {
 	const theme = useTheme();
 
-	const { dailyCost, dailyRevenue, supplyImportCost, impVol, impWgt, expVol, expWgt } = React.useMemo(() => {
+	const {
+		dailyCost,
+		dailyRevenue,
+		supplyImportCost,
+		impVol,
+		impWgt,
+		expVol,
+		expWgt,
+	} = React.useMemo(() => {
 		let cost = 0;
 		let rev = 0;
 		let supCost = 0;
@@ -88,7 +100,9 @@ export const TopMetricsGrid: React.FC<TopMetricsGridProps> = ({
 			cost += (Number(v?.cons) || 0) * price;
 			rev += (Number(v?.prod) || 0) * price;
 			const delta = Number(v?.delta) || 0;
-			const props = getMatProps ? getMatProps(ticker) : { weight: 0.5, volume: 0.5 };
+			const props = getMatProps
+				? getMatProps(ticker)
+				: { weight: 0.5, volume: 0.5 };
 			const vol = Math.abs(delta) * (props.volume || 0.5);
 			const wgt = Math.abs(delta) * (props.weight || 0.5);
 			if (delta < -0.0001) {
@@ -120,23 +134,27 @@ export const TopMetricsGrid: React.FC<TopMetricsGridProps> = ({
 		let iWgt = 0;
 		let eVol = 0;
 		let eWgt = 0;
-		Object.entries(comparisonMetrics.materialIO || {}).forEach(([ticker, v]: any) => {
-			const price = getPrice(ticker);
-			cost += (Number(v?.cons) || 0) * price;
-			rev += (Number(v?.prod) || 0) * price;
-			const delta = Number(v?.delta) || 0;
-			const props = getMatProps ? getMatProps(ticker) : { weight: 0.5, volume: 0.5 };
-			const vol = Math.abs(delta) * (props.volume || 0.5);
-			const wgt = Math.abs(delta) * (props.weight || 0.5);
-			if (delta < -0.0001) {
-				supCost += Math.abs(delta) * price;
-				iVol += vol;
-				iWgt += wgt;
-			} else if (delta > 0.0001) {
-				eVol += vol;
-				eWgt += wgt;
-			}
-		});
+		Object.entries(comparisonMetrics.materialIO || {}).forEach(
+			([ticker, v]: any) => {
+				const price = getPrice(ticker);
+				cost += (Number(v?.cons) || 0) * price;
+				rev += (Number(v?.prod) || 0) * price;
+				const delta = Number(v?.delta) || 0;
+				const props = getMatProps
+					? getMatProps(ticker)
+					: { weight: 0.5, volume: 0.5 };
+				const vol = Math.abs(delta) * (props.volume || 0.5);
+				const wgt = Math.abs(delta) * (props.weight || 0.5);
+				if (delta < -0.0001) {
+					supCost += Math.abs(delta) * price;
+					iVol += vol;
+					iWgt += wgt;
+				} else if (delta > 0.0001) {
+					eVol += vol;
+					eWgt += wgt;
+				}
+			},
+		);
 		let wfDemand = 0;
 		let wfSupply = 0;
 		Object.values(comparisonMetrics.workforce || {}).forEach((w: any) => {
@@ -148,7 +166,9 @@ export const TopMetricsGrid: React.FC<TopMetricsGridProps> = ({
 
 	const profitPerArea = usedArea > 0 ? totalDailyProfit / usedArea : 0;
 	const roiDays =
-		totalCapEx > 0 && totalDailyProfit > 0 ? totalCapEx / totalDailyProfit : null;
+		totalCapEx > 0 && totalDailyProfit > 0
+			? totalCapEx / totalDailyProfit
+			: null;
 	const areaPct = Math.min(100, (usedArea / Math.max(1, permitArea)) * 100);
 
 	const wfTotals = React.useMemo(() => {
@@ -212,61 +232,186 @@ export const TopMetricsGrid: React.FC<TopMetricsGridProps> = ({
 		>
 			{/* 1. Area & Permits */}
 			<Card sx={cardSx}>
-				<Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 0.5 }}>
+				<Box
+					sx={{
+						display: "flex",
+						justifyContent: "space-between",
+						alignItems: "center",
+						gap: 0.5,
+					}}
+				>
 					<Typography variant="caption" color="text.secondary" sx={labelSx}>
 						Area
 					</Typography>
-					<Box sx={{ display: "flex", alignItems: "center", bgcolor: "rgba(123, 104, 238, 0.16)", border: "1px solid rgba(123, 104, 238, 0.25)", borderRadius: "6px", px: 0.35, py: 0.1, opacity: readOnly ? 0.55 : 1 }}>
-						<IconButton size="small" onClick={() => handleAdjustPermit(-1)} disabled={readOnly || activeData.permitLevel <= 1} sx={{ p: 0.2 }}>
+					<Box
+						sx={{
+							display: "flex",
+							alignItems: "center",
+							bgcolor: "rgba(123, 104, 238, 0.16)",
+							border: "1px solid rgba(123, 104, 238, 0.25)",
+							borderRadius: "6px",
+							px: 0.35,
+							py: 0.1,
+							opacity: readOnly ? 0.55 : 1,
+						}}
+					>
+						<IconButton
+							size="small"
+							onClick={() => handleAdjustPermit(-1)}
+							disabled={readOnly || activeData.permitLevel <= 1}
+							sx={{ p: 0.2 }}
+						>
 							<RemoveIcon sx={{ fontSize: 13 }} />
 						</IconButton>
-						<Typography sx={{ px: 0.5, fontWeight: 700, fontSize: "0.75rem", fontVariantNumeric: "tabular-nums" }}>P{activeData.permitLevel}</Typography>
-						<IconButton size="small" onClick={() => handleAdjustPermit(1)} disabled={readOnly || activeData.permitLevel >= 3} sx={{ p: 0.2 }}>
+						<Typography
+							sx={{
+								px: 0.5,
+								fontWeight: 700,
+								fontSize: "0.75rem",
+								fontVariantNumeric: "tabular-nums",
+							}}
+						>
+							P{activeData.permitLevel}
+						</Typography>
+						<IconButton
+							size="small"
+							onClick={() => handleAdjustPermit(1)}
+							disabled={readOnly || activeData.permitLevel >= 3}
+							sx={{ p: 0.2 }}
+						>
 							<AddIcon sx={{ fontSize: 13 }} />
 						</IconButton>
 					</Box>
 				</Box>
-				<Typography sx={{ ...valueSx, color: usedArea > permitArea ? "error.main" : "text.primary" }}>
-					{usedArea} <Box component="span" sx={{ fontSize: "0.82rem", fontWeight: 600, color: "text.secondary" }}>/ {permitArea}</Box>
+				<Typography
+					sx={{
+						...valueSx,
+						color: usedArea > permitArea ? "error.main" : "text.primary",
+					}}
+				>
+					{usedArea}{" "}
+					<Box
+						component="span"
+						sx={{
+							fontSize: "0.82rem",
+							fontWeight: 600,
+							color: "text.secondary",
+						}}
+					>
+						/ {permitArea}
+					</Box>
 					{comparisonMetrics && comparisonMetrics.usedArea !== usedArea && (
-						<Box component="span" sx={{ fontSize: "0.8rem", fontWeight: 700, color: "warning.main", ml: 0.6 }}>
+						<Box
+							component="span"
+							sx={{
+								fontSize: "0.8rem",
+								fontWeight: 700,
+								color: "warning.main",
+								ml: 0.6,
+							}}
+						>
 							→ {comparisonMetrics.usedArea}
 						</Box>
 					)}
 				</Typography>
-				<Box sx={{ height: 5, borderRadius: 2, bgcolor: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
-					<Box sx={{ height: "100%", width: `${areaPct}%`, bgcolor: usedArea > permitArea ? "error.main" : theme.palette.primary.main, transition: "width 0.2s ease" }} />
+				<Box
+					sx={{
+						height: 5,
+						borderRadius: 2,
+						bgcolor: "rgba(255,255,255,0.08)",
+						overflow: "hidden",
+					}}
+				>
+					<Box
+						sx={{
+							height: "100%",
+							width: `${areaPct}%`,
+							bgcolor:
+								usedArea > permitArea
+									? "error.main"
+									: theme.palette.primary.main,
+							transition: "width 0.2s ease",
+						}}
+					/>
 				</Box>
 			</Card>
 
 			{/* 2. Net Profit & ROI */}
 			<Card sx={cardSx}>
-				<Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 0.5 }}>
+				<Box
+					sx={{
+						display: "flex",
+						justifyContent: "space-between",
+						alignItems: "center",
+						gap: 0.5,
+					}}
+				>
 					<Typography variant="caption" color="text.secondary" sx={labelSx}>
 						Daily Net
 					</Typography>
 					<Tooltip title="Payback days & profit per area">
-						<Typography variant="caption" color="info.main" sx={{ fontWeight: 700, fontSize: "0.74rem", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", px: 0.7, py: 0.15, borderRadius: "5px", bgcolor: "rgba(41, 182, 246, 0.12)" }}>
-							{roiDays ? `${roiDays.toFixed(1)}d ROI` : `$${formatCurrency(profitPerArea)}/a`}
+						<Typography
+							variant="caption"
+							color="info.main"
+							sx={{
+								fontWeight: 700,
+								fontSize: "0.74rem",
+								whiteSpace: "nowrap",
+								fontVariantNumeric: "tabular-nums",
+								px: 0.7,
+								py: 0.15,
+								borderRadius: "5px",
+								bgcolor: "rgba(41, 182, 246, 0.12)",
+							}}
+						>
+							{roiDays
+								? `${roiDays.toFixed(1)}d ROI`
+								: `$${formatCurrency(profitPerArea)}/a`}
 						</Typography>
 					</Tooltip>
 				</Box>
-				<Typography sx={{ ...valueSx, color: totalDailyProfit >= 0 ? "success.main" : "error.main" }}>
-					{totalDailyProfit >= 0 ? "+" : "-"}${formatCurrency(Math.abs(totalDailyProfit))}
-					{comparisonMetrics && Math.round(comparisonMetrics.totalDailyProfit) !== Math.round(totalDailyProfit) && (
-						<Box component="span" sx={{ fontSize: "0.8rem", fontWeight: 700, color: "warning.main", ml: 0.6 }}>
-							→ {comparisonMetrics.totalDailyProfit >= 0 ? "+" : "-"}${formatCurrency(Math.abs(comparisonMetrics.totalDailyProfit))}
-						</Box>
-					)}
+				<Typography
+					sx={{
+						...valueSx,
+						color: totalDailyProfit >= 0 ? "success.main" : "error.main",
+					}}
+				>
+					{totalDailyProfit >= 0 ? "+" : "-"}$
+					{formatCurrency(Math.abs(totalDailyProfit))}
+					{comparisonMetrics &&
+						Math.round(comparisonMetrics.totalDailyProfit) !==
+							Math.round(totalDailyProfit) && (
+							<Box
+								component="span"
+								sx={{
+									fontSize: "0.8rem",
+									fontWeight: 700,
+									color: "warning.main",
+									ml: 0.6,
+								}}
+							>
+								→ {comparisonMetrics.totalDailyProfit >= 0 ? "+" : "-"}$
+								{formatCurrency(Math.abs(comparisonMetrics.totalDailyProfit))}
+							</Box>
+						)}
 				</Typography>
 				<Typography variant="caption" color="text.secondary" sx={subSx}>
-					Rev ${formatCurrency(dailyRevenue)} · Cost ${formatCurrency(dailyCost)}
-					{dailyRepairCost > 0 ? ` · Rep $${formatCurrency(dailyRepairCost)}` : ""}
-					{compStats && Math.round(compStats.rev - compStats.cost) !== Math.round(dailyRevenue - dailyCost) && (
-						<Box component="span" sx={{ color: "warning.main", fontWeight: 700, ml: 0.5 }}>
-							(→ Rev ${formatCurrency(compStats.rev)} · Cost ${formatCurrency(compStats.cost)})
-						</Box>
-					)}
+					Rev ${formatCurrency(dailyRevenue)} · Cost $
+					{formatCurrency(dailyCost)}
+					{dailyRepairCost > 0
+						? ` · Rep $${formatCurrency(dailyRepairCost)}`
+						: ""}
+					{compStats &&
+						Math.round(compStats.rev - compStats.cost) !==
+							Math.round(dailyRevenue - dailyCost) && (
+							<Box
+								component="span"
+								sx={{ color: "warning.main", fontWeight: 700, ml: 0.5 }}
+							>
+								(→ Rev ${formatCurrency(compStats.rev)} · Cost $
+								{formatCurrency(compStats.cost)})
+							</Box>
+						)}
 				</Typography>
 			</Card>
 
@@ -282,36 +427,87 @@ export const TopMetricsGrid: React.FC<TopMetricsGridProps> = ({
 					}}
 				>
 					{/* Left: Buildings CapEx + Daily Supply (WF + Inputs) */}
-					<Box sx={{ display: "flex", flexDirection: "column", gap: 0.35, minWidth: 0 }}>
+					<Box
+						sx={{
+							display: "flex",
+							flexDirection: "column",
+							gap: 0.35,
+							minWidth: 0,
+						}}
+					>
 						<Typography variant="caption" color="text.secondary" sx={labelSx}>
 							CapEx
 						</Typography>
 						<Typography color="info.main" sx={valueSx} noWrap>
 							${formatCurrency(totalCapEx)}
-							{comparisonMetrics && Math.round(comparisonMetrics.totalCapEx) !== Math.round(totalCapEx) && (
-								<Box component="span" sx={{ fontSize: "0.76rem", fontWeight: 700, color: "warning.main", ml: 0.5 }}>
-									→ ${formatCurrency(comparisonMetrics.totalCapEx)}
-								</Box>
-							)}
-						</Typography>
-						<Tooltip title="Daily import cost for production inputs & workforce needs">
-							<Typography variant="caption" color="text.secondary" sx={{ ...subSx, display: "inline-flex", alignItems: "center", gap: 0.3, cursor: "help" }} noWrap>
-								Supply: ${formatCurrency(supplyImportCost)}/d
-								{compStats && Math.round(compStats.supCost) !== Math.round(supplyImportCost) && (
-									<Box component="span" sx={{ color: "warning.main", fontWeight: 700 }}>
-										→ ${formatCurrency(compStats.supCost)}
+							{comparisonMetrics &&
+								Math.round(comparisonMetrics.totalCapEx) !==
+									Math.round(totalCapEx) && (
+									<Box
+										component="span"
+										sx={{
+											fontSize: "0.76rem",
+											fontWeight: 700,
+											color: "warning.main",
+											ml: 0.5,
+										}}
+									>
+										→ ${formatCurrency(comparisonMetrics.totalCapEx)}
 									</Box>
 								)}
-								<InfoOutlinedIcon sx={{ fontSize: 11, opacity: 0.55, flexShrink: 0 }} />
+						</Typography>
+						<Tooltip title="Daily import cost for production inputs & workforce needs">
+							<Typography
+								variant="caption"
+								color="text.secondary"
+								sx={{
+									...subSx,
+									display: "inline-flex",
+									alignItems: "center",
+									gap: 0.3,
+									cursor: "help",
+								}}
+								noWrap
+							>
+								Supply: ${formatCurrency(supplyImportCost)}/d
+								{compStats &&
+									Math.round(compStats.supCost) !==
+										Math.round(supplyImportCost) && (
+										<Box
+											component="span"
+											sx={{ color: "warning.main", fontWeight: 700 }}
+										>
+											→ ${formatCurrency(compStats.supCost)}
+										</Box>
+									)}
+								<InfoOutlinedIcon
+									sx={{ fontSize: 11, opacity: 0.55, flexShrink: 0 }}
+								/>
 							</Typography>
 						</Tooltip>
 					</Box>
 
-					<Box sx={{ width: "1px", height: "80%", bgcolor: "rgba(255,255,255,0.08)" }} />
+					<Box
+						sx={{
+							width: "1px",
+							height: "80%",
+							bgcolor: "rgba(255,255,255,0.08)",
+						}}
+					/>
 
 					{/* Right: Storage Capacity + Import & Export (m³ & t) */}
-					<Box sx={{ display: "flex", flexDirection: "column", gap: 0.3, minWidth: 0, overflow: "hidden" }}>
-						<Tooltip title={`Total base storage capacity: ${storageMaxVolume.toLocaleString()}m³ / ${storageMaxWeight.toLocaleString()}t`}>
+					<Box
+						sx={{
+							display: "flex",
+							flexDirection: "column",
+							gap: 0.3,
+							minWidth: 0,
+							overflow: "hidden",
+						}}
+					>
+						<Tooltip
+							title={`Total base storage capacity: ${storageMaxVolume.toLocaleString()}m³ / ${storageMaxWeight.toLocaleString()}t`}
+						>
 							<Typography
 								variant="caption"
 								color="text.secondary"
@@ -326,30 +522,76 @@ export const TopMetricsGrid: React.FC<TopMetricsGridProps> = ({
 								}}
 								noWrap
 							>
-								Store {storageMaxVolume >= 10000 ? `${(storageMaxVolume / 1000).toFixed(1)}k` : storageMaxVolume.toLocaleString()}m³ / {storageMaxWeight >= 10000 ? `${(storageMaxWeight / 1000).toFixed(1)}k` : storageMaxWeight.toLocaleString()}t
-								<InfoOutlinedIcon sx={{ fontSize: 11, opacity: 0.55, flexShrink: 0 }} />
+								Store{" "}
+								{storageMaxVolume >= 10000
+									? `${(storageMaxVolume / 1000).toFixed(1)}k`
+									: storageMaxVolume.toLocaleString()}
+								m³ /{" "}
+								{storageMaxWeight >= 10000
+									? `${(storageMaxWeight / 1000).toFixed(1)}k`
+									: storageMaxWeight.toLocaleString()}
+								t
+								<InfoOutlinedIcon
+									sx={{ fontSize: 11, opacity: 0.55, flexShrink: 0 }}
+								/>
 							</Typography>
 						</Tooltip>
 						<Tooltip title="Daily net imports (inputs + workforce needs)">
-							<Typography variant="caption" sx={{ ...subSx, color: "warning.main", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 0.3, cursor: "help" }} noWrap>
+							<Typography
+								variant="caption"
+								sx={{
+									...subSx,
+									color: "warning.main",
+									fontWeight: 700,
+									display: "inline-flex",
+									alignItems: "center",
+									gap: 0.3,
+									cursor: "help",
+								}}
+								noWrap
+							>
 								Imp {impVol.toFixed(0)}m³ · {impWgt.toFixed(0)}t
-								{compStats && Math.round(compStats.iVol) !== Math.round(impVol) && (
-									<Box component="span" sx={{ color: "warning.light", fontWeight: 700 }}>
-										→ {compStats.iVol.toFixed(0)}
-									</Box>
-								)}
-								<InfoOutlinedIcon sx={{ fontSize: 11, opacity: 0.55, flexShrink: 0 }} />
+								{compStats &&
+									Math.round(compStats.iVol) !== Math.round(impVol) && (
+										<Box
+											component="span"
+											sx={{ color: "warning.light", fontWeight: 700 }}
+										>
+											→ {compStats.iVol.toFixed(0)}
+										</Box>
+									)}
+								<InfoOutlinedIcon
+									sx={{ fontSize: 11, opacity: 0.55, flexShrink: 0 }}
+								/>
 							</Typography>
 						</Tooltip>
 						<Tooltip title="Daily net exports (surplus production)">
-							<Typography variant="caption" sx={{ ...subSx, color: "success.main", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 0.3, cursor: "help" }} noWrap>
+							<Typography
+								variant="caption"
+								sx={{
+									...subSx,
+									color: "success.main",
+									fontWeight: 700,
+									display: "inline-flex",
+									alignItems: "center",
+									gap: 0.3,
+									cursor: "help",
+								}}
+								noWrap
+							>
 								Exp {expVol.toFixed(0)}m³ · {expWgt.toFixed(0)}t
-								{compStats && Math.round(compStats.eVol) !== Math.round(expVol) && (
-									<Box component="span" sx={{ color: "warning.main", fontWeight: 700 }}>
-										→ {compStats.eVol.toFixed(0)}
-									</Box>
-								)}
-								<InfoOutlinedIcon sx={{ fontSize: 11, opacity: 0.55, flexShrink: 0 }} />
+								{compStats &&
+									Math.round(compStats.eVol) !== Math.round(expVol) && (
+										<Box
+											component="span"
+											sx={{ color: "warning.main", fontWeight: 700 }}
+										>
+											→ {compStats.eVol.toFixed(0)}
+										</Box>
+									)}
+								<InfoOutlinedIcon
+									sx={{ fontSize: 11, opacity: 0.55, flexShrink: 0 }}
+								/>
 							</Typography>
 						</Tooltip>
 					</Box>
@@ -358,18 +600,33 @@ export const TopMetricsGrid: React.FC<TopMetricsGridProps> = ({
 
 			{/* 4. COGC & Planet Factor */}
 			<Card sx={{ ...cardSx, justifyContent: "center", gap: 0.75 }}>
-				<Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 0.5 }}>
+				<Box
+					sx={{
+						display: "flex",
+						justifyContent: "space-between",
+						alignItems: "center",
+						gap: 0.5,
+					}}
+				>
 					<Typography variant="caption" color="text.secondary" sx={labelSx}>
 						COGC & Planet Factor
 					</Typography>
-					<Typography variant="caption" color={activeCogc ? "primary.light" : "text.secondary"} sx={{ fontSize: "0.7rem", fontWeight: 700 }}>
+					<Typography
+						variant="caption"
+						color={activeCogc ? "primary.light" : "text.secondary"}
+						sx={{ fontSize: "0.7rem", fontWeight: 700 }}
+					>
 						{activeCogc ? "+25% Bonus" : "No Bonus"}
 					</Typography>
 				</Box>
 				<Box sx={{ display: "flex", gap: 0.65, alignItems: "center" }}>
 					<FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
 						<Select
-							value={EXPERT_CATEGORIES.includes(activeCogc || "") ? activeCogc || "" : ""}
+							value={
+								EXPERT_CATEGORIES.includes(activeCogc || "")
+									? activeCogc || ""
+									: ""
+							}
 							displayEmpty
 							sx={{ height: 28, fontSize: "0.76rem" }}
 							onChange={(e) => setActiveCogc(e.target.value || null)}
@@ -384,16 +641,50 @@ export const TopMetricsGrid: React.FC<TopMetricsGridProps> = ({
 							))}
 						</Select>
 					</FormControl>
-					<Tooltip title={readOnly ? "Planet fertility / resource multiplier (locked in Live View)" : "Planet fertility / resource multiplier (%)"}>
-						<Box sx={{ display: "flex", alignItems: "center", border: "1px solid rgba(123, 104, 238, 0.3)", borderRadius: "6px", px: 0.6, height: 28, bgcolor: "rgba(16, 16, 32, 0.5)", opacity: readOnly ? 0.55 : 1 }}>
+					<Tooltip
+						title={
+							readOnly
+								? "Planet fertility / resource multiplier (locked in Live View)"
+								: "Planet fertility / resource multiplier (%)"
+						}
+					>
+						<Box
+							sx={{
+								display: "flex",
+								alignItems: "center",
+								border: "1px solid rgba(123, 104, 238, 0.3)",
+								borderRadius: "6px",
+								px: 0.6,
+								height: 28,
+								bgcolor: "rgba(16, 16, 32, 0.5)",
+								opacity: readOnly ? 0.55 : 1,
+							}}
+						>
 							<input
 								type="number"
 								disabled={readOnly}
 								value={planetFactor}
-								onChange={(e) => setPlanetFactor(Math.max(0, parseFloat(e.target.value) || 0))}
-								style={{ width: 38, background: "transparent", border: "none", color: "inherit", outline: "none", textAlign: "right", fontWeight: 700, fontSize: "0.76rem" }}
+								onChange={(e) =>
+									setPlanetFactor(Math.max(0, parseFloat(e.target.value) || 0))
+								}
+								style={{
+									width: 38,
+									background: "transparent",
+									border: "none",
+									color: "inherit",
+									outline: "none",
+									textAlign: "right",
+									fontWeight: 700,
+									fontSize: "0.76rem",
+								}}
 							/>
-							<Typography variant="caption" color="text.secondary" sx={{ ml: 0.2, fontSize: "0.68rem" }}>%</Typography>
+							<Typography
+								variant="caption"
+								color="text.secondary"
+								sx={{ ml: 0.2, fontSize: "0.68rem" }}
+							>
+								%
+							</Typography>
 						</Box>
 					</Tooltip>
 				</Box>

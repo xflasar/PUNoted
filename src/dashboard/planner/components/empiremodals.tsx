@@ -200,7 +200,12 @@ export const EmpireFormDialog: React.FC<EmpireFormDialogProps> = ({
 								/>
 							)}
 						/>
-						<Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1 }}>
+						<Stack
+							direction="row"
+							spacing={1}
+							alignItems="center"
+							sx={{ mt: 1 }}
+						>
 							{homePlanet ? (
 								<Chip
 									size="small"

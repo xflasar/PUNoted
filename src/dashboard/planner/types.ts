@@ -114,7 +114,10 @@ export interface GuideCoopAssignment {
 
 export interface EmpireChainSettings {
 	inputSourcingRules: Record<string, "produce" | "cx_buy">;
-	allocationRules: Record<string, { mode: "auto" | "fixed"; cxPct: number; contractPct: number }>;
+	allocationRules: Record<
+		string,
+		{ mode: "auto" | "fixed"; cxPct: number; contractPct: number }
+	>;
 	planPriorities: Record<string, number>;
 	sectors?: EmpireSector[];
 	/** planId -> sectorId (missing key = Unassigned / No Sector). */

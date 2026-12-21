@@ -61,7 +61,9 @@ export const PlanetExplorer: React.FC<PlanetExplorerProps> = ({
 	const [noExtremeEnv, setNoExtremeEnv] = useState(false);
 	const [cogcFilter, setCogcFilter] = useState("Any");
 	const [maxJumps, setMaxJumps] = useState<string>("");
-	const [sortBy, setSortBy] = useState<"roi" | "jumps" | "concentration">("roi");
+	const [sortBy, setSortBy] = useState<"roi" | "jumps" | "concentration">(
+		"roi",
+	);
 
 	const systemGraph = useMemo(() => {
 		if (!planetsCatalog) return null;
@@ -110,7 +112,10 @@ export const PlanetExplorer: React.FC<PlanetExplorerProps> = ({
 			) {
 				continue;
 			}
-			if (fertileOnly && (planet.fertility === null || planet.fertility <= -1)) {
+			if (
+				fertileOnly &&
+				(planet.fertility === null || planet.fertility <= -1)
+			) {
 				continue;
 			}
 			if (rockyOnly && planet.surface === false) {
@@ -376,7 +381,12 @@ export const PlanetExplorer: React.FC<PlanetExplorerProps> = ({
 										)}
 									</TableCell>
 									<TableCell>
-										<Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+										<Stack
+											direction="row"
+											spacing={0.5}
+											flexWrap="wrap"
+											useFlexGap
+										>
 											{planet.resources.map((r) => (
 												<Chip
 													key={r.ticker}
@@ -390,7 +400,12 @@ export const PlanetExplorer: React.FC<PlanetExplorerProps> = ({
 										</Stack>
 									</TableCell>
 									<TableCell>
-										<Stack direction="row" spacing={0.4} flexWrap="wrap" useFlexGap>
+										<Stack
+											direction="row"
+											spacing={0.4}
+											flexWrap="wrap"
+											useFlexGap
+										>
 											{envTags.map((t) => (
 												<Tooltip key={t.key} title={t.detail}>
 													<Chip
@@ -406,7 +421,11 @@ export const PlanetExplorer: React.FC<PlanetExplorerProps> = ({
 									</TableCell>
 									<TableCell>
 										{cogcLabel ? (
-											<Chip size="small" label={cogcLabel} sx={{ height: 20, fontSize: "0.68rem" }} />
+											<Chip
+												size="small"
+												label={cogcLabel}
+												sx={{ height: 20, fontSize: "0.68rem" }}
+											/>
 										) : (
 											<Typography variant="caption" color="text.secondary">
 												—
@@ -414,7 +433,11 @@ export const PlanetExplorer: React.FC<PlanetExplorerProps> = ({
 										)}
 									</TableCell>
 									<TableCell align="right">
-										<Typography variant="body2" fontWeight={700} color="success.main">
+										<Typography
+											variant="body2"
+											fontWeight={700}
+											color="success.main"
+										>
 											${formatCurrency(estDailyExtractValue)}/d
 										</Typography>
 									</TableCell>

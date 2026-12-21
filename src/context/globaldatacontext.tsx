@@ -791,19 +791,20 @@ export const GlobalDataProvider: React.FC<{ children: ReactNode }> = ({
 		await fetchMapData();
 	}, [deleteCachedData, fetchMapData]);
 
-	const refreshPlannerBootstrap = useCallback(async (): Promise<PlannerBootstrap | null> => {
-		setIsPlannerLoading(true);
-		try {
-			const data = await fetchPlannerBootstrapApi();
-			setPlannerBootstrap(data);
-			return data;
-		} catch (error) {
-			console.warn("Failed to fetch planner bootstrap:", error);
-			return null;
-		} finally {
-			setIsPlannerLoading(false);
-		}
-	}, []);
+	const refreshPlannerBootstrap =
+		useCallback(async (): Promise<PlannerBootstrap | null> => {
+			setIsPlannerLoading(true);
+			try {
+				const data = await fetchPlannerBootstrapApi();
+				setPlannerBootstrap(data);
+				return data;
+			} catch (error) {
+				console.warn("Failed to fetch planner bootstrap:", error);
+				return null;
+			} finally {
+				setIsPlannerLoading(false);
+			}
+		}, []);
 
 	const fetchDashboard = useCallback(
 		(partialFilters: Partial<DashboardFilter> = {}) => {

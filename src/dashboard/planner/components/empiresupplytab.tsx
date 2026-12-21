@@ -20,13 +20,14 @@ import {
 	Tooltip,
 	Typography,
 } from "@mui/material";
-import {
-	ContentCopy as ContentCopyIcon,
-} from "@mui/icons-material";
+import { ContentCopy as ContentCopyIcon } from "@mui/icons-material";
 import MaterialBadge from "../../../cosm/components/materialbadge";
 import { formatCurrency } from "../../../components/basemanager/helpers";
 import { generateSupplyXit } from "../../../utils/xitgenerator";
-import type { EmpireExternalSupplyItem, EmpireSupplyAnalysis } from "../empireAnalytics";
+import type {
+	EmpireExternalSupplyItem,
+	EmpireSupplyAnalysis,
+} from "../empireAnalytics";
 import { EmpireSupplyGraph } from "./empiresupplygraph";
 
 const PIE_COLORS = [
@@ -107,13 +108,18 @@ function SupplyPieCard({
 	};
 
 	return (
-		<Card variant="outlined" sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
+		<Card
+			variant="outlined"
+			sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+		>
 			<Typography variant="subtitle2" fontWeight={800} sx={{ mb: 1 }}>
 				{title}
 			</Typography>
 			{slices.length === 0 ? (
 				<Typography variant="body2" color="text.secondary">
-					{isImport ? "No net Empire import deficits." : "No net Empire export surpluses."}
+					{isImport
+						? "No net Empire import deficits."
+						: "No net Empire export surpluses."}
 				</Typography>
 			) : (
 				<Box
@@ -150,13 +156,23 @@ function SupplyPieCard({
 										opacity={hoveredTicker && !isHov ? 0.45 : 1}
 										stroke="#0e0e1e"
 										strokeWidth={1.5}
-										style={{ cursor: "pointer", transition: "opacity 0.15s ease" }}
+										style={{
+											cursor: "pointer",
+											transition: "opacity 0.15s ease",
+										}}
 										onMouseEnter={() => setHoveredTicker(s.ticker)}
 										onMouseLeave={() => setHoveredTicker(null)}
 									/>
 								);
 							})}
-							<text x={C} y={C - 3} textAnchor="middle" fill="#94a3b8" fontSize="9" fontWeight="700">
+							<text
+								x={C}
+								y={C - 3}
+								textAnchor="middle"
+								fill="#94a3b8"
+								fontSize="9"
+								fontWeight="700"
+							>
 								{supplyDays}d Total
 							</text>
 							<text
@@ -204,19 +220,49 @@ function SupplyPieCard({
 										px: 0.6,
 										py: 0.3,
 										borderRadius: 0.75,
-										border: isHov ? "1px solid rgba(255,255,255,0.22)" : "1px solid rgba(255,255,255,0.05)",
-										bgcolor: isHov ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.015)",
+										border: isHov
+											? "1px solid rgba(255,255,255,0.22)"
+											: "1px solid rgba(255,255,255,0.05)",
+										bgcolor: isHov
+											? "rgba(255,255,255,0.08)"
+											: "rgba(255,255,255,0.015)",
 										minWidth: 0,
 									}}
 								>
-									<Stack direction="row" spacing={0.5} alignItems="center" sx={{ minWidth: 0 }}>
-										<Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: s.color, flexShrink: 0 }} />
+									<Stack
+										direction="row"
+										spacing={0.5}
+										alignItems="center"
+										sx={{ minWidth: 0 }}
+									>
+										<Box
+											sx={{
+												width: 8,
+												height: 8,
+												borderRadius: "50%",
+												bgcolor: s.color,
+												flexShrink: 0,
+											}}
+										/>
 										<MaterialBadge ticker={s.ticker}>
-											<Box component="span" sx={{ px: 0.45, fontSize: "0.66rem", whiteSpace: "nowrap", ...numSx }}>
+											<Box
+												component="span"
+												sx={{
+													px: 0.45,
+													fontSize: "0.66rem",
+													whiteSpace: "nowrap",
+													...numSx,
+												}}
+											>
 												{qty.toLocaleString()}× {s.ticker}
 											</Box>
 										</MaterialBadge>
-										<Typography variant="caption" color="text.secondary" noWrap sx={{ fontSize: "0.64rem", ...numSx }}>
+										<Typography
+											variant="caption"
+											color="text.secondary"
+											noWrap
+											sx={{ fontSize: "0.64rem", ...numSx }}
+										>
 											{s.pct.toFixed(0)}%
 										</Typography>
 									</Stack>
@@ -280,11 +326,12 @@ export const EmpireSupplyTab: React.FC<EmpireSupplyTabProps> = ({
 		setToast(`Copied ${supplyDays}d Empire import deficits XIT ACT JSON`);
 	};
 
-	const { hasStorageData, routes, externalImports, externalExports } =
-		analysis;
+	const { hasStorageData, routes, externalImports, externalExports } = analysis;
 
 	return (
-		<Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0 }}>
+		<Box
+			sx={{ display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0 }}
+		>
 			{/* XIT Supply Horizon Bar */}
 			<Paper
 				variant="outlined"
@@ -303,7 +350,9 @@ export const EmpireSupplyTab: React.FC<EmpireSupplyTabProps> = ({
 					type="number"
 					label="Supply Days"
 					value={supplyDays}
-					onChange={(e) => setSupplyDays(Math.max(1, Number(e.target.value) || 1))}
+					onChange={(e) =>
+						setSupplyDays(Math.max(1, Number(e.target.value) || 1))
+					}
 					inputProps={{ min: 1 }}
 					sx={{ width: 105 }}
 				/>
@@ -320,8 +369,18 @@ export const EmpireSupplyTab: React.FC<EmpireSupplyTabProps> = ({
 			</Paper>
 
 			{/* 1. Internal Transfer Routes */}
-			<Card variant="outlined" sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}>
-				<Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} sx={{ mb: 1 }}>
+			<Card
+				variant="outlined"
+				sx={{ p: 1.5, bgcolor: "rgba(14, 14, 30, 0.72)", minWidth: 0 }}
+			>
+				<Stack
+					direction="row"
+					justifyContent="space-between"
+					alignItems="center"
+					flexWrap="wrap"
+					gap={1}
+					sx={{ mb: 1 }}
+				>
 					<Typography variant="subtitle2" fontWeight={800}>
 						Internal Empire Transfer Routes ({routes.length})
 					</Typography>
@@ -331,7 +390,12 @@ export const EmpireSupplyTab: React.FC<EmpireSupplyTabProps> = ({
 								size="small"
 								variant="outlined"
 								onClick={onOpenChainGraph}
-								sx={{ py: 0.2, fontSize: "0.7rem", fontWeight: 700, whiteSpace: "nowrap" }}
+								sx={{
+									py: 0.2,
+									fontSize: "0.7rem",
+									fontWeight: 700,
+									whiteSpace: "nowrap",
+								}}
 							>
 								Open Full Chain Graph →
 							</Button>
@@ -345,10 +409,26 @@ export const EmpireSupplyTab: React.FC<EmpireSupplyTabProps> = ({
 									if (val) setRoutesView(val);
 								}}
 							>
-								<ToggleButton value="graph" sx={{ px: 1.1, py: 0.25, fontSize: "0.7rem", fontWeight: 700 }}>
+								<ToggleButton
+									value="graph"
+									sx={{
+										px: 1.1,
+										py: 0.25,
+										fontSize: "0.7rem",
+										fontWeight: 700,
+									}}
+								>
 									Graph
 								</ToggleButton>
-								<ToggleButton value="table" sx={{ px: 1.1, py: 0.25, fontSize: "0.7rem", fontWeight: 700 }}>
+								<ToggleButton
+									value="table"
+									sx={{
+										px: 1.1,
+										py: 0.25,
+										fontSize: "0.7rem",
+										fontWeight: 700,
+									}}
+								>
 									Table
 								</ToggleButton>
 							</ToggleButtonGroup>
@@ -357,7 +437,8 @@ export const EmpireSupplyTab: React.FC<EmpireSupplyTabProps> = ({
 				</Stack>
 				{routes.length === 0 ? (
 					<Typography variant="body2" color="text.secondary">
-						No matching surplus → deficit material flows between bases in this Empire yet.
+						No matching surplus → deficit material flows between bases in this
+						Empire yet.
 					</Typography>
 				) : routesView === "graph" ? (
 					<EmpireSupplyGraph routes={routes} />
@@ -376,14 +457,23 @@ export const EmpireSupplyTab: React.FC<EmpireSupplyTabProps> = ({
 									<TableCell sx={{ fontWeight: 800, width: 64 }}>Mat</TableCell>
 									<TableCell sx={{ fontWeight: 800 }}>From Base</TableCell>
 									<TableCell sx={{ fontWeight: 800 }}>To Base</TableCell>
-									<TableCell align="right" sx={{ fontWeight: 800, width: 68 }}>Qty/d</TableCell>
-									<TableCell align="right" sx={{ fontWeight: 800, width: 92 }}>Freight/d</TableCell>
-									<TableCell align="right" sx={{ fontWeight: 800, width: 76 }}>Dist</TableCell>
+									<TableCell align="right" sx={{ fontWeight: 800, width: 68 }}>
+										Qty/d
+									</TableCell>
+									<TableCell align="right" sx={{ fontWeight: 800, width: 92 }}>
+										Freight/d
+									</TableCell>
+									<TableCell align="right" sx={{ fontWeight: 800, width: 76 }}>
+										Dist
+									</TableCell>
 								</TableRow>
 							</TableHead>
 							<TableBody>
 								{routes.map((r, i) => (
-									<TableRow key={`${r.ticker}-${r.fromPlan.id}-${r.toPlan.id}-${i}`} hover>
+									<TableRow
+										key={`${r.ticker}-${r.fromPlan.id}-${r.toPlan.id}-${i}`}
+										hover
+									>
 										<TableCell>
 											<MaterialBadge ticker={r.ticker} />
 										</TableCell>
@@ -391,7 +481,12 @@ export const EmpireSupplyTab: React.FC<EmpireSupplyTabProps> = ({
 											<Typography variant="body2" fontWeight={600} noWrap>
 												{r.fromPlan.name}
 											</Typography>
-											<Typography variant="caption" color="text.secondary" noWrap display="block">
+											<Typography
+												variant="caption"
+												color="text.secondary"
+												noWrap
+												display="block"
+											>
 												{r.fromPlan.planet_natural_id || r.fromPlan.planet_id}
 											</Typography>
 										</TableCell>
@@ -399,7 +494,12 @@ export const EmpireSupplyTab: React.FC<EmpireSupplyTabProps> = ({
 											<Typography variant="body2" fontWeight={600} noWrap>
 												{r.toPlan.name}
 											</Typography>
-											<Typography variant="caption" color="text.secondary" noWrap display="block">
+											<Typography
+												variant="caption"
+												color="text.secondary"
+												noWrap
+												display="block"
+											>
 												{r.toPlan.planet_natural_id || r.toPlan.planet_id}
 											</Typography>
 										</TableCell>
@@ -407,11 +507,25 @@ export const EmpireSupplyTab: React.FC<EmpireSupplyTabProps> = ({
 											{r.qtyPerDay.toFixed(1)}
 										</TableCell>
 										<TableCell align="right" sx={numSx}>
-											<Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", lineHeight: 1.2 }}>
-												<Typography variant="caption" sx={{ fontSize: "0.7rem", ...numSx }}>
+											<Box
+												sx={{
+													display: "flex",
+													flexDirection: "column",
+													alignItems: "flex-end",
+													lineHeight: 1.2,
+												}}
+											>
+												<Typography
+													variant="caption"
+													sx={{ fontSize: "0.7rem", ...numSx }}
+												>
 													{r.volPerDay.toFixed(1)} m³
 												</Typography>
-												<Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.68rem", ...numSx }}>
+												<Typography
+													variant="caption"
+													color="text.secondary"
+													sx={{ fontSize: "0.68rem", ...numSx }}
+												>
 													{r.wgtPerDay.toFixed(1)} t
 												</Typography>
 											</Box>
@@ -431,7 +545,10 @@ export const EmpireSupplyTab: React.FC<EmpireSupplyTabProps> = ({
 			<Box
 				sx={{
 					display: "grid",
-					gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1fr) minmax(0, 1fr)" },
+					gridTemplateColumns: {
+						xs: "1fr",
+						lg: "minmax(0, 1fr) minmax(0, 1fr)",
+					},
 					gap: 1.5,
 					minWidth: 0,
 				}}

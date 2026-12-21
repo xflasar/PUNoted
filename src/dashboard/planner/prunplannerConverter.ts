@@ -152,7 +152,9 @@ export interface ToPrunplannerResult {
 	warnings: string[];
 }
 
-function parseMaterialSide(side: string): Array<{ ticker: string; amount: number }> {
+function parseMaterialSide(
+	side: string,
+): Array<{ ticker: string; amount: number }> {
 	const items: Array<{ ticker: string; amount: number }> = [];
 	const parts = side.replace(/\+/g, " ").trim().split(/\s+/).filter(Boolean);
 	for (const part of parts) {
@@ -181,7 +183,9 @@ function normalizeSignature(
 }
 
 export function formatPrunplannerRecipeId(recipe: ConverterRecipe): string {
-	const building = String(recipe.madeIn || "").trim().toUpperCase();
+	const building = String(recipe.madeIn || "")
+		.trim()
+		.toUpperCase();
 	const inStr = (recipe.inputs || [])
 		.map((i) => `${Number(i.amount)}x${String(i.ticker).toUpperCase()}`)
 		.join(" ");
@@ -202,22 +206,30 @@ function findMatchingRecipe(
 
 	// 1. Exact ID match
 	const exact = availableRecipes.find(
-		(r) => String(r.id || "").trim().toLowerCase() === trimmed.toLowerCase(),
+		(r) =>
+			String(r.id || "")
+				.trim()
+				.toLowerCase() === trimmed.toLowerCase(),
 	);
 	if (exact) return exact;
 
 	// 2. Canonical BUILDING#IN=>OUT (or ->) signature match & extraction fallback
 	const hashIdx = trimmed.indexOf("#");
 	if (hashIdx !== -1) {
-		const recBuilding = trimmed.slice(0, hashIdx).trim().toUpperCase() || bUpper;
+		const recBuilding =
+			trimmed.slice(0, hashIdx).trim().toUpperCase() || bUpper;
 		const expr = trimmed.slice(hashIdx + 1).trim();
 		const arrowMatch = /=>|->/.exec(expr);
 		if (arrowMatch && arrowMatch.index !== undefined) {
 			const parsedIn = parseMaterialSide(expr.slice(0, arrowMatch.index));
-			const parsedOut = parseMaterialSide(expr.slice(arrowMatch.index + arrowMatch[0].length));
+			const parsedOut = parseMaterialSide(
+				expr.slice(arrowMatch.index + arrowMatch[0].length),
+			);
 			const targetSig = normalizeSignature(recBuilding, parsedIn, parsedOut);
 			const sigMatch = availableRecipes.find((r) => {
-				const rBuilding = String(r.madeIn || "").trim().toUpperCase();
+				const rBuilding = String(r.madeIn || "")
+					.trim()
+					.toUpperCase();
 				if (rBuilding !== recBuilding) return false;
 				return (
 					normalizeSignature(rBuilding, r.inputs || [], r.outputs || []) ===
@@ -228,12 +240,16 @@ function findMatchingRecipe(
 
 			// 3. Extraction building fallback (match by output ticker & building)
 			if (
-				(recBuilding === "EXT" || recBuilding === "COL" || recBuilding === "RIG") &&
+				(recBuilding === "EXT" ||
+					recBuilding === "COL" ||
+					recBuilding === "RIG") &&
 				parsedOut.length >= 1
 			) {
 				const outTicker = parsedOut[0].ticker;
 				const extMatch = availableRecipes.find((r) => {
-					const rBuilding = String(r.madeIn || "").trim().toUpperCase();
+					const rBuilding = String(r.madeIn || "")
+						.trim()
+						.toUpperCase();
 					return (
 						rBuilding === recBuilding &&
 						(r.outputs || []).some(
@@ -244,15 +260,21 @@ function findMatchingRecipe(
 				if (extMatch) return extMatch;
 			}
 		} else if (
-			(recBuilding === "EXT" || recBuilding === "COL" || recBuilding === "RIG") &&
+			(recBuilding === "EXT" ||
+				recBuilding === "COL" ||
+				recBuilding === "RIG") &&
 			expr
 		) {
 			// Handle extraction recipeid without arrow, e.g. 'EXT#LST' or 'EXT#1xLST'
 			const parsed = parseMaterialSide(expr);
-			const outTicker = (parsed[0]?.ticker || expr.replace(/[^A-Za-z0-9]/g, "")).toUpperCase();
+			const outTicker = (
+				parsed[0]?.ticker || expr.replace(/[^A-Za-z0-9]/g, "")
+			).toUpperCase();
 			if (outTicker) {
 				const extMatch = availableRecipes.find((r) => {
-					const rBuilding = String(r.madeIn || "").trim().toUpperCase();
+					const rBuilding = String(r.madeIn || "")
+						.trim()
+						.toUpperCase();
 					return (
 						rBuilding === recBuilding &&
 						(r.outputs || []).some(
@@ -284,7 +306,8 @@ export function fromPrunplannerPlan(
 	const warnings: string[] = [];
 	const skippedRecipes: string[] = [];
 
-	const name = String(input?.plan_name || "").trim() || "Imported PRUNplanner Plan";
+	const name =
+		String(input?.plan_name || "").trim() || "Imported PRUNplanner Plan";
 	const planetNaturalId = String(input?.planet_natural_id || "").trim();
 	if (!planetNaturalId) {
 		warnings.push("Missing planet_natural_id in PRUNplanner plan.");
@@ -295,7 +318,9 @@ export function fromPrunplannerPlan(
 	let permitLevel: 1 | 2 | 3 = 1;
 	if (!Number.isFinite(rawPermits) || rawPermits < 1) {
 		permitLevel = 1;
-		warnings.push(`plan_permits_used (${input?.plan_permits_used}) adjusted to 1.`);
+		warnings.push(
+			`plan_permits_used (${input?.plan_permits_used}) adjusted to 1.`,
+		);
 	} else if (rawPermits > 3) {
 		permitLevel = 3;
 		warnings.push(`plan_permits_used (${rawPermits}) clamped to maximum 3.`);
@@ -304,7 +329,9 @@ export function fromPrunplannerPlan(
 	}
 
 	// COGC
-	const rawCogc = input?.plan_cogc ? String(input.plan_cogc).trim().toUpperCase() : "---";
+	const rawCogc = input?.plan_cogc
+		? String(input.plan_cogc).trim().toUpperCase()
+		: "---";
 	let activeCogc: string | null = null;
 	if (rawCogc && rawCogc !== "---" && rawCogc !== "NONE") {
 		if (COGC_TO_PUNOTED[rawCogc]) {
@@ -334,7 +361,10 @@ export function fromPrunplannerPlan(
 	// Experts
 	const experts: Record<string, number> = {};
 	for (const exp of rawData.experts || []) {
-		const normKey = String(exp?.type || "").trim().toLowerCase().replace(/\s+/g, "_");
+		const normKey = String(exp?.type || "")
+			.trim()
+			.toLowerCase()
+			.replace(/\s+/g, "_");
 		const mapped = EXPERT_TO_PUNOTED[normKey];
 		if (!mapped) {
 			warnings.push(`Unknown expert category '${exp?.type}' skipped.`);
@@ -342,7 +372,9 @@ export function fromPrunplannerPlan(
 		}
 		const amt = Math.max(0, Math.min(5, Math.round(Number(exp?.amount) || 0)));
 		if (Number(exp?.amount) > 5) {
-			warnings.push(`Expert count for '${mapped}' clamped from ${exp.amount} to 5.`);
+			warnings.push(
+				`Expert count for '${mapped}' clamped from ${exp.amount} to 5.`,
+			);
 		}
 		experts[mapped] = amt;
 	}
@@ -350,7 +382,12 @@ export function fromPrunplannerPlan(
 	// Workforce needs (lux1, lux2 -> luxury tickers)
 	const activeNeeds: Record<string, Record<string, boolean>> = {};
 	for (const wf of rawData.workforce || []) {
-		const tierName = WORKFORCE_TIER_MAP[String(wf?.type || "").trim().toLowerCase()];
+		const tierName =
+			WORKFORCE_TIER_MAP[
+				String(wf?.type || "")
+					.trim()
+					.toLowerCase()
+			];
 		if (!tierName || !WORKER_NEEDS[tierName]) {
 			warnings.push(`Unknown workforce tier '${wf?.type}' skipped.`);
 			continue;
@@ -363,9 +400,15 @@ export function fromPrunplannerPlan(
 	}
 
 	// Infrastructure
-	const infrastructure: Array<{ id: string; buildingTicker: string; amount: number }> = [];
+	const infrastructure: Array<{
+		id: string;
+		buildingTicker: string;
+		amount: number;
+	}> = [];
 	for (const inf of rawData.infrastructure || []) {
-		const ticker = String(inf?.building || "").trim().toUpperCase();
+		const ticker = String(inf?.building || "")
+			.trim()
+			.toUpperCase();
 		const amount = Math.max(0, Math.round(Number(inf?.amount) || 0));
 		if (amount <= 0) continue;
 		if (!VALID_INFRA_TICKERS.has(ticker)) {
@@ -383,7 +426,9 @@ export function fromPrunplannerPlan(
 		activeRecipes: string[];
 	}> = [];
 	for (const bld of rawData.buildings || []) {
-		const ticker = String(bld?.name || "").trim().toUpperCase();
+		const ticker = String(bld?.name || "")
+			.trim()
+			.toUpperCase();
 		const amount = Math.max(0, Math.round(Number(bld?.amount) || 0));
 		if (!ticker || amount <= 0) continue;
 
@@ -391,7 +436,11 @@ export function fromPrunplannerPlan(
 		for (const rec of bld.active_recipes || []) {
 			const recAmt = Math.max(0, Math.round(Number(rec?.amount) || 0));
 			if (recAmt <= 0) continue;
-			const matched = findMatchingRecipe(rec.recipeid, ticker, availableRecipes);
+			const matched = findMatchingRecipe(
+				rec.recipeid,
+				ticker,
+				availableRecipes,
+			);
 			if (!matched) {
 				skippedRecipes.push(rec.recipeid);
 				warnings.push(
@@ -445,32 +494,44 @@ export function fromPrunplannerPlan(
  * Omits plan_summary since PRUNplanner does not require it on creation.
  */
 export function toPrunplannerPlan(
-	plan: Pick<BasePlanRecord, "name" | "planet_natural_id" | "planet_id" | "plan_data">,
+	plan: Pick<
+		BasePlanRecord,
+		"name" | "planet_natural_id" | "planet_id" | "plan_data"
+	>,
 	availableRecipes: ConverterRecipe[] = [],
 	options: { corphq?: boolean; empireUuid?: string } = {},
 ): ToPrunplannerResult {
 	const warnings: string[] = [];
 	const data = (plan.plan_data || {}) as Partial<PlanDataPayload>;
-	const baseData = (data.baseData || (data as any)) as NonNullable<PlanDataPayload["baseData"]>;
+	const baseData = (data.baseData || (data as any)) as NonNullable<
+		PlanDataPayload["baseData"]
+	>;
 
 	const planName = String(plan.name || "PUNoted Plan").slice(0, 200);
-	const planetNatId = String(plan.planet_natural_id || plan.planet_id || "")
-		.trim();
+	const planetNatId = String(
+		plan.planet_natural_id || plan.planet_id || "",
+	).trim();
 	if (planetNatId.length !== 7) {
 		warnings.push(
 			`planet_natural_id '${planetNatId}' is not 7 characters (required by PRUNplanner API).`,
 		);
 	}
 
-	const permits = Math.max(0, Math.min(3, Number(baseData?.permitLevel ?? data.usedPermits ?? 1)));
+	const permits = Math.max(
+		0,
+		Math.min(3, Number(baseData?.permitLevel ?? data.usedPermits ?? 1)),
+	);
 
 	let planCogc = "---";
 	if (data.activeCogc) {
-		const mapped = PUNOTED_TO_COGC[String(data.activeCogc).trim().toLowerCase()];
+		const mapped =
+			PUNOTED_TO_COGC[String(data.activeCogc).trim().toLowerCase()];
 		if (mapped) {
 			planCogc = mapped;
 		} else {
-			warnings.push(`Unrecognized activeCogc '${data.activeCogc}'; exported as '---'.`);
+			warnings.push(
+				`Unrecognized activeCogc '${data.activeCogc}'; exported as '---'.`,
+			);
 		}
 	}
 
@@ -489,21 +550,25 @@ export function toPrunplannerPlan(
 
 	// Workforce
 	const activeNeeds = data.activeNeeds || {};
-	const workforceOut: PrunplannerWorkforce[] = Object.entries(WORKFORCE_TIER_MAP).map(
-		([prunTier, punotedTier]) => {
-			const [lux1Ticker, lux2Ticker] = WORKER_NEEDS[punotedTier]?.luxuries || [];
-			const tierNeeds = activeNeeds[punotedTier] || {};
-			return {
-				type: prunTier,
-				lux1: Boolean(lux1Ticker && tierNeeds[lux1Ticker]),
-				lux2: Boolean(lux2Ticker && tierNeeds[lux2Ticker]),
-			};
-		},
-	);
+	const workforceOut: PrunplannerWorkforce[] = Object.entries(
+		WORKFORCE_TIER_MAP,
+	).map(([prunTier, punotedTier]) => {
+		const [lux1Ticker, lux2Ticker] = WORKER_NEEDS[punotedTier]?.luxuries || [];
+		const tierNeeds = activeNeeds[punotedTier] || {};
+		return {
+			type: prunTier,
+			lux1: Boolean(lux1Ticker && tierNeeds[lux1Ticker]),
+			lux2: Boolean(lux2Ticker && tierNeeds[lux2Ticker]),
+		};
+	});
 
 	// Infrastructure
 	const infraOut: PrunplannerInfrastructure[] = (baseData?.infrastructure || [])
-		.filter((i) => VALID_INFRA_TICKERS.has(String(i.buildingTicker || "").toUpperCase()) && (Number(i.amount) || 0) > 0)
+		.filter(
+			(i) =>
+				VALID_INFRA_TICKERS.has(String(i.buildingTicker || "").toUpperCase()) &&
+				(Number(i.amount) || 0) > 0,
+		)
 		.map((i) => ({
 			building: String(i.buildingTicker).toUpperCase(),
 			amount: Math.round(Number(i.amount)),
@@ -521,7 +586,10 @@ export function toPrunplannerPlan(
 				([rid, amt]) => {
 					const matched = availableRecipes.find((r) => r.id === rid);
 					if (matched) {
-						return { recipeid: formatPrunplannerRecipeId(matched), amount: amt };
+						return {
+							recipeid: formatPrunplannerRecipeId(matched),
+							amount: amt,
+						};
 					}
 					warnings.push(
 						`Recipe '${rid}' metadata not found; exported raw ID for '${p.buildingTicker}'.`,
@@ -574,7 +642,8 @@ export function parsePrunplannerJson(text: string): {
 			if (!item || typeof item !== "object" || !item.plan_data) {
 				return {
 					plans: [],
-					error: "Invalid PRUNplanner JSON: missing required 'plan_data' object.",
+					error:
+						"Invalid PRUNplanner JSON: missing required 'plan_data' object.",
 				};
 			}
 		}

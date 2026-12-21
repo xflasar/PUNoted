@@ -1,4 +1,8 @@
-import { EXPERT_BONUS, STORAGE_BUILDING_CAPACITIES, WORKER_NEEDS } from "../../components/basemanager/constants";
+import {
+	EXPERT_BONUS,
+	STORAGE_BUILDING_CAPACITIES,
+	WORKER_NEEDS,
+} from "../../components/basemanager/constants";
 
 export interface ChainRecipeInputOutput {
 	ticker: string;
@@ -145,7 +149,10 @@ const BUILDING_EXPERTISE_MAP: Record<string, string> = {
 	COL: "Resource Extraction",
 };
 
-export function inferExpertise(buildingTicker: string, category?: string): string {
+export function inferExpertise(
+	buildingTicker: string,
+	category?: string,
+): string {
 	const t = (buildingTicker || "").toUpperCase();
 	if (BUILDING_EXPERTISE_MAP[t]) return BUILDING_EXPERTISE_MAP[t];
 	const c = (category || "").toLowerCase();
@@ -156,7 +163,8 @@ export function inferExpertise(buildingTicker: string, category?: string): strin
 	if (c.includes("food")) return "Food Industries";
 	if (c.includes("fuel")) return "Fuel Refining";
 	if (c.includes("metal")) return "Metallurgy";
-	if (c.includes("extract") || c.includes("resource")) return "Resource Extraction";
+	if (c.includes("extract") || c.includes("resource"))
+		return "Resource Extraction";
 	if (c.includes("manu")) return "Manufacturing";
 	return t ? "Manufacturing" : "Resource Extraction";
 }
@@ -260,26 +268,57 @@ export interface BuildProductionChainOptions {
 	efficiencyMultiplier?: number;
 }
 
-const RAW_FALLBACK_SET = new Set(["H2O", "O", "N", "H", "HE", "HE3", "AR", "NE", "F", "AMM", "BTS", "HEX", "LES"]);
+const RAW_FALLBACK_SET = new Set([
+	"H2O",
+	"O",
+	"N",
+	"H",
+	"HE",
+	"HE3",
+	"AR",
+	"NE",
+	"F",
+	"AMM",
+	"BTS",
+	"HEX",
+	"LES",
+]);
 
 /** Real PrUn 100%-concentration base yields per cycle for backend synthetic `ext-*` recipes (which emit amount=1). */
-const SYNTHETIC_EXT_CYCLE_YIELD: Record<string, { durSec: number; yieldPerCycle: number }> = {
+const SYNTHETIC_EXT_CYCLE_YIELD: Record<
+	string,
+	{ durSec: number; yieldPerCycle: number }
+> = {
 	EXT: { durSec: 43200, yieldPerCycle: 35 }, // 70/day @ 100%
 	RIG: { durSec: 17280, yieldPerCycle: 14 }, // 70/day @ 100%
 	COL: { durSec: 21600, yieldPerCycle: 15 }, // 60/day @ 100%
 };
 
 function getRecipeBuilding(recipe?: ChainRecipeDef | null): string {
-	return String(recipe?.madeIn || recipe?.buildingTicker || recipe?.building || "").trim().toUpperCase();
+	return String(
+		recipe?.madeIn || recipe?.buildingTicker || recipe?.building || "",
+	)
+		.trim()
+		.toUpperCase();
 }
 
-function getEffectivePerBuildingPerDay(recipe: ChainRecipeDef, ticker: string, bTicker: string): number {
-	const outEntry = (recipe.outputs || []).find((o) => o.ticker.toUpperCase() === ticker);
+function getEffectivePerBuildingPerDay(
+	recipe: ChainRecipeDef,
+	ticker: string,
+	bTicker: string,
+): number {
+	const outEntry = (recipe.outputs || []).find(
+		(o) => o.ticker.toUpperCase() === ticker,
+	);
 	let outAmt = Math.max(0.0001, Number(outEntry?.amount) || 1);
 	let durSec = Math.max(1, Number(recipe.duration) || 3600);
 
 	// Backend materials_service.py emits synthetic `ext-<TICKER>` recipes with amount=1.0 instead of real PrUn base yields.
-	if (String(recipe.id || "").startsWith("ext-") && outAmt <= 1.01 && SYNTHETIC_EXT_CYCLE_YIELD[bTicker]) {
+	if (
+		String(recipe.id || "").startsWith("ext-") &&
+		outAmt <= 1.01 &&
+		SYNTHETIC_EXT_CYCLE_YIELD[bTicker]
+	) {
 		durSec = SYNTHETIC_EXT_CYCLE_YIELD[bTicker].durSec;
 		outAmt = SYNTHETIC_EXT_CYCLE_YIELD[bTicker].yieldPerCycle;
 	}
@@ -290,7 +329,9 @@ function getEffectivePerBuildingPerDay(recipe: ChainRecipeDef, ticker: string, b
  * Pure backward recipe tree & Sankey builder.
  * Walks targets -> inputs -> inputs of inputs until raw/leaf or Buy CX or maxDepth (cycle-safe!).
  */
-export function buildProductionChain(opts: BuildProductionChainOptions): BuiltProductionChain {
+export function buildProductionChain(
+	opts: BuildProductionChainOptions,
+): BuiltProductionChain {
 	const {
 		label,
 		targets,
@@ -309,8 +350,16 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 	} = opts;
 
 	const safeScale = Math.max(0.01, Number(scaleQty) || 1);
-	const safeMaxDepth = Math.max(1, Math.min(14, Math.round(Number(maxDepth) || 12)));
-	const safeEff = Math.max(0.1, Number.isFinite(Number(efficiencyMultiplier)) ? Number(efficiencyMultiplier) : 1);
+	const safeMaxDepth = Math.max(
+		1,
+		Math.min(14, Math.round(Number(maxDepth) || 12)),
+	);
+	const safeEff = Math.max(
+		0.1,
+		Number.isFinite(Number(efficiencyMultiplier))
+			? Number(efficiencyMultiplier)
+			: 1,
+	);
 	const safePrice = (ticker: string): number => {
 		const p = Number(getPrice(ticker));
 		return Number.isFinite(p) && p > 0 ? p : 0;
@@ -328,11 +377,21 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 	const makeRecipeSig = (r: ChainRecipeDef) => {
 		const bldg = getRecipeBuilding(r);
 		const ins = (r.inputs || [])
-			.map((i) => `${String(i?.ticker || "").trim().toUpperCase()}:${Number(i?.amount) || 0}`)
+			.map(
+				(i) =>
+					`${String(i?.ticker || "")
+						.trim()
+						.toUpperCase()}:${Number(i?.amount) || 0}`,
+			)
 			.sort()
 			.join(",");
 		const outs = (r.outputs || [])
-			.map((o) => `${String(o?.ticker || "").trim().toUpperCase()}:${Number(o?.amount) || 0}`)
+			.map(
+				(o) =>
+					`${String(o?.ticker || "")
+						.trim()
+						.toUpperCase()}:${Number(o?.amount) || 0}`,
+			)
 			.sort()
 			.join(",");
 		return `${bldg}|${ins}->${outs}`;
@@ -342,12 +401,17 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 		recipeById.set(r.id, r);
 		const sig = makeRecipeSig(r);
 		for (const out of r.outputs) {
-			const tkr = String(out?.ticker || "").trim().toUpperCase();
+			const tkr = String(out?.ticker || "")
+				.trim()
+				.toUpperCase();
 			if (!tkr || (Number(out.amount) || 0) <= 0) continue;
 			const list = recipesByOutput.get(tkr) || [];
 			const seenSigs = recipeSigByOutput.get(tkr) || new Set<string>();
 			const isSelectedOverride = selectedRecipeByTicker[tkr] === r.id;
-			if (!list.some((x) => x.id === r.id) && (!seenSigs.has(sig) || isSelectedOverride)) {
+			if (
+				!list.some((x) => x.id === r.id) &&
+				(!seenSigs.has(sig) || isSelectedOverride)
+			) {
 				list.push(r);
 				seenSigs.add(sig);
 			}
@@ -385,7 +449,10 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 
 	const qtyByTicker = new Map<string, number>();
 	const depthByTicker = new Map<string, number>();
-	const linkMap = new Map<string, { source: string; target: string; qty: number }>();
+	const linkMap = new Map<
+		string,
+		{ source: string; target: string; qty: number }
+	>();
 
 	const addLink = (source: string, target: string, qty: number) => {
 		if (qty <= 0.0001) return;
@@ -398,7 +465,9 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 	// Fast breadth propagation (O(V + E * depth), cycle-safe, avoids exponential DFS blowup on deep DAGs)
 	let pending = new Map<string, number>();
 	for (const item of targets) {
-		const tkr = String(item?.ticker || "").trim().toUpperCase();
+		const tkr = String(item?.ticker || "")
+			.trim()
+			.toUpperCase();
 		const q = (Number(item?.qty) || 0) * safeScale;
 		if (!tkr || q <= 0.0001) continue;
 		const startDepth = isMultiBundle ? 1 : 0;
@@ -414,19 +483,27 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 	}
 
 	const startRound = isMultiBundle ? 1 : 0;
-	for (let depth = startRound; depth < safeMaxDepth && pending.size > 0; depth++) {
+	for (
+		let depth = startRound;
+		depth < safeMaxDepth && pending.size > 0;
+		depth++
+	) {
 		const nextPending = new Map<string, number>();
 		for (const [ticker, qtyNeeded] of pending.entries()) {
 			if (qtyNeeded <= 0.0001 || buyCxTickers.has(ticker)) continue;
 			const recipe = pickRecipe(ticker);
 			if (!recipe || !recipe.inputs || recipe.inputs.length === 0) continue;
 
-			const outEntry = (recipe.outputs || []).find((o) => o.ticker.toUpperCase() === ticker);
+			const outEntry = (recipe.outputs || []).find(
+				(o) => o.ticker.toUpperCase() === ticker,
+			);
 			const outAmt = Math.max(0.0001, Number(outEntry?.amount) || 1);
 			const batchesNeeded = qtyNeeded / outAmt;
 
 			for (const inp of recipe.inputs) {
-				const inpTkr = String(inp?.ticker || "").trim().toUpperCase();
+				const inpTkr = String(inp?.ticker || "")
+					.trim()
+					.toUpperCase();
 				const inpAmt = Number(inp?.amount) || 0;
 				if (!inpTkr || inpAmt <= 0 || inpTkr === ticker) continue;
 				const childQty = inpAmt * batchesNeeded;
@@ -449,7 +526,9 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 	const nodes: ChainNodeSummary[] = [];
 	if (isMultiBundle) {
 		const totalBundleVal = targets.reduce(
-			(s, it) => s + (Number(it.qty) || 0) * safeScale * safePrice(it.ticker.toUpperCase()),
+			(s, it) =>
+				s +
+				(Number(it.qty) || 0) * safeScale * safePrice(it.ticker.toUpperCase()),
 			0,
 		);
 		nodes.push({
@@ -490,7 +569,8 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 
 		let estBuildings = 0;
 		if (recipe && !buyCxTickers.has(ticker)) {
-			const perBldgDay = getEffectivePerBuildingPerDay(recipe, ticker, bTicker) * safeEff;
+			const perBldgDay =
+				getEffectivePerBuildingPerDay(recipe, ticker, bTicker) * safeEff;
 			if (perBldgDay > 0) estBuildings = qtyPerDay / perBldgDay;
 		}
 
@@ -523,11 +603,19 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 		});
 	}
 
-	nodes.sort((a, b) => a.depth - b.depth || b.dailyValue - a.dailyValue || b.totalQtyPerDay - a.totalQtyPerDay);
+	nodes.sort(
+		(a, b) =>
+			a.depth - b.depth ||
+			b.dailyValue - a.dailyValue ||
+			b.totalQtyPerDay - a.totalQtyPerDay,
+	);
 
 	// Raw / leaf totals (including nodes marked Buy CX)
 	const rawTotals = nodes
-		.filter((n) => !n.isBundleRoot && (n.isRaw || n.buyFromCx || n.depth >= safeMaxDepth))
+		.filter(
+			(n) =>
+				!n.isBundleRoot && (n.isRaw || n.buyFromCx || n.depth >= safeMaxDepth),
+		)
 		.map((n) => ({
 			ticker: n.ticker,
 			qtyPerDay: n.totalQtyPerDay,
@@ -540,9 +628,10 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 		1,
 		nodes.filter((n) => n.depth === 0).reduce((s, n) => s + n.dailyValue, 0),
 	);
-	const minValueCutoff = Math.max(0, Number(thresholdPct) || 0) > 0
-		? (Math.max(0, Number(thresholdPct)) / 100) * rootVal
-		: 0;
+	const minValueCutoff =
+		Math.max(0, Number(thresholdPct) || 0) > 0
+			? (Math.max(0, Number(thresholdPct)) / 100) * rootVal
+			: 0;
 
 	const visibleNodes = nodes.filter((n) => {
 		if (n.isBundleRoot || n.depth <= (isMultiBundle ? 1 : 0)) return true;
@@ -610,8 +699,14 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 	};
 
 	// Adjacency for barycenter ordering & link anchor math
-	const outLinksByNode = new Map<string, Array<{ source: string; target: string; qty: number; w: number }>>();
-	const inLinksByNode = new Map<string, Array<{ source: string; target: string; qty: number; w: number }>>();
+	const outLinksByNode = new Map<
+		string,
+		Array<{ source: string; target: string; qty: number; w: number }>
+	>();
+	const inLinksByNode = new Map<
+		string,
+		Array<{ source: string; target: string; qty: number; w: number }>
+	>();
 	const outTotalWeight = new Map<string, number>();
 	const inTotalWeight = new Map<string, number>();
 
@@ -631,14 +726,23 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 	const NODE_W = 11;
 	const PAD_X = 28;
 	const PAD_Y = 28;
-	const COL_STEP = sortedDepths.length > 9 ? 116 : Math.max(126, Math.min(162, 1040 / Math.max(1, sortedDepths.length)));
-	const maxColCount = Math.max(...Array.from(cols.values()).map((c) => c.length), 1);
+	const COL_STEP =
+		sortedDepths.length > 9
+			? 116
+			: Math.max(126, Math.min(162, 1040 / Math.max(1, sortedDepths.length)));
+	const maxColCount = Math.max(
+		...Array.from(cols.values()).map((c) => c.length),
+		1,
+	);
 	const INNER_H = Math.max(380, Math.min(600, maxColCount * 19));
 	const NODE_GAP = 6;
 
 	// Global max column weight so smaller end columns stay proportional instead of inflating tiny raw items
 	const colTotals = sortedDepths.map((d) =>
-		(cols.get(d) || []).reduce((s, n) => s + Math.max(1, n.dailyValue || n.totalQtyPerDay), 0),
+		(cols.get(d) || []).reduce(
+			(s, n) => s + Math.max(1, n.dailyValue || n.totalQtyPerDay),
+			0,
+		),
 	);
 	const maxColWeight = Math.max(1, ...colTotals);
 	const pxPerWeight = (INNER_H * 0.62) / maxColWeight;
@@ -648,9 +752,16 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 
 	sortedDepths.forEach((d, colIdx) => {
 		const list = cols.get(d)!;
-		list.sort((a, b) => b.dailyValue - a.dailyValue || b.totalQtyPerDay - a.totalQtyPerDay);
-		const rawHeights = list.map((n) => Math.max(5, Math.max(1, n.dailyValue || n.totalQtyPerDay) * pxPerWeight));
-		const totalRawH = rawHeights.reduce((s, h) => s + h, 0) + NODE_GAP * Math.max(0, list.length - 1);
+		list.sort(
+			(a, b) =>
+				b.dailyValue - a.dailyValue || b.totalQtyPerDay - a.totalQtyPerDay,
+		);
+		const rawHeights = list.map((n) =>
+			Math.max(5, Math.max(1, n.dailyValue || n.totalQtyPerDay) * pxPerWeight),
+		);
+		const totalRawH =
+			rawHeights.reduce((s, h) => s + h, 0) +
+			NODE_GAP * Math.max(0, list.length - 1);
 		const fitScale = totalRawH > INNER_H ? INNER_H / Math.max(1, totalRawH) : 1;
 		const scaledTotalH = totalRawH * fitScale;
 		let curY = PAD_Y + Math.max(0, (INNER_H - scaledTotalH) / 2);
@@ -686,7 +797,10 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 	});
 
 	// Iterative barycenter sorting & collision relaxation (dramatically cuts crossing spaghetti like d3-sankey)
-	const resolveColumnCollisions = (colNodes: ChainSankeyNode[], gap: number) => {
+	const resolveColumnCollisions = (
+		colNodes: ChainSankeyNode[],
+		gap: number,
+	) => {
 		if (colNodes.length === 0) return;
 		const safeGap = Math.max(0, gap);
 		colNodes.sort((a, b) => a.y - b.y);
@@ -715,19 +829,35 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 		}
 	};
 
-	const relaxColumn = (colNodes: ChainSankeyNode[], dir: "forward" | "backward", alpha: number) => {
+	const relaxColumn = (
+		colNodes: ChainSankeyNode[],
+		dir: "forward" | "backward",
+		alpha: number,
+	) => {
 		const clampedAlpha = Math.max(0, Math.min(1, alpha));
 		const totalNodeH = colNodes.reduce((s, n) => s + n.height, 0);
-		const gap = colNodes.length > 1
-			? Math.max(2.5, Math.min(NODE_GAP, (INNER_H - totalNodeH) / Math.max(1, colNodes.length - 1)))
-			: NODE_GAP;
+		const gap =
+			colNodes.length > 1
+				? Math.max(
+						2.5,
+						Math.min(
+							NODE_GAP,
+							(INNER_H - totalNodeH) / Math.max(1, colNodes.length - 1),
+						),
+					)
+				: NODE_GAP;
 		for (const node of colNodes) {
-			const neighbors = dir === "forward" ? inLinksByNode.get(node.id) : outLinksByNode.get(node.id);
+			const neighbors =
+				dir === "forward"
+					? inLinksByNode.get(node.id)
+					: outLinksByNode.get(node.id);
 			if (!neighbors || neighbors.length === 0) continue;
 			let wSum = 0;
 			let ySum = 0;
 			for (const e of neighbors) {
-				const other = sankeyNodeMap.get(dir === "forward" ? e.source : e.target);
+				const other = sankeyNodeMap.get(
+					dir === "forward" ? e.source : e.target,
+				);
 				if (!other) continue;
 				const cy = other.y + other.height / 2;
 				ySum += cy * e.w;
@@ -758,9 +888,16 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 		if (colNodes.length === 0) continue;
 		colNodes.sort((a, b) => a.y - b.y);
 		const totalNodeH = colNodes.reduce((s, n) => s + n.height, 0);
-		const gap = colNodes.length > 1
-			? Math.max(2.5, Math.min(NODE_GAP, (INNER_H - totalNodeH) / Math.max(1, colNodes.length - 1)))
-			: NODE_GAP;
+		const gap =
+			colNodes.length > 1
+				? Math.max(
+						2.5,
+						Math.min(
+							NODE_GAP,
+							(INNER_H - totalNodeH) / Math.max(1, colNodes.length - 1),
+						),
+					)
+				: NODE_GAP;
 		resolveColumnCollisions(colNodes, gap);
 	}
 
@@ -776,7 +913,11 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 		links.sort((a, b) => {
 			const da = sankeyNodeMap.get(a.target);
 			const db = sankeyNodeMap.get(b.target);
-			return ((da?.y ?? 0) + (da?.height ?? 0) / 2) - ((db?.y ?? 0) + (db?.height ?? 0) / 2);
+			return (
+				(da?.y ?? 0) +
+				(da?.height ?? 0) / 2 -
+				((db?.y ?? 0) + (db?.height ?? 0) / 2)
+			);
 		});
 		let cursor = src.y;
 		for (const l of links) {
@@ -793,7 +934,11 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 		links.sort((a, b) => {
 			const sa = sankeyNodeMap.get(a.source);
 			const sb = sankeyNodeMap.get(b.source);
-			return ((sa?.y ?? 0) + (sa?.height ?? 0) / 2) - ((sb?.y ?? 0) + (sb?.height ?? 0) / 2);
+			return (
+				(sa?.y ?? 0) +
+				(sa?.height ?? 0) / 2 -
+				((sb?.y ?? 0) + (sb?.height ?? 0) / 2)
+			);
 		});
 		let cursor = dst.y;
 		for (const l of links) {
@@ -839,8 +984,14 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 		})
 		.sort((a, b) => b.thickness - a.thickness);
 
-	const maxX = Math.max(820, ...Array.from(sankeyNodeMap.values()).map((n) => n.x + n.width + 125));
-	const maxY = Math.max(520, ...Array.from(sankeyNodeMap.values()).map((n) => n.y + n.height + PAD_Y));
+	const maxX = Math.max(
+		820,
+		...Array.from(sankeyNodeMap.values()).map((n) => n.x + n.width + 125),
+	);
+	const maxY = Math.max(
+		520,
+		...Array.from(sankeyNodeMap.values()).map((n) => n.y + n.height + PAD_Y),
+	);
 
 	const directInputsByTicker: Record<string, string[]> = {};
 	for (const l of linkMap.values()) {
@@ -861,9 +1012,14 @@ export function buildProductionChain(opts: BuildProductionChainOptions): BuiltPr
 		totals: {
 			uniqueMaterials: nodes.filter((n) => !n.isBundleRoot).length,
 			rawMaterialCount: rawTotals.length,
-			totalEstBuildings: nodes.reduce((s, n) => s + (n.isBundleRoot ? 0 : n.estBuildings), 0),
+			totalEstBuildings: nodes.reduce(
+				(s, n) => s + (n.isBundleRoot ? 0 : n.estBuildings),
+				0,
+			),
 			totalCxBuyCostPerDay: rawTotals.reduce((s, r) => s + r.dailyCost, 0),
-			missingMaterialCount: nodes.filter((n) => !n.isBundleRoot && n.coverageStatus === "missing").length,
+			missingMaterialCount: nodes.filter(
+				(n) => !n.isBundleRoot && n.coverageStatus === "missing",
+			).length,
 		},
 	};
 }
@@ -888,9 +1044,14 @@ export interface MergedGuideGroup {
 	requiredResources?: string[];
 }
 
-export function isExtractionGroup(group: Pick<MergedGuideGroup, "building" | "expertise">): boolean {
+export function isExtractionGroup(
+	group: Pick<MergedGuideGroup, "building" | "expertise">,
+): boolean {
 	const expLower = (group.expertise || "").toLowerCase().trim();
-	return expLower.includes("extract") || ["EXT", "RIG", "COL", "EXTRACT"].includes(group.building.toUpperCase());
+	return (
+		expLower.includes("extract") ||
+		["EXT", "RIG", "COL", "EXTRACT"].includes(group.building.toUpperCase())
+	);
 }
 
 export interface GuideSnapshotLike {
@@ -899,9 +1060,24 @@ export interface GuideSnapshotLike {
 }
 
 /** Combine multiple Production Chains attached to one sector into unified building & CX lists. */
-export function mergeSectorBuildGuides(guides: GuideSnapshotLike[]): GuideSnapshotLike {
-	const groupMap = new Map<string, { building: string; expertise: string; color: string; totalBldgs: number; maxDepth: number; itemMap: Map<string, GuideItemEntry> }>();
-	const buyMap = new Map<string, { ticker: string; qtyPerDay: number; dailyCost: number }>();
+export function mergeSectorBuildGuides(
+	guides: GuideSnapshotLike[],
+): GuideSnapshotLike {
+	const groupMap = new Map<
+		string,
+		{
+			building: string;
+			expertise: string;
+			color: string;
+			totalBldgs: number;
+			maxDepth: number;
+			itemMap: Map<string, GuideItemEntry>;
+		}
+	>();
+	const buyMap = new Map<
+		string,
+		{ ticker: string; qtyPerDay: number; dailyCost: number }
+	>();
 
 	for (const g of guides) {
 		for (const grp of g.groups || []) {
@@ -921,8 +1097,13 @@ export function mergeSectorBuildGuides(guides: GuideSnapshotLike[]): GuideSnapsh
 			acc.maxDepth = Math.max(acc.maxDepth, Number(grp.maxDepth) || 0);
 			for (const it of grp.items || []) {
 				const prev = acc.itemMap.get(it.ticker);
-				const mergedInputs = Array.from(new Set([...(prev?.inputs || []), ...(it.inputs || [])]));
-				const itemDepth = Math.max(Number(prev?.depth) || 0, Number(it.depth) || 0);
+				const mergedInputs = Array.from(
+					new Set([...(prev?.inputs || []), ...(it.inputs || [])]),
+				);
+				const itemDepth = Math.max(
+					Number(prev?.depth) || 0,
+					Number(it.depth) || 0,
+				);
 				if (prev) {
 					prev.qtyPerDay += Number(it.qtyPerDay) || 0;
 					prev.bldgs += Number(it.bldgs) || 0;
@@ -977,7 +1158,9 @@ export function mergeSectorBuildGuides(guides: GuideSnapshotLike[]): GuideSnapsh
 			return b.totalBldgs - a.totalBldgs;
 		});
 
-	const buyList = Array.from(buyMap.values()).sort((a, b) => b.dailyCost - a.dailyCost);
+	const buyList = Array.from(buyMap.values()).sort(
+		(a, b) => b.dailyCost - a.dailyCost,
+	);
 	return { groups, buyList };
 }
 
@@ -996,7 +1179,9 @@ export interface PlanetCandidateLike {
 /** Rank planets for a building group by CoGC match, raw resource factor, jump distance & buildability (never auto-selects). */
 export function recommendPlanetsForGroup<T extends PlanetCandidateLike>(
 	planets: T[],
-	group: Pick<MergedGuideGroup, "building" | "expertise" | "items"> & { requiredResources?: string[] },
+	group: Pick<MergedGuideGroup, "building" | "expertise" | "items"> & {
+		requiredResources?: string[];
+	},
 	occupiedNaturalIds: Set<string>,
 	limit = 3,
 	options?: {
@@ -1005,15 +1190,24 @@ export function recommendPlanetsForGroup<T extends PlanetCandidateLike>(
 		maxJumps?: number;
 		allowNoCogcFallback?: boolean;
 	},
-): Array<{ planet: T; score: number; reason: string; isOccupied: boolean; jumps?: number }> {
+): Array<{
+	planet: T;
+	score: number;
+	reason: string;
+	isOccupied: boolean;
+	jumps?: number;
+}> {
 	if (!Array.isArray(planets) || planets.length === 0) return [];
 	const includeOccupied = Boolean(options?.includeOccupied);
 	const distancesBySystem = options?.distancesBySystem;
-	const maxJumps = Number(options?.maxJumps) > 0 ? Number(options?.maxJumps) : 0;
+	const maxJumps =
+		Number(options?.maxJumps) > 0 ? Number(options?.maxJumps) : 0;
 	const allowNoCogcFallback = Boolean(options?.allowNoCogcFallback);
 	const expLower = (group.expertise || "").toLowerCase().trim();
 	const isExtraction = isExtractionGroup(group);
-	const explicitRequired = (group.requiredResources || []).map((t) => String(t).toUpperCase()).filter(Boolean);
+	const explicitRequired = (group.requiredResources || [])
+		.map((t) => String(t).toUpperCase())
+		.filter(Boolean);
 	const strictAllResources = explicitRequired.length > 0;
 	const requiredRes = Array.from(
 		new Set(
@@ -1027,16 +1221,34 @@ export function recommendPlanetsForGroup<T extends PlanetCandidateLike>(
 	const targetTickers = new Set(requiredRes);
 	const hasRequiredResources = targetTickers.size > 0;
 
-	const scored: Array<{ planet: T; score: number; reason: string; isOccupied: boolean; jumps?: number }> = [];
+	const scored: Array<{
+		planet: T;
+		score: number;
+		reason: string;
+		isOccupied: boolean;
+		jumps?: number;
+	}> = [];
 	for (const p of planets) {
 		if (!p?.naturalid) continue;
 		const isOccupied = occupiedNaturalIds.has(p.naturalid.toUpperCase());
 		if (isOccupied && !includeOccupied) continue;
 
-		const distInfo = p.systemid && distancesBySystem ? distancesBySystem.get(p.systemid) : undefined;
-		const jumps = distInfo != null && Number.isFinite(distInfo.jumps) ? distInfo.jumps : undefined;
+		const distInfo =
+			p.systemid && distancesBySystem
+				? distancesBySystem.get(p.systemid)
+				: undefined;
+		const jumps =
+			distInfo != null && Number.isFinite(distInfo.jumps)
+				? distInfo.jumps
+				: undefined;
 		if (maxJumps > 0 && jumps != null && jumps > maxJumps) continue;
-		if (maxJumps > 0 && distancesBySystem && distancesBySystem.size > 0 && jumps == null) continue;
+		if (
+			maxJumps > 0 &&
+			distancesBySystem &&
+			distancesBySystem.size > 0 &&
+			jumps == null
+		)
+			continue;
 
 		// Strip PrUn DB prefix "ADVERTISING_" (matches planetutils.normalizeCogcProgram 1:1!)
 		const cogcNorm = String(p.cogc || "")
@@ -1059,16 +1271,30 @@ export function recommendPlanetsForGroup<T extends PlanetCandidateLike>(
 				if (targetTickers.has(tkr) && f > 0) {
 					matchedCount++;
 					resScore += f * 100;
-					matchedLabels.push({ label: `${tkr} ${Math.round(f * 100)}%`, factor: f });
+					matchedLabels.push({
+						label: `${tkr} ${Math.round(f * 100)}%`,
+						factor: f,
+					});
 				}
 			}
 			if (matchedCount === 0) continue;
 			// Consolidated bases (explicit requiredResources) REQUIRE planets carrying ALL required extraction resources!
-			if (strictAllResources && targetTickers.size > 1 && matchedCount < targetTickers.size) continue;
-			if (targetTickers.size > 1 && matchedCount === targetTickers.size) score += 60;
+			if (
+				strictAllResources &&
+				targetTickers.size > 1 &&
+				matchedCount < targetTickers.size
+			)
+				continue;
+			if (targetTickers.size > 1 && matchedCount === targetTickers.size)
+				score += 60;
 			score += resScore;
 			matchedLabels.sort((a, b) => b.factor - a.factor);
-			reasonParts.push(matchedLabels.slice(0, 2).map((m) => m.label).join(" · "));
+			reasonParts.push(
+				matchedLabels
+					.slice(0, 2)
+					.map((m) => m.label)
+					.join(" · "),
+			);
 			if (cogcMatch) {
 				score += 25;
 				reasonParts.push("CoGC");
@@ -1098,17 +1324,29 @@ export function recommendPlanetsForGroup<T extends PlanetCandidateLike>(
 		// Easy-build environment bonus (avoids extra INS/TSH/MGC/BL/SEA/HSE CapEx)
 		let envScore = 0;
 		if (p.surface !== false) envScore += 10;
-		if (p.temperature != null && p.temperature >= -25 && p.temperature <= 75) envScore += 8;
-		if (p.gravity != null && p.gravity >= 0.25 && p.gravity <= 2.5) envScore += 8;
-		if (p.pressure != null && p.pressure >= 0.25 && p.pressure <= 2.0) envScore += 8;
+		if (p.temperature != null && p.temperature >= -25 && p.temperature <= 75)
+			envScore += 8;
+		if (p.gravity != null && p.gravity >= 0.25 && p.gravity <= 2.5)
+			envScore += 8;
+		if (p.pressure != null && p.pressure >= 0.25 && p.pressure <= 2.0)
+			envScore += 8;
 		score += envScore;
-		if (!hasRequiredResources && cogcMatch && envScore >= 30) reasonParts.push("Clean Env");
+		if (!hasRequiredResources && cogcMatch && envScore >= 30)
+			reasonParts.push("Clean Env");
 		if (jumps != null) reasonParts.push(`${jumps}j`);
 
-		scored.push({ planet: p, score, reason: reasonParts.join(" · "), isOccupied, jumps });
+		scored.push({
+			planet: p,
+			score,
+			reason: reasonParts.join(" · "),
+			isOccupied,
+			jumps,
+		});
 	}
 
-	scored.sort((a, b) => b.score - a.score || (a.jumps ?? 999) - (b.jumps ?? 999));
+	scored.sort(
+		(a, b) => b.score - a.score || (a.jumps ?? 999) - (b.jumps ?? 999),
+	);
 	return limit > 0 ? scored.slice(0, limit) : scored;
 }
 
@@ -1139,7 +1377,9 @@ export function getConsumedTickerSet(groups: MergedGuideGroup[]): Set<string> {
 	for (const g of groups) {
 		for (const it of g.items || []) {
 			for (const inp of it.inputs || []) {
-				const clean = String(inp || "").trim().toUpperCase();
+				const clean = String(inp || "")
+					.trim()
+					.toUpperCase();
 				if (clean && clean !== it.ticker.toUpperCase()) consumed.add(clean);
 			}
 		}
@@ -1155,7 +1395,9 @@ export function getConsumedTickerSet(groups: MergedGuideGroup[]): Set<string> {
  * - Skip-layer dependencies (e.g. a final item needing both Layer 2 and Layer 6 inputs)
  *   naturally land right after their deepest prerequisite!
  */
-export function buildReverseDepthLayers(groups: MergedGuideGroup[]): DepthLayer[] {
+export function buildReverseDepthLayers(
+	groups: MergedGuideGroup[],
+): DepthLayer[] {
 	const consumed = getConsumedTickerSet(groups);
 	const flat: DepthLayerItem[] = [];
 	const byTicker = new Map<string, DepthLayerItem>();
@@ -1163,17 +1405,24 @@ export function buildReverseDepthLayers(groups: MergedGuideGroup[]): DepthLayer[
 	for (const g of groups) {
 		const grpIsExt = isExtractionGroup(g);
 		for (const it of g.items || []) {
-			const tkr = String(it.ticker || "").trim().toUpperCase();
+			const tkr = String(it.ticker || "")
+				.trim()
+				.toUpperCase();
 			if (!tkr) continue;
 			const deeperInputs = Array.from(
 				new Set(
 					(it.inputs || [])
-						.map((inp) => String(inp || "").trim().toUpperCase())
+						.map((inp) =>
+							String(inp || "")
+								.trim()
+								.toUpperCase(),
+						)
 						.filter((inp) => inp && inp !== tkr),
 				),
 			);
 			const isExtract = grpIsExt;
-			const isFinal = !isExtract && (Boolean(it.isTarget) || !consumed.has(tkr));
+			const isFinal =
+				!isExtract && (Boolean(it.isTarget) || !consumed.has(tkr));
 			const role: "extract" | "intermediate" | "final" = isExtract
 				? "extract"
 				: isFinal
@@ -1266,7 +1515,9 @@ export function computeUnusedGuideTickers(
 
 	for (const layer of layers) {
 		for (const it of layer.items || []) {
-			const tkr = String(it.ticker || "").trim().toUpperCase();
+			const tkr = String(it.ticker || "")
+				.trim()
+				.toUpperCase();
 			if (!tkr) continue;
 			itemByTicker.set(tkr, it);
 			if (!outCount.has(tkr)) outCount.set(tkr, 0);
@@ -1275,7 +1526,9 @@ export function computeUnusedGuideTickers(
 
 	for (const it of itemByTicker.values()) {
 		for (const inpRaw of it.deeperInputs || []) {
-			const inp = String(inpRaw || "").trim().toUpperCase();
+			const inp = String(inpRaw || "")
+				.trim()
+				.toUpperCase();
 			if (inp && itemByTicker.has(inp)) {
 				outCount.set(inp, (outCount.get(inp) || 0) + 1);
 			}
@@ -1284,7 +1537,9 @@ export function computeUnusedGuideTickers(
 
 	const externalSet = new Set<string>();
 	for (const t of externalTickers) {
-		const u = String(t || "").trim().toUpperCase();
+		const u = String(t || "")
+			.trim()
+			.toUpperCase();
 		if (u) externalSet.add(u);
 	}
 
@@ -1303,7 +1558,9 @@ export function computeUnusedGuideTickers(
 		const item = itemByTicker.get(cur);
 		if (!item) continue;
 		for (const inpRaw of item.deeperInputs || []) {
-			const inp = String(inpRaw || "").trim().toUpperCase();
+			const inp = String(inpRaw || "")
+				.trim()
+				.toUpperCase();
 			if (inp && itemByTicker.has(inp) && !needed.has(inp)) {
 				needed.add(inp);
 				queue.push(inp);
@@ -1321,7 +1578,8 @@ export function computeUnusedGuideTickers(
 /** Extract production platforms from both saved `plan_data.baseData.platforms` and legacy `plan_data.platforms`. */
 export function extractPlanPlatforms(planData: any): any[] {
 	if (!planData || typeof planData !== "object") return [];
-	if (Array.isArray(planData.baseData?.platforms)) return planData.baseData.platforms;
+	if (Array.isArray(planData.baseData?.platforms))
+		return planData.baseData.platforms;
 	if (Array.isArray(planData.platforms)) return planData.platforms;
 	return [];
 }
@@ -1354,7 +1612,9 @@ export function summarizeSectorPlanned(
 		const mult = Math.max(1, Math.round(Number(pd.planMultiplier) || 1));
 		const platforms = extractPlanPlatforms(pd);
 		for (const pl of platforms) {
-			const bt = String(pl?.buildingTicker || "").trim().toUpperCase();
+			const bt = String(pl?.buildingTicker || "")
+				.trim()
+				.toUpperCase();
 			if (!bt) continue;
 			const amt = (Number(pl?.amount) || 1) * mult;
 			byBuilding[bt] = (byBuilding[bt] || 0) + amt;
@@ -1375,13 +1635,17 @@ export function summarizeSectorPlanned(
 				const outTickers: string[] = [];
 				if (rec?.outputs?.length) {
 					for (const out of rec.outputs) {
-						const outTkr = String(out?.ticker || "").trim().toUpperCase();
+						const outTkr = String(out?.ticker || "")
+							.trim()
+							.toUpperCase();
 						if (outTkr) outTickers.push(outTkr);
 					}
 				} else if (rid.toLowerCase().startsWith("ext-")) {
 					outTickers.push(rid.slice(4).trim().toUpperCase());
 				} else if (rid.startsWith("PLANET-EXT-")) {
-					outTickers.push(rid.split("-").slice(3).join("-").trim().toUpperCase());
+					outTickers.push(
+						rid.split("-").slice(3).join("-").trim().toUpperCase(),
+					);
 				}
 				for (const outTkr of outTickers) {
 					if (!outTkr) continue;
@@ -1400,7 +1664,12 @@ export function summarizeSectorPlanned(
 	};
 }
 
-export type WorkerTierName = "Pioneer" | "Settler" | "Technician" | "Engineer" | "Scientist";
+export type WorkerTierName =
+	| "Pioneer"
+	| "Settler"
+	| "Technician"
+	| "Engineer"
+	| "Scientist";
 
 const WORKER_TIER_HAB: Record<WorkerTierName, string> = {
 	Pioneer: "HB1",
@@ -1410,7 +1679,13 @@ const WORKER_TIER_HAB: Record<WorkerTierName, string> = {
 	Scientist: "HB5",
 };
 
-const WORKER_TIERS: WorkerTierName[] = ["Pioneer", "Settler", "Technician", "Engineer", "Scientist"];
+const WORKER_TIERS: WorkerTierName[] = [
+	"Pioneer",
+	"Settler",
+	"Technician",
+	"Engineer",
+	"Scientist",
+];
 
 export interface PreloadedPlanEntry {
 	id: string;
@@ -1476,10 +1751,20 @@ export interface PreloadedPlanPayload {
 	alreadyPlannedSkipped: number;
 	cappedForBase: boolean;
 	skippedOverflowCount: number;
-	platformSummary: Array<{ ticker: string; building: string; amount: number; recipeId: string | null }>;
+	platformSummary: Array<{
+		ticker: string;
+		building: string;
+		amount: number;
+		recipeId: string | null;
+	}>;
 	storageReport?: StorageSizingReport;
 	permitOptimizationNote?: string;
-	surplusFill?: { ticker: string; building: string; addedAmount: number; addedArea: number } | null;
+	surplusFill?: {
+		ticker: string;
+		building: string;
+		addedAmount: number;
+		addedArea: number;
+	} | null;
 }
 
 export interface BuildPreloadedPlanOptions {
@@ -1563,45 +1848,105 @@ export function evaluateCxMarketSupport(
 	const qty = Math.max(0, Number(qtyPerDay) || 0);
 	const entry = cxLiquidity?.[ticker.toUpperCase()];
 	const dailyTraded =
-		typeof entry?.dailyTraded === "number" && Number.isFinite(entry.dailyTraded) && entry.dailyTraded >= 0
+		typeof entry?.dailyTraded === "number" &&
+		Number.isFinite(entry.dailyTraded) &&
+		entry.dailyTraded >= 0
 			? entry.dailyTraded
 			: undefined;
 	const askSupply =
-		typeof entry?.askSupply === "number" && Number.isFinite(entry.askSupply) && entry.askSupply >= 0
+		typeof entry?.askSupply === "number" &&
+		Number.isFinite(entry.askSupply) &&
+		entry.askSupply >= 0
 			? entry.askSupply
 			: undefined;
 	const filteredAskAmt =
-		typeof entry?.filteredAskAmt === "number" && Number.isFinite(entry.filteredAskAmt) && entry.filteredAskAmt > 0
+		typeof entry?.filteredAskAmt === "number" &&
+		Number.isFinite(entry.filteredAskAmt) &&
+		entry.filteredAskAmt > 0
 			? entry.filteredAskAmt
 			: undefined;
-	const dailyCost = entry?.price != null && entry.price > 0 ? entry.price * qty : undefined;
-	const ignNote = filteredAskAmt ? ` · ign. ${Math.round(filteredAskAmt)} high-px` : "";
+	const dailyCost =
+		entry?.price != null && entry.price > 0 ? entry.price * qty : undefined;
+	const ignNote = filteredAskAmt
+		? ` · ign. ${Math.round(filteredAskAmt)} high-px`
+		: "";
 
 	if (qty <= 0) {
-		return { status: "unknown", qtyPerDay: qty, dailyTraded, askSupply, filteredAskAmt, dailyCost, reason: "no daily demand data" };
+		return {
+			status: "unknown",
+			qtyPerDay: qty,
+			dailyTraded,
+			askSupply,
+			filteredAskAmt,
+			dailyCost,
+			reason: "no daily demand data",
+		};
 	}
 	if (dailyTraded == null && askSupply == null) {
-		return { status: "unknown", qtyPerDay: qty, filteredAskAmt, dailyCost, recommendStableSource: true, reason: "CX volume unknown — won't auto-buy" };
+		return {
+			status: "unknown",
+			qtyPerDay: qty,
+			filteredAskAmt,
+			dailyCost,
+			recommendStableSource: true,
+			reason: "CX volume unknown — won't auto-buy",
+		};
 	}
 	// Comfortable headroom: order <= 33% of daily traded OR >= 7 days of fairly-priced ask stock
-	if ((dailyTraded != null && dailyTraded >= qty * 3) || (askSupply != null && askSupply >= qty * 7)) {
+	if (
+		(dailyTraded != null && dailyTraded >= qty * 3) ||
+		(askSupply != null && askSupply >= qty * 7)
+	) {
 		const parts: string[] = [];
 		if (dailyTraded != null) parts.push(`${Math.round(dailyTraded)}/d traded`);
 		if (askSupply != null) parts.push(`${Math.round(askSupply)} ask supply`);
-		return { status: "supported", qtyPerDay: qty, dailyTraded, askSupply, filteredAskAmt, dailyCost, recommendStableSource: false, reason: `CX OK (${parts.join(" · ")}${ignNote})` };
+		return {
+			status: "supported",
+			qtyPerDay: qty,
+			dailyTraded,
+			askSupply,
+			filteredAskAmt,
+			dailyCost,
+			recommendStableSource: false,
+			reason: `CX OK (${parts.join(" · ")}${ignNote})`,
+		};
 	}
 	// Possible but tight: order <= 100% of daily traded OR >= 2 days of fairly-priced ask stock
-	if ((dailyTraded != null && dailyTraded >= qty) || (askSupply != null && askSupply >= qty * 2)) {
+	if (
+		(dailyTraded != null && dailyTraded >= qty) ||
+		(askSupply != null && askSupply >= qty * 2)
+	) {
 		const parts: string[] = [];
 		if (dailyTraded != null) parts.push(`${Math.round(dailyTraded)}/d traded`);
 		if (askSupply != null) parts.push(`${Math.round(askSupply)} ask supply`);
-		const thin = (dailyTraded == null || dailyTraded < qty * 1.5) && (askSupply == null || askSupply < qty * 3);
-		return { status: "tight", qtyPerDay: qty, dailyTraded, askSupply, filteredAskAmt, dailyCost, recommendStableSource: thin, reason: `CX tight (${parts.join(" · ")}${ignNote})` };
+		const thin =
+			(dailyTraded == null || dailyTraded < qty * 1.5) &&
+			(askSupply == null || askSupply < qty * 3);
+		return {
+			status: "tight",
+			qtyPerDay: qty,
+			dailyTraded,
+			askSupply,
+			filteredAskAmt,
+			dailyCost,
+			recommendStableSource: thin,
+			reason: `CX tight (${parts.join(" · ")}${ignNote})`,
+		};
 	}
 	const parts: string[] = [];
-	if (dailyTraded != null) parts.push(`only ${Math.round(dailyTraded)}/d traded`);
+	if (dailyTraded != null)
+		parts.push(`only ${Math.round(dailyTraded)}/d traded`);
 	if (askSupply != null) parts.push(`only ${Math.round(askSupply)} ask`);
-	return { status: "unsupported", qtyPerDay: qty, dailyTraded, askSupply, filteredAskAmt, dailyCost, recommendStableSource: true, reason: `Low CX vol — get stable source (${parts.join(" · ")}${ignNote})` };
+	return {
+		status: "unsupported",
+		qtyPerDay: qty,
+		dailyTraded,
+		askSupply,
+		filteredAskAmt,
+		dailyCost,
+		recommendStableSource: true,
+		reason: `Low CX vol — get stable source (${parts.join(" · ")}${ignNote})`,
+	};
 }
 
 export interface AutoCxMovedItem {
@@ -1664,7 +2009,9 @@ export interface SectorBasePlanResult {
 
 function normalizeWorkerTier(raw: string): WorkerTierName | null {
 	const norm = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
-	return (WORKER_TIERS as string[]).includes(norm) ? (norm as WorkerTierName) : null;
+	return (WORKER_TIERS as string[]).includes(norm)
+		? (norm as WorkerTierName)
+		: null;
 }
 
 function resolveRecipeIdForGuideItem(
@@ -1676,12 +2023,19 @@ function resolveRecipeIdForGuideItem(
 	if (item.recipeId && recipeById.has(item.recipeId)) {
 		return item.recipeId;
 	}
-	const tkr = String(item.ticker || "").trim().toUpperCase();
+	const tkr = String(item.ticker || "")
+		.trim()
+		.toUpperCase();
 	const bldg = buildingTicker.trim().toUpperCase();
 	const matches = recipes.filter(
 		(r) =>
 			Array.isArray(r?.outputs) &&
-			r.outputs.some((o) => String(o?.ticker || "").trim().toUpperCase() === tkr),
+			r.outputs.some(
+				(o) =>
+					String(o?.ticker || "")
+						.trim()
+						.toUpperCase() === tkr,
+			),
 	);
 	if (matches.length === 0) return null;
 	const sameBldg = matches.filter((r) => getRecipeBuilding(r) === bldg);
@@ -1698,20 +2052,34 @@ function resolveRecipeIdForGuideItem(
 
 const CM_BASE_STORAGE = { weight: 1500, volume: 1500 };
 
-function chooseStorageBuilding(extraW: number, extraV: number): { ticker: string | null; amount: number } {
+function chooseStorageBuilding(
+	extraW: number,
+	extraV: number,
+): { ticker: string | null; amount: number } {
 	if (extraW <= 0 && extraV <= 0) return { ticker: null, amount: 0 };
 	const sta = STORAGE_BUILDING_CAPACITIES.STA || { weight: 2500, volume: 2500 };
 	const sto = STORAGE_BUILDING_CAPACITIES.STO || { weight: 5000, volume: 5000 };
 	const stw = STORAGE_BUILDING_CAPACITIES.STW || { weight: 7500, volume: 2500 };
 	const stv = STORAGE_BUILDING_CAPACITIES.STV || { weight: 2500, volume: 7500 };
-	const ste = STORAGE_BUILDING_CAPACITIES.STE || { weight: 10000, volume: 10000 };
+	const ste = STORAGE_BUILDING_CAPACITIES.STE || {
+		weight: 10000,
+		volume: 10000,
+	};
 
-	if (extraW <= sta.weight && extraV <= sta.volume) return { ticker: "STA", amount: 1 };
-	if (extraW <= sto.weight && extraV <= sto.volume) return { ticker: "STO", amount: 1 };
-	if (extraW <= stw.weight && extraV <= stw.volume) return { ticker: "STW", amount: 1 };
-	if (extraW <= stv.weight && extraV <= stv.volume) return { ticker: "STV", amount: 1 };
-	if (extraW <= ste.weight && extraV <= ste.volume) return { ticker: "STE", amount: 1 };
-	const count = Math.min(3, Math.ceil(Math.max(extraW / sto.weight, extraV / sto.volume)));
+	if (extraW <= sta.weight && extraV <= sta.volume)
+		return { ticker: "STA", amount: 1 };
+	if (extraW <= sto.weight && extraV <= sto.volume)
+		return { ticker: "STO", amount: 1 };
+	if (extraW <= stw.weight && extraV <= stw.volume)
+		return { ticker: "STW", amount: 1 };
+	if (extraW <= stv.weight && extraV <= stv.volume)
+		return { ticker: "STV", amount: 1 };
+	if (extraW <= ste.weight && extraV <= ste.volume)
+		return { ticker: "STE", amount: 1 };
+	const count = Math.min(
+		3,
+		Math.ceil(Math.max(extraW / sto.weight, extraV / sto.volume)),
+	);
 	return { ticker: "STO", amount: Math.max(1, count) };
 }
 
@@ -1785,7 +2153,8 @@ function computeFootprint(
 	}
 
 	const totalArea = nonStoArea + stoAreaTotal;
-	const permitLevel: 1 | 2 | 3 = totalArea <= 500 ? 1 : totalArea <= 750 ? 2 : 3;
+	const permitLevel: 1 | 2 | 3 =
+		totalArea <= 500 ? 1 : totalArea <= 750 ? 2 : 3;
 	return { totalArea, nonStoArea, workerDemand, infrastructure, permitLevel };
 }
 
@@ -1797,7 +2166,11 @@ function resolveDirectInputs(
 ): string[] {
 	if (isExt) return [];
 	const fromItem = (item.inputs || [])
-		.map((x) => String(x || "").trim().toUpperCase())
+		.map((x) =>
+			String(x || "")
+				.trim()
+				.toUpperCase(),
+		)
 		.filter(Boolean);
 	if (fromItem.length > 0) return Array.from(new Set(fromItem));
 	if (recipeId) {
@@ -1806,7 +2179,11 @@ function resolveDirectInputs(
 			return Array.from(
 				new Set(
 					rec.inputs
-						.map((inp) => String(inp?.ticker || "").trim().toUpperCase())
+						.map((inp) =>
+							String(inp?.ticker || "")
+								.trim()
+								.toUpperCase(),
+						)
 						.filter(Boolean),
 				),
 			);
@@ -1845,7 +2222,9 @@ function classifyInputs(
  * - Optionally mixes compatible small/synergistic remaining items from the same guide strictly inside the
  *   current permit tier (1p >> 2p >> 3p), and checks direct input readiness (`on-base` / `planned` / `CX`).
  */
-export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): PreloadedPlanPayload {
+export function buildPreloadedPlanPayload(
+	opts: BuildPreloadedPlanOptions,
+): PreloadedPlanPayload {
 	const {
 		primaryGroup,
 		candidateMixGroups = [],
@@ -1869,20 +2248,48 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 	const clampedExp = Math.max(0, Math.min(5, Math.round(expertLevel)));
 	const bldgByTicker = new Map<string, ChainBuildingDef>();
 	for (const b of buildings) {
-		const bt = String(b?.ticker || "").trim().toUpperCase();
+		const bt = String(b?.ticker || "")
+			.trim()
+			.toUpperCase();
 		if (bt) bldgByTicker.set(bt, b);
 	}
 	const recipeById = new Map<string, ChainRecipeDef>();
 	for (const r of recipes) {
 		if (r?.id) recipeById.set(r.id, r);
 	}
-	const plannedTickerSet = new Set(plannedOutputTickers.map((t) => String(t || "").trim().toUpperCase()).filter(Boolean));
-	const buyCxSet = new Set(buyCxTickers.map((t) => String(t || "").trim().toUpperCase()).filter(Boolean));
+	const plannedTickerSet = new Set(
+		plannedOutputTickers
+			.map((t) =>
+				String(t || "")
+					.trim()
+					.toUpperCase(),
+			)
+			.filter(Boolean),
+	);
+	const buyCxSet = new Set(
+		buyCxTickers
+			.map((t) =>
+				String(t || "")
+					.trim()
+					.toUpperCase(),
+			)
+			.filter(Boolean),
+	);
 
-	const getRemainingBldgs = (bldg: string, ticker: string, neededRaw: number): { remaining: number; skipped: number } => {
+	const getRemainingBldgs = (
+		bldg: string,
+		ticker: string,
+		neededRaw: number,
+	): { remaining: number; skipped: number } => {
 		const need = Math.max(1, Math.ceil(Number(neededRaw) || 1));
 		if (!subtractPlanned) return { remaining: need, skipped: 0 };
-		const planned = Math.floor(Number(plannedByBuildingTicker[`${bldg.toUpperCase()}:${ticker.toUpperCase()}`]) || 0);
+		const planned = Math.floor(
+			Number(
+				plannedByBuildingTicker[
+					`${bldg.toUpperCase()}:${ticker.toUpperCase()}`
+				],
+			) || 0,
+		);
 		if (planned <= 0) return { remaining: need, skipped: 0 };
 		const rem = Math.max(0, need - planned);
 		return { remaining: rem, skipped: Math.min(need, planned) };
@@ -1891,12 +2298,22 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 	const planetResTickers = new Set(
 		(selectedPlanet?.resources || [])
 			.filter((r) => (Number(r?.factor) || 0) > 0)
-			.map((r) => String(r.ticker || "").trim().toUpperCase()),
+			.map((r) =>
+				String(r.ticker || "")
+					.trim()
+					.toUpperCase(),
+			),
 	);
 	const planetFactorMap = new Map<string, number>();
 	for (const r of selectedPlanet?.resources || []) {
 		const f = Number(r?.factor) || 0;
-		if (f > 0) planetFactorMap.set(String(r.ticker || "").trim().toUpperCase(), f);
+		if (f > 0)
+			planetFactorMap.set(
+				String(r.ticker || "")
+					.trim()
+					.toUpperCase(),
+				f,
+			);
 	}
 	const planetCogcNorm = String(selectedPlanet?.cogc || "")
 		.replace(/^ADVERTISING_/i, "")
@@ -1910,15 +2327,27 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 		bldgTicker: string,
 		expertise: string,
 	): number | null => {
-		if (!planetAwareMix || !selectedPlanet || !EXT_BASE_DAILY[bldgTicker]) return null;
+		if (!planetAwareMix || !selectedPlanet || !EXT_BASE_DAILY[bldgTicker])
+			return null;
 		const qty = Number(it.qtyPerDay) || 0;
-		const factor = planetFactorMap.get(String(it.ticker || "").trim().toUpperCase()) || 0;
+		const factor =
+			planetFactorMap.get(
+				String(it.ticker || "")
+					.trim()
+					.toUpperCase(),
+			) || 0;
 		if (qty <= 0 || factor <= 0) return null;
-		const cogcMult = planetCogcNorm && planetCogcNorm === expertise.toLowerCase().trim() ? 1.25 : 1.0;
-		const dailyPerBldg = EXT_BASE_DAILY[bldgTicker] * factor * cogcMult * expMult;
+		const cogcMult =
+			planetCogcNorm && planetCogcNorm === expertise.toLowerCase().trim()
+				? 1.25
+				: 1.0;
+		const dailyPerBldg =
+			EXT_BASE_DAILY[bldgTicker] * factor * cogcMult * expMult;
 		return Math.max(1, Math.ceil(qty / Math.max(0.1, dailyPerBldg)));
 	};
-	const primaryBldg = String(primaryGroup.building || "").trim().toUpperCase();
+	const primaryBldg = String(primaryGroup.building || "")
+		.trim()
+		.toUpperCase();
 	const primaryIsExt = isExtractionGroup(primaryGroup);
 
 	// 1. Pack remaining primary group items up to 3 permits (1,000 area max per base)
@@ -1934,25 +2363,54 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 	let skippedOverflowCount = 0;
 	let alreadyPlannedSkipped = 0;
 
-	const sortedPrimaryItems = [...(primaryGroup.items || [])].sort((a, b) => b.bldgs - a.bldgs);
+	const sortedPrimaryItems = [...(primaryGroup.items || [])].sort(
+		(a, b) => b.bldgs - a.bldgs,
+	);
 	for (const it of sortedPrimaryItems) {
-		const tkr = String(it.ticker || "").trim().toUpperCase();
+		const tkr = String(it.ticker || "")
+			.trim()
+			.toUpperCase();
 		if (!tkr) continue;
 		// For extraction bases on a chosen planet, skip resources not present on this planet when multiple items exist
-		if (primaryIsExt && selectedPlanet && sortedPrimaryItems.length > 1 && planetResTickers.size > 0 && !planetResTickers.has(tkr)) {
+		if (
+			primaryIsExt &&
+			selectedPlanet &&
+			sortedPrimaryItems.length > 1 &&
+			planetResTickers.size > 0 &&
+			!planetResTickers.has(tkr)
+		) {
 			continue;
 		}
-		const realPlanetAmt = computePlanetAdjustedBldgs(it, primaryBldg, primaryGroup.expertise);
+		const realPlanetAmt = computePlanetAdjustedBldgs(
+			it,
+			primaryBldg,
+			primaryGroup.expertise,
+		);
 		const effectiveNeed = realPlanetAmt ?? it.bldgs;
-		const { remaining: targetAmt, skipped } = getRemainingBldgs(primaryBldg, tkr, effectiveNeed);
+		const { remaining: targetAmt, skipped } = getRemainingBldgs(
+			primaryBldg,
+			tkr,
+			effectiveNeed,
+		);
 		alreadyPlannedSkipped += skipped;
 		if (targetAmt <= 0) continue;
 
-		const recipeId = resolveRecipeIdForGuideItem(it, primaryBldg, recipes, recipeById);
+		const recipeId = resolveRecipeIdForGuideItem(
+			it,
+			primaryBldg,
+			recipes,
+			recipeById,
+		);
 		const inputs = resolveDirectInputs(it, recipeId, recipeById, primaryIsExt);
-		const candidateCounts = selectedEntries.map((e) => ({ buildingTicker: e.buildingTicker, amount: e.amount }));
+		const candidateCounts = selectedEntries.map((e) => ({
+			buildingTicker: e.buildingTicker,
+			amount: e.amount,
+		}));
 
-		const fullFp = computeFootprint([...candidateCounts, { buildingTicker: primaryBldg, amount: targetAmt }], bldgByTicker);
+		const fullFp = computeFootprint(
+			[...candidateCounts, { buildingTicker: primaryBldg, amount: targetAmt }],
+			bldgByTicker,
+		);
 		if (fullFp.totalArea <= 1000) {
 			selectedEntries.push({
 				ticker: tkr,
@@ -1968,7 +2426,10 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 			let hi = targetAmt - 1;
 			while (lo < hi) {
 				const mid = Math.ceil((lo + hi) / 2);
-				const fp = computeFootprint([...candidateCounts, { buildingTicker: primaryBldg, amount: mid }], bldgByTicker);
+				const fp = computeFootprint(
+					[...candidateCounts, { buildingTicker: primaryBldg, amount: mid }],
+					bldgByTicker,
+				);
 				if (fp.totalArea <= 1000) lo = mid;
 				else hi = mid - 1;
 			}
@@ -1993,10 +2454,18 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 
 	const primaryEntryCount = selectedEntries.length;
 	const primaryFp = computeFootprint(
-		selectedEntries.map((e) => ({ buildingTicker: e.buildingTicker, amount: e.amount })),
+		selectedEntries.map((e) => ({
+			buildingTicker: e.buildingTicker,
+			amount: e.amount,
+		})),
 		bldgByTicker,
 	);
-	const tierCap = primaryFp.permitLevel === 1 ? 500 : primaryFp.permitLevel === 2 ? 750 : 1000;
+	const tierCap =
+		primaryFp.permitLevel === 1
+			? 500
+			: primaryFp.permitLevel === 2
+				? 750
+				: 1000;
 	const spareInPrimaryTier = Math.max(0, tierCap - primaryFp.totalArea);
 	const MIN_WORTHWHILE_SPARE_AREA = 35;
 
@@ -2035,31 +2504,52 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 		const maxMixCount = planetAwareMix ? 6 : 4;
 
 		for (const g of candidateMixGroups) {
-			const gBldg = String(g.building || "").trim().toUpperCase();
+			const gBldg = String(g.building || "")
+				.trim()
+				.toUpperCase();
 			if (!gBldg) continue;
 			const gIsExt = isExtractionGroup(g);
 			const matchesPlanetCogc =
-				Boolean(planetAwareMix && planetCogcNorm) && g.expertise.toLowerCase().trim() === planetCogcNorm;
+				Boolean(planetAwareMix && planetCogcNorm) &&
+				g.expertise.toLowerCase().trim() === planetCogcNorm;
 			for (const it of g.items || []) {
-				const tkr = String(it.ticker || "").trim().toUpperCase();
+				const tkr = String(it.ticker || "")
+					.trim()
+					.toUpperCase();
 				if (!tkr || alreadyTickers.has(tkr)) continue;
 				// Avoid suggesting extraction items the chosen planet doesn't have
 				if (gIsExt && selectedPlanet && !planetResTickers.has(tkr)) continue;
 				// Respect already-planned counts & use real planet-adjusted yield for extraction mix-ins!
 				const realMixAmt = computePlanetAdjustedBldgs(it, gBldg, g.expertise);
-				const { remaining: amt } = getRemainingBldgs(gBldg, tkr, realMixAmt ?? it.bldgs);
+				const { remaining: amt } = getRemainingBldgs(
+					gBldg,
+					tkr,
+					realMixAmt ?? it.bldgs,
+				);
 				if (amt <= 0 || amt > maxMixAmt) continue;
 
-				const recipeId = resolveRecipeIdForGuideItem(it, gBldg, recipes, recipeById);
+				const recipeId = resolveRecipeIdForGuideItem(
+					it,
+					gBldg,
+					recipes,
+					recipeById,
+				);
 				const itInputs = resolveDirectInputs(it, recipeId, recipeById, gIsExt);
 				const feedsPrimary = primaryInputs.has(tkr);
 				const consumesPrimary = itInputs.some((inp) => primaryOutputs.has(inp));
-				const sameExp = g.expertise.toLowerCase() === primaryGroup.expertise.toLowerCase();
+				const sameExp =
+					g.expertise.toLowerCase() === primaryGroup.expertise.toLowerCase();
 				const onPlanetFactor = gIsExt ? planetFactorMap.get(tkr) || 0 : 0;
-				const isSynergistic = feedsPrimary || consumesPrimary || sameExp || matchesPlanetCogc || onPlanetFactor > 0;
+				const isSynergistic =
+					feedsPrimary ||
+					consumesPrimary ||
+					sameExp ||
+					matchesPlanetCogc ||
+					onPlanetFactor > 0;
 
 				// Only mix synergistic items (or small fillers in same tier — never upgrade permit for unrelated filler)
-				if (!isSynergistic && (!canMixSameTier || (!planetAwareMix && amt > 2))) continue;
+				if (!isSynergistic && (!canMixSameTier || (!planetAwareMix && amt > 2)))
+					continue;
 
 				let score = 0;
 				const reasons: string[] = [];
@@ -2112,7 +2602,10 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 			if (mixedSuggestions.length >= maxMixCount) break;
 			const gBldg = c.group.building.toUpperCase();
 			const trialCounts = [
-				...selectedEntries.map((e) => ({ buildingTicker: e.buildingTicker, amount: e.amount })),
+				...selectedEntries.map((e) => ({
+					buildingTicker: e.buildingTicker,
+					amount: e.amount,
+				})),
 				{ buildingTicker: gBldg, amount: c.amount },
 			];
 			const trialFp = computeFootprint(trialCounts, bldgByTicker);
@@ -2121,11 +2614,19 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 
 			if (!fitsSameTier) {
 				// Evaluate +1 permit upgrade ONLY when candidate is synergistic and beats a separate 1p base!
-				if (!allowPermitUpgradeForMix || !c.isSynergistic || activePermitLevel >= 3) continue;
+				if (
+					!allowPermitUpgradeForMix ||
+					!c.isSynergistic ||
+					activePermitLevel >= 3
+				)
+					continue;
 				const nextPermit = (activePermitLevel + 1) as 2 | 3;
 				const nextCap = nextPermit === 2 ? 750 : 1000;
 				if (trialFp.totalArea > nextCap) continue;
-				const soloFp = computeFootprint([{ buildingTicker: gBldg, amount: c.amount }], bldgByTicker);
+				const soloFp = computeFootprint(
+					[{ buildingTicker: gBldg, amount: c.amount }],
+					bldgByTicker,
+				);
 				const savesArea = trialFp.totalArea < currentArea + soloFp.totalArea;
 				if (soloFp.permitLevel > 1 || !savesArea) continue;
 				upgradedNow = true;
@@ -2133,7 +2634,12 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 				activePermitLevel = nextPermit;
 			}
 
-			const inpCheck = classifyInputs(c.inputs, onBaseTickers, plannedTickerSet, buyCxSet);
+			const inpCheck = classifyInputs(
+				c.inputs,
+				onBaseTickers,
+				plannedTickerSet,
+				buyCxSet,
+			);
 			if (requireReadyMixInputs && inpCheck.missing.length > 0) {
 				if (blockedMixSuggestions.length < 5) {
 					blockedMixSuggestions.push({
@@ -2192,7 +2698,12 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 				.flatMap((e) => e.inputs),
 		),
 	);
-	const primaryInputCheck = classifyInputs(primaryOnlyInputs, finalOnBase, plannedTickerSet, buyCxSet);
+	const primaryInputCheck = classifyInputs(
+		primaryOnlyInputs,
+		finalOnBase,
+		plannedTickerSet,
+		buyCxSet,
+	);
 
 	// Compute real ship-loop storage sizing (round-trip capped at 7 days, default 5d = 2.5d each way)
 	const bufferDays = Math.min(7, Math.max(1, Number(storageLoopDays) || 5));
@@ -2203,11 +2714,16 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 	const computeStorageReportFor = (
 		entries: typeof selectedEntries,
 		forcedStorage?: { ticker: string | null; amount: number },
-	): { override: { ticker: string | null; amount: number }; report: StorageSizingReport } | null => {
+	): {
+		override: { ticker: string | null; amount: number };
+		report: StorageSizingReport;
+	} | null => {
 		if (!getMatProps) return null;
 		const matIO = new Map<string, number>();
 		const addIO = (tkr: string, delta: number) => {
-			const u = String(tkr || "").trim().toUpperCase();
+			const u = String(tkr || "")
+				.trim()
+				.toUpperCase();
 			if (!u || !Number.isFinite(delta) || delta === 0) return;
 			matIO.set(u, (matIO.get(u) || 0) + delta);
 		};
@@ -2216,7 +2732,10 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 			const amt = Math.max(0, Number(e.amount) || 0);
 			if (amt <= 0) continue;
 			const isExtBldg = Boolean(EXT_BASE_DAILY[bldg]);
-			const bCogc = planetCogcNorm && e.expertise.toLowerCase().trim() === planetCogcNorm ? 1.25 : 1.0;
+			const bCogc =
+				planetCogcNorm && e.expertise.toLowerCase().trim() === planetCogcNorm
+					? 1.25
+					: 1.0;
 			if (isExtBldg) {
 				const factor = planetFactorMap.get(e.ticker) || 0.35;
 				addIO(e.ticker, EXT_BASE_DAILY[bldg] * factor * bCogc * expMult * amt);
@@ -2224,9 +2743,15 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 			}
 			const rec = e.recipeId ? recipeById.get(e.recipeId) : null;
 			if (!rec) continue;
-			const cyclesPerDay = (86400 / Math.max(1, Number(rec.duration) || 3600)) * bCogc * expMult * amt;
-			for (const o of rec.outputs || []) addIO(o.ticker, (Number(o.amount) || 0) * cyclesPerDay);
-			for (const inp of rec.inputs || []) addIO(inp.ticker, -(Number(inp.amount) || 0) * cyclesPerDay);
+			const cyclesPerDay =
+				(86400 / Math.max(1, Number(rec.duration) || 3600)) *
+				bCogc *
+				expMult *
+				amt;
+			for (const o of rec.outputs || [])
+				addIO(o.ticker, (Number(o.amount) || 0) * cyclesPerDay);
+			for (const inp of rec.inputs || [])
+				addIO(inp.ticker, -(Number(inp.amount) || 0) * cyclesPerDay);
 		}
 		let exportWeightPerDay = 0;
 		let exportVolumePerDay = 0;
@@ -2250,12 +2775,19 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 		const extraV = Math.max(0, neededVolume - CM_BASE_STORAGE.volume);
 		const override = forcedStorage ?? chooseStorageBuilding(extraW, extraV);
 		const cap = override.ticker
-			? STORAGE_BUILDING_CAPACITIES[override.ticker] || { weight: 5000, volume: 5000 }
+			? STORAGE_BUILDING_CAPACITIES[override.ticker] || {
+					weight: 5000,
+					volume: 5000,
+				}
 			: { weight: 0, volume: 0 };
-		const totalWeightCap = CM_BASE_STORAGE.weight + cap.weight * override.amount;
-		const totalVolumeCap = CM_BASE_STORAGE.volume + cap.volume * override.amount;
-		const wDays = exportWeightPerDay > 0 ? totalWeightCap / exportWeightPerDay : Infinity;
-		const vDays = exportVolumePerDay > 0 ? totalVolumeCap / exportVolumePerDay : Infinity;
+		const totalWeightCap =
+			CM_BASE_STORAGE.weight + cap.weight * override.amount;
+		const totalVolumeCap =
+			CM_BASE_STORAGE.volume + cap.volume * override.amount;
+		const wDays =
+			exportWeightPerDay > 0 ? totalWeightCap / exportWeightPerDay : Infinity;
+		const vDays =
+			exportVolumePerDay > 0 ? totalVolumeCap / exportVolumePerDay : Infinity;
 		const minDays = Math.min(wDays, vDays);
 		return {
 			override,
@@ -2269,7 +2801,9 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 				neededVolume,
 				totalWeightCap,
 				totalVolumeCap,
-				daysOfExportCover: Number.isFinite(minDays) ? Math.round(minDays * 10) / 10 : null,
+				daysOfExportCover: Number.isFinite(minDays)
+					? Math.round(minDays * 10) / 10
+					: null,
 				buildingTicker: override.ticker,
 				amount: override.amount,
 			},
@@ -2278,10 +2812,14 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 
 	const initialSto = computeStorageReportFor(selectedEntries);
 	let storageReport: StorageSizingReport | undefined = initialSto?.report;
-	let storageOverride: { ticker: string | null; amount: number } | undefined = initialSto?.override;
+	let storageOverride: { ticker: string | null; amount: number } | undefined =
+		initialSto?.override;
 
 	let finalFp = computeFootprint(
-		selectedEntries.map((e) => ({ buildingTicker: e.buildingTicker, amount: e.amount })),
+		selectedEntries.map((e) => ({
+			buildingTicker: e.buildingTicker,
+			amount: e.amount,
+		})),
 		bldgByTicker,
 		storageOverride,
 	);
@@ -2290,9 +2828,17 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 	// First try fitting down into fewer permits (storage trim -> trailing optional mix-in trim).
 	// If still < 90%, optionally top up the remaining space with primary surplus for CX / Contract.
 	const optNotes: string[] = [];
-	let surplusFill: { ticker: string; building: string; addedAmount: number; addedArea: number } | null = null;
+	let surplusFill: {
+		ticker: string;
+		building: string;
+		addedAmount: number;
+		addedArea: number;
+	} | null = null;
 	const TARGET_UTIL = 0.9;
-	const STORAGE_DOWNGRADE_CANDIDATES: Array<{ ticker: string | null; amount: number }> = [
+	const STORAGE_DOWNGRADE_CANDIDATES: Array<{
+		ticker: string | null;
+		amount: number;
+	}> = [
 		{ ticker: "STE", amount: 1 },
 		{ ticker: "STO", amount: 2 },
 		{ ticker: "STW", amount: 1 },
@@ -2305,9 +2851,22 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 	const pickBestFittingStorage = (
 		entries: typeof selectedEntries,
 		maxCap: number,
-	): { override: { ticker: string | null; amount: number }; report?: StorageSizingReport; fp: ReturnType<typeof computeFootprint> } | null => {
-		const counts = entries.map((e) => ({ buildingTicker: e.buildingTicker, amount: e.amount }));
-		let best: { override: { ticker: string | null; amount: number }; report?: StorageSizingReport; fp: ReturnType<typeof computeFootprint>; rankDays: number; rankCap: number } | null = null;
+	): {
+		override: { ticker: string | null; amount: number };
+		report?: StorageSizingReport;
+		fp: ReturnType<typeof computeFootprint>;
+	} | null => {
+		const counts = entries.map((e) => ({
+			buildingTicker: e.buildingTicker,
+			amount: e.amount,
+		}));
+		let best: {
+			override: { ticker: string | null; amount: number };
+			report?: StorageSizingReport;
+			fp: ReturnType<typeof computeFootprint>;
+			rankDays: number;
+			rankCap: number;
+		} | null = null;
 		for (const cand of STORAGE_DOWNGRADE_CANDIDATES) {
 			const fp = computeFootprint(counts, bldgByTicker, cand);
 			if (fp.totalArea > maxCap) continue;
@@ -2316,23 +2875,42 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 				const days = stoInfo.report.daysOfExportCover;
 				if (days != null && days < 1.0) continue; // preserve >= 1d export reserve
 				const rankDays = days ?? 999;
-				const rankCap = stoInfo.report.totalWeightCap + stoInfo.report.totalVolumeCap;
-				if (!best || rankDays > best.rankDays || (rankDays === best.rankDays && rankCap > best.rankCap)) {
-					best = { override: cand, report: stoInfo.report, fp, rankDays, rankCap };
+				const rankCap =
+					stoInfo.report.totalWeightCap + stoInfo.report.totalVolumeCap;
+				if (
+					!best ||
+					rankDays > best.rankDays ||
+					(rankDays === best.rankDays && rankCap > best.rankCap)
+				) {
+					best = {
+						override: cand,
+						report: stoInfo.report,
+						fp,
+						rankDays,
+						rankCap,
+					};
 				}
 			} else {
-				const cap = cand.ticker ? STORAGE_BUILDING_CAPACITIES[cand.ticker] || { weight: 0, volume: 0 } : { weight: 0, volume: 0 };
+				const cap = cand.ticker
+					? STORAGE_BUILDING_CAPACITIES[cand.ticker] || { weight: 0, volume: 0 }
+					: { weight: 0, volume: 0 };
 				const rankCap = (cap.weight + cap.volume) * cand.amount;
 				if (!best || rankCap > best.rankCap) {
 					best = { override: cand, fp, rankDays: 0, rankCap };
 				}
 			}
 		}
-		return best ? { override: best.override, report: best.report, fp: best.fp } : null;
+		return best
+			? { override: best.override, report: best.report, fp: best.fp }
+			: null;
 	};
 
 	const initCap = capForPermit(finalFp.permitLevel);
-	if (selectedEntries.length > 0 && finalFp.permitLevel > 1 && finalFp.totalArea / initCap < TARGET_UTIL) {
+	if (
+		selectedEntries.length > 0 &&
+		finalFp.permitLevel > 1 &&
+		finalFp.totalArea / initCap < TARGET_UTIL
+	) {
 		const prevPermit = (finalFp.permitLevel - 1) as 1 | 2;
 		const prevCap = capForPermit(prevPermit);
 		const oldArea = finalFp.totalArea;
@@ -2365,7 +2943,8 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 						selectedEntries.push(...trialEntries);
 						const droppedSet = new Set(removedTickers);
 						for (let i = mixedSuggestions.length - 1; i >= 0; i--) {
-							if (droppedSet.has(mixedSuggestions[i].ticker)) mixedSuggestions.splice(i, 1);
+							if (droppedSet.has(mixedSuggestions[i].ticker))
+								mixedSuggestions.splice(i, 1);
 						}
 						storageOverride = fit.override;
 						if (fit.report) storageReport = fit.report;
@@ -2383,7 +2962,11 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 
 	// Step 2: Top up >10% free area inside the current permit tier with primary surplus (for CX / Contract sell)
 	const activeCap = capForPermit(finalFp.permitLevel);
-	if (fillSurplusToPermit && selectedEntries.length > 0 && finalFp.totalArea / activeCap < TARGET_UTIL) {
+	if (
+		fillSurplusToPermit &&
+		selectedEntries.length > 0 &&
+		finalFp.totalArea / activeCap < TARGET_UTIL
+	) {
 		const primaryEntry = selectedEntries[0];
 		const beforeArea = finalFp.totalArea;
 		let addedAmount = 0;
@@ -2395,7 +2978,10 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 			let nextSto = trialSto?.override ?? storageOverride;
 			let nextReport = trialSto?.report ?? storageReport;
 			let trialFp = computeFootprint(
-				trialEntries.map((e) => ({ buildingTicker: e.buildingTicker, amount: e.amount })),
+				trialEntries.map((e) => ({
+					buildingTicker: e.buildingTicker,
+					amount: e.amount,
+				})),
 				bldgByTicker,
 				nextSto,
 			);
@@ -2403,18 +2989,29 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 				// Re-try with current storage if it still keeps >= 1d export cover
 				const keepSto = computeStorageReportFor(trialEntries, storageOverride);
 				const keepFp = computeFootprint(
-					trialEntries.map((e) => ({ buildingTicker: e.buildingTicker, amount: e.amount })),
+					trialEntries.map((e) => ({
+						buildingTicker: e.buildingTicker,
+						amount: e.amount,
+					})),
 					bldgByTicker,
 					storageOverride,
 				);
-				if (keepFp.totalArea <= activeCap && (!keepSto || keepSto.report.daysOfExportCover == null || keepSto.report.daysOfExportCover >= 1.0)) {
+				if (
+					keepFp.totalArea <= activeCap &&
+					(!keepSto ||
+						keepSto.report.daysOfExportCover == null ||
+						keepSto.report.daysOfExportCover >= 1.0)
+				) {
 					nextSto = storageOverride;
 					nextReport = keepSto?.report ?? storageReport;
 					trialFp = keepFp;
 				}
 			}
 			if (trialFp.totalArea > activeCap) break;
-			selectedEntries[0] = { ...primaryEntry, amount: primaryEntry.amount + addedAmount + 1 };
+			selectedEntries[0] = {
+				...primaryEntry,
+				amount: primaryEntry.amount + addedAmount + 1,
+			};
 			storageOverride = nextSto;
 			storageReport = nextReport;
 			finalFp = trialFp;
@@ -2435,7 +3032,8 @@ export function buildPreloadedPlanPayload(opts: BuildPreloadedPlanOptions): Prel
 			);
 		}
 	}
-	const permitOptimizationNote = optNotes.length > 0 ? optNotes.join(" · ") : undefined;
+	const permitOptimizationNote =
+		optNotes.length > 0 ? optNotes.join(" · ") : undefined;
 
 	// 3. Build exact per-(building, item) platform entries with activeRecipes: string[]
 	const platforms: PreloadedPlanEntry[] = selectedEntries.map((e, idx) => ({
@@ -2543,26 +3141,48 @@ export function planSectorBases(opts: {
 		maxJumps = 0,
 	} = opts;
 
-	const clampedMinUtil = Math.max(20, Math.min(95, Number(minPermitUtilPct) || 65));
+	const clampedMinUtil = Math.max(
+		20,
+		Math.min(95, Number(minPermitUtilPct) || 65),
+	);
 	const effectiveAutoCx = smartMinPermit || lowUtilAction === "auto_cx";
 
 	const clampedExp = Math.max(0, Math.min(5, Math.round(expertLevel)));
 	const bldgByTicker = new Map<string, ChainBuildingDef>();
 	for (const b of buildings) {
-		const bt = String(b?.ticker || "").trim().toUpperCase();
+		const bt = String(b?.ticker || "")
+			.trim()
+			.toUpperCase();
 		if (bt) bldgByTicker.set(bt, b);
 	}
 	const recipeById = new Map<string, ChainRecipeDef>();
 	for (const r of recipes) {
 		if (r?.id) recipeById.set(r.id, r);
 	}
-	const buyCxSet = new Set(buyCxTickers.map((t) => String(t || "").trim().toUpperCase()).filter(Boolean));
-	const basePlannedTickers = new Set(plannedOutputTickers.map((t) => String(t || "").trim().toUpperCase()).filter(Boolean));
+	const buyCxSet = new Set(
+		buyCxTickers
+			.map((t) =>
+				String(t || "")
+					.trim()
+					.toUpperCase(),
+			)
+			.filter(Boolean),
+	);
+	const basePlannedTickers = new Set(
+		plannedOutputTickers
+			.map((t) =>
+				String(t || "")
+					.trim()
+					.toUpperCase(),
+			)
+			.filter(Boolean),
+	);
 
 	const layers = buildReverseDepthLayers(groups);
 	const depthByTicker = new Map<string, number>();
 	for (const l of layers) {
-		for (const it of l.items) depthByTicker.set(it.ticker.toUpperCase(), l.depth);
+		for (const it of l.items)
+			depthByTicker.set(it.ticker.toUpperCase(), l.depth);
 	}
 
 	interface MutableBase {
@@ -2584,15 +3204,25 @@ export function planSectorBases(opts: {
 	let alreadyPlannedItems = 0;
 	let baseSeq = 0;
 
-	const maxFitForCap = (bldg: string, maxCap: number, maxAmt: number): number => {
+	const maxFitForCap = (
+		bldg: string,
+		maxCap: number,
+		maxAmt: number,
+	): number => {
 		if (maxAmt <= 0) return 0;
-		const full = computeFootprint([{ buildingTicker: bldg, amount: maxAmt }], bldgByTicker);
+		const full = computeFootprint(
+			[{ buildingTicker: bldg, amount: maxAmt }],
+			bldgByTicker,
+		);
 		if (full.totalArea <= maxCap) return maxAmt;
 		let lo = 0;
 		let hi = maxAmt - 1;
 		while (lo < hi) {
 			const mid = Math.ceil((lo + hi) / 2);
-			const fp = computeFootprint([{ buildingTicker: bldg, amount: mid }], bldgByTicker);
+			const fp = computeFootprint(
+				[{ buildingTicker: bldg, amount: mid }],
+				bldgByTicker,
+			);
 			if (fp.totalArea <= maxCap) lo = mid;
 			else hi = mid - 1;
 		}
@@ -2614,13 +3244,19 @@ export function planSectorBases(opts: {
 	}> = [];
 
 	for (const g of groups) {
-		const gBldg = String(g.building || "").trim().toUpperCase();
+		const gBldg = String(g.building || "")
+			.trim()
+			.toUpperCase();
 		const isExt = isExtractionGroup(g);
 		for (const it of g.items || []) {
-			const tkr = String(it.ticker || "").trim().toUpperCase();
+			const tkr = String(it.ticker || "")
+				.trim()
+				.toUpperCase();
 			if (!tkr) continue;
 			const need = Math.max(1, Math.ceil(Number(it.bldgs) || 1));
-			const have = Math.floor(Number(plannedByBuildingTicker[`${gBldg}:${tkr}`]) || 0);
+			const have = Math.floor(
+				Number(plannedByBuildingTicker[`${gBldg}:${tkr}`]) || 0,
+			);
 			const rem = Math.max(0, need - have);
 			if (rem <= 0) {
 				alreadyPlannedItems++;
@@ -2629,7 +3265,12 @@ export function planSectorBases(opts: {
 			remainingItems++;
 			const ratio = need > 0 ? rem / need : 1;
 			const qtyPerDay = Math.max(0, (Number(it.qtyPerDay) || 0) * ratio);
-			const recipeId = resolveRecipeIdForGuideItem(it, gBldg, recipes, recipeById);
+			const recipeId = resolveRecipeIdForGuideItem(
+				it,
+				gBldg,
+				recipes,
+				recipeById,
+			);
 			const inputs = resolveDirectInputs(it, recipeId, recipeById, isExt);
 			flatRemaining.push({
 				group: g,
@@ -2650,13 +3291,25 @@ export function planSectorBases(opts: {
 	flatRemaining.sort((a, b) => a.depth - b.depth || b.remaining - a.remaining);
 
 	for (const item of flatRemaining) {
-		const maxPer1p = Math.max(1, maxFitForCap(item.building, 500, item.remaining));
-		const maxPer3p = Math.max(1, maxFitForCap(item.building, 1000, item.remaining));
+		const maxPer1p = Math.max(
+			1,
+			maxFitForCap(item.building, 500, item.remaining),
+		);
+		const maxPer3p = Math.max(
+			1,
+			maxFitForCap(item.building, 1000, item.remaining),
+		);
 		const remPermit = (remAmt: number) =>
-			remAmt <= 0 ? 0 : computeFootprint([{ buildingTicker: item.building, amount: remAmt }], bldgByTicker).permitLevel;
+			remAmt <= 0
+				? 0
+				: computeFootprint(
+						[{ buildingTicker: item.building, amount: remAmt }],
+						bldgByTicker,
+					).permitLevel;
 
 		const permitsWith1p = Math.ceil(item.remaining / maxPer1p);
-		const full3pCount = item.remaining > maxPer3p ? Math.floor(item.remaining / maxPer3p) : 0;
+		const full3pCount =
+			item.remaining > maxPer3p ? Math.floor(item.remaining / maxPer3p) : 0;
 		const rem3p = item.remaining - full3pCount * maxPer3p;
 		const permitsWith3p = full3pCount * 3 + remPermit(rem3p);
 
@@ -2666,10 +3319,12 @@ export function planSectorBases(opts: {
 			!item.isExt &&
 			!smartMinPermit &&
 			item.remaining > maxPer1p &&
-			(permitStrategy === "prefer_1p" || (permitStrategy === "balanced" && permitsWith1p < permitsWith3p));
+			(permitStrategy === "prefer_1p" ||
+				(permitStrategy === "balanced" && permitsWith1p < permitsWith3p));
 
 		const chunkMax = use1pChunks ? maxPer1p : maxPer3p;
-		const fullChunks = item.remaining > chunkMax ? Math.floor(item.remaining / chunkMax) : 0;
+		const fullChunks =
+			item.remaining > chunkMax ? Math.floor(item.remaining / chunkMax) : 0;
 		const remainder = item.remaining - fullChunks * chunkMax;
 
 		if (fullChunks > 0) {
@@ -2689,7 +3344,8 @@ export function planSectorBases(opts: {
 						building: item.building,
 						expertise: item.group.expertise,
 						amount: chunkMax,
-						qtyPerDay: item.qtyPerDay * (chunkMax / Math.max(1, item.remaining)),
+						qtyPerDay:
+							item.qtyPerDay * (chunkMax / Math.max(1, item.remaining)),
 						recipeId: item.recipeId,
 						inputs: item.inputs,
 						isPrimary: true,
@@ -2715,7 +3371,8 @@ export function planSectorBases(opts: {
 						building: item.building,
 						expertise: item.group.expertise,
 						amount: remainder,
-						qtyPerDay: item.qtyPerDay * (remainder / Math.max(1, item.remaining)),
+						qtyPerDay:
+							item.qtyPerDay * (remainder / Math.max(1, item.remaining)),
 						recipeId: item.recipeId,
 						inputs: item.inputs,
 						isPrimary: true,
@@ -2739,7 +3396,9 @@ export function planSectorBases(opts: {
 			bldgByTicker,
 		);
 
-	const findMultiResPlanet = (resTickers: string[]): PlanetCandidateLike | null => {
+	const findMultiResPlanet = (
+		resTickers: string[],
+	): PlanetCandidateLike | null => {
 		if (resTickers.length === 0 || planets.length === 0) return null;
 		const wanted = resTickers.map((t) => t.toUpperCase());
 		let bestPlanet: PlanetCandidateLike | null = null;
@@ -2770,7 +3429,10 @@ export function planSectorBases(opts: {
 	const extractionTickersInBase = (b: MutableBase): string[] => {
 		const out: string[] = [];
 		for (const e of b.entries) {
-			if (["EXT", "RIG", "COL", "EXTRACT"].includes(e.building.toUpperCase()) || e.expertise.toLowerCase().includes("extract")) {
+			if (
+				["EXT", "RIG", "COL", "EXTRACT"].includes(e.building.toUpperCase()) ||
+				e.expertise.toLowerCase().includes("extract")
+			) {
 				out.push(e.ticker.toUpperCase());
 			}
 		}
@@ -2788,7 +3450,12 @@ export function planSectorBases(opts: {
 		mixReason: string;
 		upgradeReason?: string;
 	} | null => {
-		if (host.id === cand.id || absorbedIds.has(host.id) || absorbedIds.has(cand.id)) return null;
+		if (
+			host.id === cand.id ||
+			absorbedIds.has(host.id) ||
+			absorbedIds.has(cand.id)
+		)
+			return null;
 		if (host.isFullChunk || cand.isFullChunk) return null;
 
 		const hostFp = baseFootprint(host);
@@ -2796,16 +3463,25 @@ export function planSectorBases(opts: {
 		if (candFp.permitLevel > 1) return null;
 
 		// Extraction check: if combined base needs extracted resources, verify a real planet within maxJumps has ALL of them!
-		const combinedRes = Array.from(new Set([...extractionTickersInBase(host), ...extractionTickersInBase(cand)]));
+		const combinedRes = Array.from(
+			new Set([
+				...extractionTickersInBase(host),
+				...extractionTickersInBase(cand),
+			]),
+		);
 		let multiResPlanet: PlanetCandidateLike | null = null;
 		if (combinedRes.length > 0) {
 			multiResPlanet = findMultiResPlanet(combinedRes);
 			if (!multiResPlanet) return null;
 		}
 
-		const hostCap = hostFp.permitLevel === 1 ? 500 : hostFp.permitLevel === 2 ? 750 : 1000;
+		const hostCap =
+			hostFp.permitLevel === 1 ? 500 : hostFp.permitLevel === 2 ? 750 : 1000;
 		const trialFp = computeFootprint(
-			[...host.entries, ...cand.entries].map((e) => ({ buildingTicker: e.building, amount: e.amount })),
+			[...host.entries, ...cand.entries].map((e) => ({
+				buildingTicker: e.building,
+				amount: e.amount,
+			})),
 			bldgByTicker,
 		);
 		const fitsSameTier = trialFp.totalArea <= hostCap;
@@ -2813,7 +3489,9 @@ export function planSectorBases(opts: {
 		const hostOutputs = new Set(host.entries.map((e) => e.ticker));
 		const hostInputs = new Set(host.entries.flatMap((e) => e.inputs));
 		const candOutputs = new Set(cand.entries.map((e) => e.ticker));
-		const candInputs = Array.from(new Set(cand.entries.flatMap((e) => e.inputs)));
+		const candInputs = Array.from(
+			new Set(cand.entries.flatMap((e) => e.inputs)),
+		);
 
 		const feedsHost = Array.from(candOutputs).some((t) => hostInputs.has(t));
 		const consumesHost = candInputs.some((i) => hostOutputs.has(i));
@@ -2823,7 +3501,12 @@ export function planSectorBases(opts: {
 		const isSynergistic = feedsHost || consumesHost || sameExp;
 
 		// Verify candidate's direct inputs are covered (on-host, planned/in-sector, or CX buyList)
-		const inpCheck = classifyInputs(candInputs, hostOutputs, allSectorOutputs, buyCxSet);
+		const inpCheck = classifyInputs(
+			candInputs,
+			hostOutputs,
+			allSectorOutputs,
+			buyCxSet,
+		);
 		if (inpCheck.missing.length > 0) return null;
 
 		const utilRatio = trialFp.totalArea / hostCap;
@@ -2842,7 +3525,9 @@ export function planSectorBases(opts: {
 				(sameExp ? 35 : 0) +
 				(multiResPlanet ? 20 : 0) +
 				Math.round(utilRatio * 45);
-			reasons.push(`fits ${hostFp.permitLevel}p (${Math.round(utilRatio * 100)}%)`);
+			reasons.push(
+				`fits ${hostFp.permitLevel}p (${Math.round(utilRatio * 100)}%)`,
+			);
 			return { trialFp, score, mixReason: reasons.join(" · ") };
 		}
 
@@ -2855,14 +3540,17 @@ export function planSectorBases(opts: {
 				Math.round(utilRatio * 100) +
 				(isSynergistic ? 25 : 0) +
 				(multiResPlanet ? 10 : 0);
-			reasons.push(`fills ${hostFp.permitLevel}p (${Math.round(utilRatio * 100)}%)`);
+			reasons.push(
+				`fills ${hostFp.permitLevel}p (${Math.round(utilRatio * 100)}%)`,
+			);
 			return { trialFp, score, mixReason: reasons.join(" · ") };
 		}
 
 		// mode === "permit_upgrade"
 		if (fitsSameTier) return null;
 		if (!smartMinPermit && permitStrategy === "prefer_1p") return null;
-		if ((!smartMinPermit && !isSynergistic) || hostFp.permitLevel >= 3) return null;
+		if ((!smartMinPermit && !isSynergistic) || hostFp.permitLevel >= 3)
+			return null;
 		const nextPermit = (hostFp.permitLevel + 1) as 2 | 3;
 		const nextCap = nextPermit === 2 ? 750 : 1000;
 		if (trialFp.totalArea > nextCap) return null;
@@ -2876,8 +3564,12 @@ export function planSectorBases(opts: {
 			(sameExp ? 35 : 0) +
 			Math.round(nextUtil * 40) +
 			(smartMinPermit ? 20 : 0);
-		const summaryLabel = cand.entries.map((e) => `${e.amount}× ${e.building} (${e.ticker})`).join(", ");
-		reasons.push(`+${hostFp.permitLevel}p→${nextPermit}p (${Math.round(nextUtil * 100)}%)`);
+		const summaryLabel = cand.entries
+			.map((e) => `${e.amount}× ${e.building} (${e.ticker})`)
+			.join(", ");
+		reasons.push(
+			`+${hostFp.permitLevel}p→${nextPermit}p (${Math.round(nextUtil * 100)}%)`,
+		);
 		return {
 			trialFp,
 			score,
@@ -2886,7 +3578,12 @@ export function planSectorBases(opts: {
 		};
 	};
 
-	const applyMerge = (host: MutableBase, cand: MutableBase, mixReason: string, upgradeReason?: string) => {
+	const applyMerge = (
+		host: MutableBase,
+		cand: MutableBase,
+		mixReason: string,
+		upgradeReason?: string,
+	) => {
 		for (const e of cand.entries) {
 			host.entries.push({
 				...e,
@@ -2903,7 +3600,9 @@ export function planSectorBases(opts: {
 		absorbedIds.add(cand.id);
 	};
 
-	const runHostBfdPass = (mode: "synergy_same_tier" | "fill_same_tier" | "permit_upgrade") => {
+	const runHostBfdPass = (
+		mode: "synergy_same_tier" | "fill_same_tier" | "permit_upgrade",
+	) => {
 		// Sort hosts LARGEST area first so big anchors fill right up toward 500/750/1000 instead of scattering into tiny bins!
 		const hostOrder = working
 			.filter((b) => !b.isFullChunk && !absorbedIds.has(b.id))
@@ -2919,7 +3618,12 @@ export function planSectorBases(opts: {
 				let bestUpgradeReason: string | undefined;
 
 				for (const cand of working) {
-					if (cand.id === host.id || absorbedIds.has(cand.id) || cand.isFullChunk) continue;
+					if (
+						cand.id === host.id ||
+						absorbedIds.has(cand.id) ||
+						cand.isFullChunk
+					)
+						continue;
 					const hostArea = baseFootprint(host).totalArea;
 					const candArea = baseFootprint(cand).totalArea;
 					// Always fold the smaller base into the larger host (prevents tiny hosts swallowing big ones)
@@ -2956,12 +3660,17 @@ export function planSectorBases(opts: {
 	const survivingWorking: MutableBase[] = [];
 	for (const b of finalWorking) {
 		const fp = baseFootprint(b);
-		const tierCap = fp.permitLevel === 1 ? 500 : fp.permitLevel === 2 ? 750 : 1000;
+		const tierCap =
+			fp.permitLevel === 1 ? 500 : fp.permitLevel === 2 ? 750 : 1000;
 		const utilPct = Math.min(100, Math.round((fp.totalArea / tierCap) * 100));
 		const isLowUtil = !b.isFullChunk && utilPct < clampedMinUtil;
 		if (isLowUtil && effectiveAutoCx && b.entries.length === 1) {
 			const e = b.entries[0];
-			const cxCheck = evaluateCxMarketSupport(e.ticker, e.qtyPerDay, cxLiquidityByTicker);
+			const cxCheck = evaluateCxMarketSupport(
+				e.ticker,
+				e.qtyPerDay,
+				cxLiquidityByTicker,
+			);
 			if (cxCheck.status === "supported") {
 				autoCxItems.push({
 					ticker: e.ticker,
@@ -2982,16 +3691,29 @@ export function planSectorBases(opts: {
 	// Step 4: Finalize metrics, exact input readiness, and ready-to-create payloads
 	const bases: PlannedSectorBase[] = survivingWorking.map((b) => {
 		const fp = baseFootprint(b);
-		const tierCap = fp.permitLevel === 1 ? 500 : fp.permitLevel === 2 ? 750 : 1000;
-		const utilizationPct = Math.min(100, Math.round((fp.totalArea / tierCap) * 100));
+		const tierCap =
+			fp.permitLevel === 1 ? 500 : fp.permitLevel === 2 ? 750 : 1000;
+		const utilizationPct = Math.min(
+			100,
+			Math.round((fp.totalArea / tierCap) * 100),
+		);
 		const lowUtilization = !b.isFullChunk && utilizationPct < clampedMinUtil;
 		const lowUtilCxCheck =
 			lowUtilization && b.entries.length === 1
-				? evaluateCxMarketSupport(b.entries[0].ticker, b.entries[0].qtyPerDay, cxLiquidityByTicker)
+				? evaluateCxMarketSupport(
+						b.entries[0].ticker,
+						b.entries[0].qtyPerDay,
+						cxLiquidityByTicker,
+					)
 				: undefined;
 		const onBaseSet = new Set(b.entries.map((e) => e.ticker));
 		const allInputs = Array.from(new Set(b.entries.flatMap((e) => e.inputs)));
-		const inputCheck = classifyInputs(allInputs, onBaseSet, basePlannedTickers, effectiveBuyCx);
+		const inputCheck = classifyInputs(
+			allInputs,
+			onBaseSet,
+			basePlannedTickers,
+			effectiveBuyCx,
+		);
 
 		const activeNeeds: Record<string, Record<string, boolean>> = {};
 		for (const tier of WORKER_TIERS) {
@@ -3098,7 +3820,12 @@ export function planSectorBases(opts: {
 		};
 	});
 
-	bases.sort((a, b) => a.layerDepth - b.layerDepth || b.permitLevel - a.permitLevel || b.totalArea - a.totalArea);
+	bases.sort(
+		(a, b) =>
+			a.layerDepth - b.layerDepth ||
+			b.permitLevel - a.permitLevel ||
+			b.totalArea - a.totalArea,
+	);
 
 	return {
 		bases,

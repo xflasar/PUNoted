@@ -36,7 +36,9 @@ export const EmpireSupplyGraph: React.FC<EmpireSupplyGraphProps> = ({
 	routes,
 }) => {
 	const svgRef = useRef<SVGSVGElement | null>(null);
-	const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
+	const [positions, setPositions] = useState<
+		Record<string, { x: number; y: number }>
+	>({});
 	const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 	const [selectedEdgeKey, setSelectedEdgeKey] = useState<string | null>(null);
 	const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -86,7 +88,8 @@ export const EmpireSupplyGraph: React.FC<EmpireSupplyGraphProps> = ({
 		const ry = Math.min(125, Math.max(90, plans.length * 22));
 
 		const nodeList: NodePos[] = plans.map((plan, idx) => {
-			const angle = (idx / Math.max(1, plans.length)) * Math.PI * 2 - Math.PI / 2;
+			const angle =
+				(idx / Math.max(1, plans.length)) * Math.PI * 2 - Math.PI / 2;
 			const defX = plans.length === 1 ? cx : cx + Math.cos(angle) * rx;
 			const defY = plans.length === 1 ? cy : cy + Math.sin(angle) * ry;
 			const pos = positions[plan.id] || { x: defX, y: defY };
@@ -117,8 +120,14 @@ export const EmpireSupplyGraph: React.FC<EmpireSupplyGraphProps> = ({
 		const rect = svgRef.current.getBoundingClientRect();
 		const scaleX = SVG_W / rect.width;
 		const scaleY = SVG_H / rect.height;
-		const x = Math.max(NODE_W / 2 + 8, Math.min(SVG_W - NODE_W / 2 - 8, (e.clientX - rect.left) * scaleX));
-		const y = Math.max(NODE_H / 2 + 8, Math.min(SVG_H - NODE_H / 2 - 8, (e.clientY - rect.top) * scaleY));
+		const x = Math.max(
+			NODE_W / 2 + 8,
+			Math.min(SVG_W - NODE_W / 2 - 8, (e.clientX - rect.left) * scaleX),
+		);
+		const y = Math.max(
+			NODE_H / 2 + 8,
+			Math.min(SVG_H - NODE_H / 2 - 8, (e.clientY - rect.top) * scaleY),
+		);
 		setPositions((prev) => ({ ...prev, [draggingId]: { x, y } }));
 	};
 
@@ -138,7 +147,13 @@ export const EmpireSupplyGraph: React.FC<EmpireSupplyGraphProps> = ({
 				<svg
 					ref={svgRef}
 					viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-					style={{ width: "100%", height: "auto", maxHeight: 360, display: "block", userSelect: "none" }}
+					style={{
+						width: "100%",
+						height: "auto",
+						maxHeight: 360,
+						display: "block",
+						userSelect: "none",
+					}}
 					onPointerMove={handlePointerMove}
 					onPointerUp={() => setDraggingId(null)}
 					onPointerLeave={() => setDraggingId(null)}
@@ -210,16 +225,24 @@ export const EmpireSupplyGraph: React.FC<EmpireSupplyGraphProps> = ({
 								style={{ cursor: "pointer" }}
 								onClick={(ev) => {
 									ev.stopPropagation();
-									setSelectedEdgeKey(edge.key === selectedEdgeKey ? null : edge.key);
+									setSelectedEdgeKey(
+										edge.key === selectedEdgeKey ? null : edge.key,
+									);
 									setSelectedNodeId(null);
 								}}
 							>
 								<path
 									d={`M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`}
 									fill="none"
-									stroke={isHighlighted ? "#facc15" : "rgba(139, 124, 246, 0.55)"}
+									stroke={
+										isHighlighted ? "#facc15" : "rgba(139, 124, 246, 0.55)"
+									}
 									strokeWidth={isHighlighted ? 2.6 : 1.75}
-									markerEnd={isHighlighted ? "url(#supply-arrow-active)" : "url(#supply-arrow)"}
+									markerEnd={
+										isHighlighted
+											? "url(#supply-arrow-active)"
+											: "url(#supply-arrow)"
+									}
 								/>
 								<rect
 									x={labelX - 36}
@@ -228,7 +251,9 @@ export const EmpireSupplyGraph: React.FC<EmpireSupplyGraphProps> = ({
 									height={18}
 									rx={5}
 									fill="#121226"
-									stroke={isHighlighted ? "#facc15" : "rgba(139, 124, 246, 0.4)"}
+									stroke={
+										isHighlighted ? "#facc15" : "rgba(139, 124, 246, 0.4)"
+									}
 									strokeWidth={1}
 								/>
 								<text
@@ -253,7 +278,9 @@ export const EmpireSupplyGraph: React.FC<EmpireSupplyGraphProps> = ({
 							<g
 								key={node.plan.id}
 								transform={`translate(${node.x - NODE_W / 2}, ${node.y - NODE_H / 2})`}
-								style={{ cursor: draggingId === node.plan.id ? "grabbing" : "grab" }}
+								style={{
+									cursor: draggingId === node.plan.id ? "grabbing" : "grab",
+								}}
 								onPointerDown={(ev) => {
 									ev.stopPropagation();
 									setDraggingId(node.plan.id);
@@ -298,13 +325,29 @@ export const EmpireSupplyGraph: React.FC<EmpireSupplyGraphProps> = ({
 
 			{/* Selection Inspector */}
 			{activeEdge && (
-				<Box sx={{ p: 1, borderRadius: 1, bgcolor: "rgba(255,255,255,0.03)", border: "1px solid rgba(250, 204, 21, 0.35)" }}>
-					<Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={0.75} sx={{ mb: 0.75 }}>
+				<Box
+					sx={{
+						p: 1,
+						borderRadius: 1,
+						bgcolor: "rgba(255,255,255,0.03)",
+						border: "1px solid rgba(250, 204, 21, 0.35)",
+					}}
+				>
+					<Stack
+						direction="row"
+						justifyContent="space-between"
+						alignItems="center"
+						flexWrap="wrap"
+						gap={0.75}
+						sx={{ mb: 0.75 }}
+					>
 						<Typography variant="caption" fontWeight={800}>
-							Route: {nodeById.get(activeEdge.fromId)?.plan.name} → {nodeById.get(activeEdge.toId)?.plan.name}
+							Route: {nodeById.get(activeEdge.fromId)?.plan.name} →{" "}
+							{nodeById.get(activeEdge.toId)?.plan.name}
 						</Typography>
 						<Typography variant="caption" color="text.secondary">
-							{activeEdge.totalVol.toFixed(1)} m³ · {activeEdge.totalWgt.toFixed(1)} t / d
+							{activeEdge.totalVol.toFixed(1)} m³ ·{" "}
+							{activeEdge.totalWgt.toFixed(1)} t / d
 							{activeEdge.jumps !== null ? ` · ${activeEdge.jumps}j` : ""}
 						</Typography>
 					</Stack>
@@ -325,13 +368,16 @@ export const EmpireSupplyGraph: React.FC<EmpireSupplyGraphProps> = ({
 
 			{!activeEdge && activeNode && (
 				<Typography variant="caption" color="text.secondary">
-					Selected <strong>{activeNode.plan.name}</strong> ({activeNode.plan.planet_natural_id || activeNode.plan.planet_id}) — drag nodes to rearrange, or click an arrow to inspect cargo.
+					Selected <strong>{activeNode.plan.name}</strong> (
+					{activeNode.plan.planet_natural_id || activeNode.plan.planet_id}) —
+					drag nodes to rearrange, or click an arrow to inspect cargo.
 				</Typography>
 			)}
 
 			{!activeEdge && !activeNode && (
 				<Typography variant="caption" color="text.secondary">
-					Drag bases to arrange · Click a base or arrow to inspect internal transfer cargo.
+					Drag bases to arrange · Click a base or arrow to inspect internal
+					transfer cargo.
 				</Typography>
 			)}
 		</Box>
