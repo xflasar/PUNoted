@@ -3239,12 +3239,55 @@ export const BasePlanner: React.FC = () => {
 		const comparablePlansForPlanet = allKnownPlans.filter(
 			(p) =>
 				p.id !== activePlan.id &&
-				(isLiveSyncPlan ? !(p.plan_data as any)?.isLiveSync : true) &&
 				(p.planet_id === activePlan.planet_id ||
 					(activePlan.planet_natural_id &&
 						p.planet_natural_id === activePlan.planet_natural_id)),
 		);
 		const copyPlansForPlanet = comparablePlansForPlanet;
+		const getPlanSectorLabel = (pid: string): string => {
+			const ownSid = planSectors[pid];
+			if (ownSid) {
+				const ownSec = sectors.find((s) => s.id === ownSid);
+				if (ownSec) return ownSec.name;
+			}
+			for (const sec of sectors) {
+				const inCoop = ((sec as any)?.coopAssignments || []).some(
+					(a: any) => String(a?.planId || "") === pid,
+				);
+				if (inCoop) return sec.name;
+			}
+			for (const emp of plannerBootstrap?.empires || []) {
+				const cs = (emp.chain_settings || {}) as any;
+				const psid = cs?.planSectors?.[pid];
+				if (psid) {
+					const found = (cs.sectors || []).find((s: any) => s.id === psid);
+					if (found) return found.name;
+				}
+				for (const sec of cs.sectors || []) {
+					if (
+						(sec?.coopAssignments || []).some(
+							(a: any) => String(a?.planId || "") === pid,
+						)
+					) {
+						return sec.name;
+					}
+				}
+			}
+			for (const ss of plannerBootstrap?.shared_sectors || []) {
+				const inIds = (ss.planIds || []).includes(pid);
+				const inCoop = ((ss.sector as any)?.coopAssignments || []).some(
+					(a: any) => String(a?.planId || "") === pid,
+				);
+				if (inIds || inCoop) return ss.sector.name;
+			}
+			return "";
+		};
+		const formatDiffOptionLabel = (cp: BasePlanRecord): string => {
+			const prefix = (cp.plan_data as any)?.isLiveSync ? "[Live] " : "";
+			const owner = cp.owner_name || "Me";
+			const secLabel = getPlanSectorLabel(cp.id);
+			return `${prefix}${cp.name} — ${owner}${secLabel ? ` · ${secLabel}` : ""}`;
+		};
 		const diffCopyPlan =
 			copyPlansForPlanet.find((p) => p.id === diffCopyPlanId) || null;
 		const rawDiffPlanData = (
@@ -3580,7 +3623,7 @@ export const BasePlanner: React.FC = () => {
 										value={cp.id}
 										sx={{ fontSize: "0.80rem" }}
 									>
-										{cp.name}
+										{formatDiffOptionLabel(cp)}
 									</MenuItem>
 								))}
 							</Select>
@@ -3690,9 +3733,7 @@ export const BasePlanner: React.FC = () => {
 												value={cp.id}
 												sx={{ fontSize: "0.80rem" }}
 											>
-												{(cp.plan_data as any)?.isLiveSync
-													? `[Live] ${cp.name}`
-													: cp.name}
+												{formatDiffOptionLabel(cp)}
 											</MenuItem>
 										))}
 									</Select>
@@ -5273,29 +5314,6 @@ export const BasePlanner: React.FC = () => {
 																		justifyContent: "space-evenly",
 																	}}
 																>
-																	{(sectorGuides[sec.id]?.length || 0) > 0 && (
-																		<Tooltip title="Open Sector Production Chain Guide">
-																			<Chip
-																				size="small"
-																				label={
-																					sectorGuides[sec.id].length > 1
-																						? `Guide (${sectorGuides[sec.id].length})`
-																						: "Guide"
-																				}
-																				onClick={() => setSectorGuideId(sec.id)}
-																				sx={{
-																					height: 19,
-																					fontSize: "0.68rem",
-																					fontWeight: 800,
-																					cursor: "pointer",
-																					mr: 0.25,
-																					bgcolor: "rgba(56,189,248,0.16)",
-																					color: "#7dd3fc",
-																					"& .MuiChip-label": { px: 0.55 },
-																				}}
-																			/>
-																		</Tooltip>
-																	)}
 																	{canManageSec && (
 																		<Tooltip
 																			title={`Public share settings for "${sec.name}"`}
@@ -6013,14 +6031,23 @@ export const BasePlanner: React.FC = () => {
 																>
 																	{ss.sector.name} ({secPlans.length}
 																	{(() => {
-																		const visibleIds = new Set(secPlans.map((p) => p.id));
-																		const lockedCount = (ss.lockedPlans || []).filter(
+																		const visibleIds = new Set(
+																			secPlans.map((p) => p.id),
+																		);
+																		const lockedCount = (
+																			ss.lockedPlans || []
+																		).filter(
 																			(lp) =>
 																				!visibleIds.has(
-																					String(lp.id || "").replace(/^locked:/, ""),
+																					String(lp.id || "").replace(
+																						/^locked:/,
+																						"",
+																					),
 																				),
 																		).length;
-																		return lockedCount > 0 ? `+${lockedCount}🔒` : "";
+																		return lockedCount > 0
+																			? `+${lockedCount}🔒`
+																			: "";
 																	})()}
 																	)
 																</Typography>
@@ -6328,52 +6355,55 @@ export const BasePlanner: React.FC = () => {
 																					!secPlans.some(
 																						(p) =>
 																							p.id ===
-																							String(lp.id || "").replace(/^locked:/, ""),
+																							String(lp.id || "").replace(
+																								/^locked:/,
+																								"",
+																							),
 																					),
 																			)
 																			.map((lp) => (
-																			<Box
-																				key={`locked-${lp.id}`}
-																				sx={{
-																					px: 0.6,
-																					py: 0.35,
-																					borderRadius: 0.75,
-																					opacity: 0.55,
-																					border:
-																						"1px dashed rgba(148,163,184,0.22)",
-																					bgcolor: "rgba(15,23,42,0.35)",
-																					cursor: "not-allowed",
-																				}}
-																			>
-																				<Typography
-																					variant="caption"
-																					fontWeight={700}
-																					noWrap
+																				<Box
+																					key={`locked-${lp.id}`}
 																					sx={{
-																						fontSize: "0.75rem",
-																						display: "block",
-																						color: "text.secondary",
+																						px: 0.6,
+																						py: 0.35,
+																						borderRadius: 0.75,
+																						opacity: 0.55,
+																						border:
+																							"1px dashed rgba(148,163,184,0.22)",
+																						bgcolor: "rgba(15,23,42,0.35)",
+																						cursor: "not-allowed",
 																					}}
 																				>
-																					🔒 {lp.name}
-																				</Typography>
-																				<Typography
-																					variant="caption"
-																					color="text.disabled"
-																					noWrap
-																					sx={{
-																						fontSize: "0.68rem",
-																						display: "block",
-																					}}
-																				>
-																					{lp.builder_name}{" "}
-																					{lp.planet_natural_id
-																						? `· ${lp.planet_natural_id}`
-																						: ""}{" "}
-																					· no access
-																				</Typography>
-																			</Box>
-																		))}
+																					<Typography
+																						variant="caption"
+																						fontWeight={700}
+																						noWrap
+																						sx={{
+																							fontSize: "0.75rem",
+																							display: "block",
+																							color: "text.secondary",
+																						}}
+																					>
+																						🔒 {lp.name}
+																					</Typography>
+																					<Typography
+																						variant="caption"
+																						color="text.disabled"
+																						noWrap
+																						sx={{
+																							fontSize: "0.68rem",
+																							display: "block",
+																						}}
+																					>
+																						{lp.builder_name}{" "}
+																						{lp.planet_natural_id
+																							? `· ${lp.planet_natural_id}`
+																							: ""}{" "}
+																						· no access
+																					</Typography>
+																				</Box>
+																			))}
 																		{mySlots.map((sl) => (
 																			<Box
 																				key={`slot-${sl.id}`}
@@ -7552,9 +7582,7 @@ export const BasePlanner: React.FC = () => {
 										const realPlanIdSet = new Set(
 											sharedRealPlans.map((p) => p.id),
 										);
-										const lockedStubEvals = (
-											focusedShared.lockedPlans || []
-										)
+										const lockedStubEvals = (focusedShared.lockedPlans || [])
 											.filter(
 												(st) =>
 													!realPlanIdSet.has(
@@ -7562,48 +7590,48 @@ export const BasePlanner: React.FC = () => {
 													),
 											)
 											.map((st) => ({
-											plan: {
-												id: st.id,
-												empire_id: focusedShared.empire_id,
-												owner_name: st.builder_name,
-												name: `🔒 ${st.name}`,
-												description: "Locked teammate plan (read-only)",
-												planet_id: st.id,
-												planet_natural_id: st.planet_natural_id || "",
-												planet_name: st.planet_natural_id || "",
-												is_public: false,
-												version: 1,
-												plan_data: {
-													planMultiplier: st.planMultiplier,
-													isLockedStub: true,
-													assignedOperators: [
-														{ name: st.builder_name, accountId: null },
-													],
+												plan: {
+													id: st.id,
+													empire_id: focusedShared.empire_id,
+													owner_name: st.builder_name,
+													name: `🔒 ${st.name}`,
+													description: "Locked teammate plan (read-only)",
+													planet_id: st.id,
+													planet_natural_id: st.planet_natural_id || "",
+													planet_name: st.planet_natural_id || "",
+													is_public: false,
+													version: 1,
+													plan_data: {
+														planMultiplier: st.planMultiplier,
+														isLockedStub: true,
+														assignedOperators: [
+															{ name: st.builder_name, accountId: null },
+														],
+													},
+													role: "viewer" as const,
+													members: [],
+													created_at: "",
+													updated_at: "",
 												},
-												role: "viewer" as const,
-												members: [],
-												created_at: "",
-												updated_at: "",
-											},
-											materialIO: {},
-											buildingCount: 0,
-											buildingsSummary: `🔒 ${st.planMultiplier > 1 ? `${st.planMultiplier}× · ` : ""}${st.builder_name}`,
-											workforceDemand: 0,
-											permitsUsed: 1,
-											permitsTotal: 3,
-											usedArea: 0,
-											permitArea: 500,
-											capEx: 0,
-											dailyRepairCost: 0,
-											dailyProfit: 0,
-											grossDailyProfit: 0,
-											totalWeightImport: 0,
-											totalWeightExport: 0,
-											totalVolumeImport: 0,
-											totalVolumeExport: 0,
-											faction: "No faction",
-											cogc: null,
-										}));
+												materialIO: {},
+												buildingCount: 0,
+												buildingsSummary: `🔒 ${st.planMultiplier > 1 ? `${st.planMultiplier}× · ` : ""}${st.builder_name}`,
+												workforceDemand: 0,
+												permitsUsed: 1,
+												permitsTotal: 3,
+												usedArea: 0,
+												permitArea: 500,
+												capEx: 0,
+												dailyRepairCost: 0,
+												dailyProfit: 0,
+												grossDailyProfit: 0,
+												totalWeightImport: 0,
+												totalWeightExport: 0,
+												totalVolumeImport: 0,
+												totalVolumeExport: 0,
+												faction: "No faction",
+												cogc: null,
+											}));
 										const sharedPlanSectorsMap: Record<string, string> = {};
 										for (const ep of [...sharedRealEvals, ...lockedStubEvals]) {
 											sharedPlanSectorsMap[ep.plan.id] =
@@ -8087,7 +8115,15 @@ export const BasePlanner: React.FC = () => {
 																	sharedMatch.empire_id,
 																	{ sectors: managed },
 																)
-																	.then(() => refreshPlannerBootstrap())
+																	.then(() => {
+																		sendSectorWs({
+																			action: "PLANNER_SECTOR_UPDATE",
+																			empireId: sharedMatch.empire_id,
+																			sectorId: inlineSec.id,
+																			patch: { refresh: true },
+																		});
+																		return refreshPlannerBootstrap();
+																	})
 																	.catch(() => {});
 															} else {
 																setSectors((secs) => {
@@ -8097,6 +8133,14 @@ export const BasePlanner: React.FC = () => {
 																			: s,
 																	);
 																	persistChainSettings({ sectors: nextSecs });
+																	if (selectedEmpire?.id) {
+																		sendSectorWs({
+																			action: "PLANNER_SECTOR_UPDATE",
+																			empireId: selectedEmpire.id,
+																			sectorId: inlineSec.id,
+																			patch: { refresh: true },
+																		});
+																	}
 																	return nextSecs;
 																});
 															}
@@ -8793,10 +8837,8 @@ export const BasePlanner: React.FC = () => {
 																								: s,
 																						);
 																						if (selectedEmpire?.id) {
-																							const patch: Record<
-																								string,
-																								any
-																							> = { sectors: updated };
+																							const patch: Record<string, any> =
+																								{ sectors: updated };
 																							if (planSectorsChanged) {
 																								patch.planSectors =
 																									nextPlanSectors;
