@@ -135,13 +135,14 @@ const AppShellMainContent = React.memo(
 const AppShell: React.FC = () => {
 	const theme = useTheme();
 	const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-	const [isDrawerOpen, setIsDrawerOpen] = useState(!isMobile);
+	const isNarrowViewport = useMediaQuery("(max-width: 1279px)");
+	const [isDrawerOpen, setIsDrawerOpen] = useState(!isMobile && !isNarrowViewport);
 	const navigate = useNavigate();
 	const location = useLocation();
 
 	useEffect(() => {
-		setIsDrawerOpen(!isMobile);
-	}, [isMobile]);
+		setIsDrawerOpen(!isMobile && !isNarrowViewport);
+	}, [isMobile, isNarrowViewport]);
 
 	const handleDrawerToggle = useCallback(() => {
 		setIsDrawerOpen((prev) => !prev);
@@ -157,7 +158,7 @@ const AppShell: React.FC = () => {
 		[navigate, isMobile],
 	);
 
-	const currentDrawerWidth = isDrawerOpen ? drawerWidth : 60;
+	const currentDrawerWidth = isDrawerOpen ? drawerWidth : 64;
 
 	const drawerContent = useMemo(
 		() => (
@@ -305,8 +306,14 @@ const AppShell: React.FC = () => {
 							)}
 
 							{cat.items.map((item) => {
+								const currentFull = location.pathname + location.search;
+								const hasActiveChild = !!item.children?.some(
+									(c) => currentFull === c.href,
+								);
 								const isActive =
-									location.pathname.startsWith(item.href) && item.href !== "/";
+									location.pathname.startsWith(item.href) &&
+									item.href !== "/" &&
+									!hasActiveChild;
 								const isDashboardActive =
 									location.pathname === "/" ||
 									location.pathname === "/dashboard";
@@ -314,67 +321,122 @@ const AppShell: React.FC = () => {
 									item.href === "/dashboard" ? isDashboardActive : isActive;
 
 								return (
-									<ListItem key={item.text} disablePadding>
-										<ListItemButton
-											onClick={() =>
-												!item.disabled && handleNavigation(item.href)
-											}
-											disabled={item.disabled}
-											title={item.text}
-											sx={{
-												bgcolor:
-													finalIsActive && !item.disabled
-														? theme.palette.primary.main + "33"
-														: "transparent",
-												"&:hover": {
-													bgcolor: item.disabled
-														? "transparent"
-														: theme.palette.primary.main + "4D",
-												},
-												color: item.disabled
-													? "rgba(255, 255, 255, 0.3)"
-													: finalIsActive
-														? theme.palette.primary.main
-														: "inherit",
-												opacity: item.disabled ? 0.45 : 1,
-												cursor: item.disabled ? "not-allowed" : "pointer",
-												justifyContent: isDrawerOpen ? "initial" : "center",
-												px: 2.5,
-												py: 0.7,
-											}}
-										>
-											<ListItemIcon
+									<Box key={item.text}>
+										<ListItem disablePadding>
+											<ListItemButton
+												onClick={() =>
+													!item.disabled && handleNavigation(item.href)
+												}
+												disabled={item.disabled}
+												title={item.text}
 												sx={{
-													minWidth: 0,
-													mr: isDrawerOpen ? 2.5 : "auto",
-													justifyContent: "center",
+													bgcolor:
+														finalIsActive && !item.disabled
+															? theme.palette.primary.main + "33"
+															: "transparent",
+													"&:hover": {
+														bgcolor: item.disabled
+															? "transparent"
+															: theme.palette.primary.main + "4D",
+													},
 													color: item.disabled
 														? "rgba(255, 255, 255, 0.3)"
-														: "inherit",
+														: finalIsActive
+															? theme.palette.primary.main
+															: "inherit",
+													opacity: item.disabled ? 0.45 : 1,
+													cursor: item.disabled ? "not-allowed" : "pointer",
+													justifyContent: isDrawerOpen ? "initial" : "center",
+													px: 2.5,
+													py: 0.7,
 												}}
 											>
-												{item.icon}
-											</ListItemIcon>
-											{isDrawerOpen && (
-												<ListItemText
-													primary={
-														<Typography
+												<ListItemIcon
+													sx={{
+														minWidth: 0,
+														mr: isDrawerOpen ? 2.5 : "auto",
+														justifyContent: "center",
+														color: item.disabled
+															? "rgba(255, 255, 255, 0.3)"
+															: "inherit",
+													}}
+												>
+													{item.icon}
+												</ListItemIcon>
+												{isDrawerOpen && (
+													<ListItemText
+														primary={
+															<Typography
+																sx={{
+																	fontSize: "0.85rem",
+																	fontWeight:
+																		finalIsActive && !item.disabled ? 600 : 400,
+																	color: item.disabled
+																		? "rgba(255, 255, 255, 0.35)"
+																		: "inherit",
+																}}
+															>
+																{item.text}
+															</Typography>
+														}
+													/>
+												)}
+											</ListItemButton>
+										</ListItem>
+										{isDrawerOpen &&
+											item.children?.map((child) => {
+												const childActive = currentFull === child.href;
+												return (
+													<ListItem key={child.text} disablePadding>
+														<ListItemButton
+															onClick={() =>
+																!child.disabled && handleNavigation(child.href)
+															}
+															disabled={child.disabled}
+															title={child.text}
 															sx={{
-																fontSize: "0.85rem",
-																fontWeight:
-																	finalIsActive && !item.disabled ? 600 : 400,
-																color: item.disabled
-																	? "rgba(255, 255, 255, 0.35)"
-																	: "inherit",
+																pl: 5.5,
+																pr: 2,
+																py: 0.45,
+																bgcolor: childActive
+																	? theme.palette.primary.main + "33"
+																	: "transparent",
+																"&:hover": {
+																	bgcolor: theme.palette.primary.main + "4D",
+																},
+																color: childActive
+																	? theme.palette.primary.main
+																	: "rgba(255, 255, 255, 0.72)",
 															}}
 														>
-															{item.text}
-														</Typography>
-													}
-												/>
-											)}
-										</ListItemButton>
-									</ListItem>
+															<ListItemIcon
+																sx={{
+																	minWidth: 0,
+																	mr: 1.5,
+																	justifyContent: "center",
+																	color: "inherit",
+																}}
+															>
+																{child.icon}
+															</ListItemIcon>
+															<ListItemText
+																primary={
+																	<Typography
+																		sx={{
+																			fontSize: "0.78rem",
+																			fontWeight: childActive ? 600 : 400,
+																			color: "inherit",
+																		}}
+																	>
+																		{child.text}
+																	</Typography>
+																}
+															/>
+														</ListItemButton>
+													</ListItem>
+												);
+											})}
+									</Box>
 								);
 							})}
 						</Box>

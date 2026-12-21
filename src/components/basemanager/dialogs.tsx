@@ -37,6 +37,7 @@ import { formatDuration } from "./helpers";
 export interface SettingsDialogProps {
 	open: boolean;
 	onClose: () => void;
+	readOnly?: boolean;
 	syncMode: "sync" | "manual";
 	setSyncMode: (mode: "sync" | "manual") => void;
 	setDraftBaseData: React.Dispatch<React.SetStateAction<any>>;
@@ -55,6 +56,8 @@ export interface SettingsDialogProps {
 	setTotalPermits: (permits: number) => void;
 	experts: Record<string, number>;
 	setExperts: React.Dispatch<React.SetStateAction<Record<string, number>>>;
+	liveBaselineData?: any;
+	onPullLiveBaseline?: () => void;
 }
 
 /**
@@ -67,6 +70,7 @@ export interface SettingsDialogProps {
 export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 	open,
 	onClose,
+	readOnly = false,
 	syncMode,
 	setSyncMode,
 	setDraftBaseData,
@@ -83,438 +87,318 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 	setTotalPermits,
 	experts,
 	setExperts,
+	liveBaselineData,
+	onPullLiveBaseline,
 }) => {
 	const theme = useTheme();
 	return (
-		<Dialog
-			open={open}
-			onClose={onClose}
-			fullWidth
-			slotProps={{
-				paper: {
-					sx: { bgcolor: "background.default", backgroundImage: "none" },
-				},
-			}}
-			sx={{ maxWidth: "md" }}
-		>
+		<Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
 			<DialogTitle
-				sx={{ py: 1.5, borderBottom: "1px solid", borderColor: "divider" }}
+				sx={{
+					py: 1.25,
+					px: 2,
+					borderBottom: "1px solid rgba(123, 104, 238, 0.2)",
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "space-between",
+				}}
 			>
 				<Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-					<SettingsIcon color="primary" /> Base Plan Settings
+					<SettingsIcon color="primary" fontSize="small" />
+					<Typography variant="subtitle1" fontWeight={700}>
+						Base Plan Settings
+					</Typography>
 				</Box>
 			</DialogTitle>
 			<DialogContent
 				sx={{
 					pt: 2,
-					display: "flex",
-					flexDirection: { xs: "column", md: "row" },
-					gap: 3,
+					pb: 1.5,
+					px: 2,
+					display: "grid",
+					gridTemplateColumns: { xs: "1fr", md: "1fr 1.05fr" },
+					gap: 2,
 				}}
 			>
-				{/* LEFT COLUMN: Core Settings */}
-				<Box sx={{ flex: 1 }}>
-					{/* Operation Mode Toggle */}
-					<Box sx={{ mb: 3 }}>
+				{/* LEFT COLUMN: Operation Mode, Faction/Permits, Pricing */}
+				<Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+					{/* Faction & HQ Permits */}
+					<Card sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1.25 }}>
 						<Typography
-							variant="subtitle2"
+							variant="caption"
 							color="text.secondary"
-							sx={{ mb: 1 }}
-						>
-							Operation Mode
-						</Typography>
-						<Card
-							variant="outlined"
-							sx={{
-								p: 2,
-								display: "flex",
-								justifyContent: "space-between",
-								alignItems: "center",
-								bgcolor:
-									syncMode === "sync"
-										? alpha(theme.palette.primary.main, 0.05)
-										: "background.paper",
-							}}
-						>
-							<Box>
-								<Typography variant="subtitle1" sx={{ fontWeight: "bold" }}>
-									{syncMode === "sync" ? "Synced to PU API" : "Manual Plan"}
-								</Typography>
-								{syncMode === "sync" ? (
-									<Typography
-										variant="body2"
-										color="success.main"
-										sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
-									>
-										<SyncIcon fontSize="small" /> Active
-									</Typography>
-								) : (
-									<Typography variant="body2" color="text.secondary">
-										Isolated plan.
-									</Typography>
-								)}
-							</Box>
-							<FormControlLabel
-								control={
-									<Switch
-										checked={syncMode === "sync"}
-										onChange={(e) => {
-											setSyncMode(e.target.checked ? "sync" : "manual");
-											setDraftBaseData((prev: any) => ({
-												...prev,
-												status: e.target.checked ? "actual" : "manual",
-											}));
-										}}
-									/>
-								}
-								label="Sync On"
-							/>
-						</Card>
-					</Box>
-
-					<Divider sx={{ mb: 3 }} />
-
-					{/* Faction and Permits Configuration */}
-					<Box sx={{ mb: 3 }}>
-						<Typography
-							variant="subtitle2"
-							color="text.secondary"
-							sx={{ mb: 1 }}
+							sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.4 }}
 						>
 							HQ Faction & Permits
 						</Typography>
-						<Card
-							variant="outlined"
+						<FormControl fullWidth size="small" disabled={readOnly}>
+							<InputLabel>Faction Bonus</InputLabel>
+							<Select
+								value={FACTIONS.includes(activeFaction) ? activeFaction : "No faction"}
+								label="Faction Bonus"
+								onChange={(e) => setActiveFaction(e.target.value)}
+							>
+								{FACTIONS.map((f) => (
+									<MenuItem key={f} value={f}>
+										{f}
+									</MenuItem>
+								))}
+							</Select>
+						</FormControl>
+						<Box
 							sx={{
-								p: 2,
 								display: "flex",
-								flexDirection: "column",
-								gap: 2,
-								bgcolor: "background.paper",
+								alignItems: "center",
+								justifyContent: "space-between",
 							}}
 						>
-							<FormControl fullWidth size="small">
-								<InputLabel>Faction Bonus</InputLabel>
-								<Select
-									value={activeFaction}
-									label="Faction Bonus"
-									onChange={(e) => setActiveFaction(e.target.value)}
-									MenuProps={{
-										slotProps: {
-											paper: {
-												sx: {
-													bgcolor: "background.default",
-													backgroundImage: "none",
-												},
-											},
+							<Typography variant="body2" color="text.secondary">
+								HQ Permits (Used / Total)
+							</Typography>
+							<Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+								<TextField
+									type="number"
+									size="small"
+									disabled={readOnly}
+									value={usedPermits}
+									onChange={(e) =>
+										setUsedPermits(Math.max(0, parseInt(e.target.value) || 0))
+									}
+									slotProps={{
+										htmlInput: {
+											style: { textAlign: "center", width: 42, padding: "4px" },
 										},
 									}}
-								>
-									{FACTIONS.map((f) => (
-										<MenuItem key={f} value={f}>
-											{f}
-										</MenuItem>
-									))}
-								</Select>
-							</FormControl>
-							<Box
-								sx={{
-									display: "flex",
-									alignItems: "center",
-									justifyContent: "space-between",
-								}}
-							>
+								/>
 								<Typography variant="body2" color="text.secondary">
-									HQ Permits Used / Total
+									/
 								</Typography>
-								<Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-									<TextField
-										type="number"
-										size="small"
-										value={usedPermits}
-										onChange={(e) =>
-											setUsedPermits(Math.max(0, parseInt(e.target.value) || 0))
-										}
-										slotProps={{
-											htmlInput: {
-												style: {
-													textAlign: "center",
-													width: 45,
-													padding: "6px",
-												},
-											},
-										}}
-									/>
-									<Typography variant="body1">/</Typography>
-									<TextField
-										type="number"
-										size="small"
-										value={totalPermits}
-										onChange={(e) =>
-											setTotalPermits(
-												Math.max(1, parseInt(e.target.value) || 1),
-											)
-										}
-										slotProps={{
-											htmlInput: {
-												style: {
-													textAlign: "center",
-													width: 45,
-													padding: "6px",
-												},
-											},
-										}}
-									/>
-								</Box>
-							</Box>
-						</Card>
-					</Box>
-
-					<Divider sx={{ mb: 3 }} />
-
-					{/* Base Experts Configuration */}
-					<Box>
-						<Typography
-							variant="subtitle2"
-							color="text.secondary"
-							sx={{ mb: 1 }}
-						>
-							Base Experts
-						</Typography>
-						<Card
-							variant="outlined"
-							sx={{ p: 1.5, bgcolor: "background.paper" }}
-						>
-							<Box
-								sx={{
-									mb: 1.5,
-									pb: 1,
-									borderBottom: "1px solid",
-									borderColor: "divider",
-									display: "flex",
-									justifyContent: "space-between",
-								}}
-							>
-								<Typography variant="body2" color="text.secondary">
-									Assigned:
-								</Typography>
-								<Typography
-									variant="body2"
-									color={
-										Object.values(experts).reduce(
-											(a: any, b: any) => a + b,
-											0,
-										) >= 6
-											? "error.main"
-											: "success.main"
+								<TextField
+									type="number"
+									size="small"
+									disabled={readOnly}
+									value={totalPermits}
+									onChange={(e) =>
+										setTotalPermits(Math.max(1, parseInt(e.target.value) || 1))
 									}
-									sx={{ fontWeight: "bold" }}
-								>
-									{Object.values(experts).reduce((a: any, b: any) => a + b, 0)}{" "}
-									/ 6 Max
-								</Typography>
+									slotProps={{
+										htmlInput: {
+											style: { textAlign: "center", width: 42, padding: "4px" },
+										},
+									}}
+								/>
 							</Box>
-							<Box sx={{ display: "grid", gridTemplateColumns: "1fr", gap: 1 }}>
-								{EXPERT_CATEGORIES.map((cat) => {
-									const val = experts[cat] || 0;
-									return (
-										<Box
-											key={cat}
-											sx={{
-												display: "flex",
-												alignItems: "center",
-												justifyContent: "space-between",
-											}}
-										>
-											<Typography variant="body2" sx={{ width: 110 }}>
-												{cat}
-											</Typography>
-											<Box
-												sx={{
-													display: "flex",
-													alignItems: "center",
-													border: "1px solid",
-													borderColor: "divider",
-													borderRadius: 1,
-													bgcolor: "background.default",
-												}}
-											>
-												<IconButton
-													size="small"
-													onClick={() =>
-														setExperts((p: any) => ({
-															...p,
-															[cat]: Math.max(0, val - 1),
-														}))
-													}
-													sx={{ p: 0.15 }}
-												>
-													<RemoveIcon sx={{ fontSize: "0.8rem" }} />
-												</IconButton>
-												<Typography
-													variant="body2"
-													sx={{
-														minWidth: 20,
-														textAlign: "center",
-														fontWeight: "bold",
-													}}
-												>
-													{val}
-												</Typography>
-												<IconButton
-													size="small"
-													onClick={() => {
-														if (
-															Object.values(experts).reduce(
-																(a: any, b: any) => a + b,
-																0,
-															) < 6 &&
-															val < 5
-														)
-															setExperts((p: any) => ({
-																...p,
-																[cat]: val + 1,
-															}));
-													}}
-													sx={{ p: 0.15 }}
-												>
-													<AddIcon sx={{ fontSize: "0.8rem" }} />
-												</IconButton>
-											</Box>
-											<Typography
-												variant="body2"
-												sx={{
-													width: 45,
-													textAlign: "right",
-													color: "info.main",
-													fontWeight: "bold",
-												}}
-											>
-												+{(EXPERT_BONUS[val] * 100).toFixed(1)}%
-											</Typography>
-										</Box>
-									);
-								})}
-							</Box>
-						</Card>
-					</Box>
-				</Box>
+						</Box>
+					</Card>
 
-				{/* RIGHT COLUMN: Pricing Configurations */}
-				<Box sx={{ flex: 1, display: "flex", flexDirection: "column" }}>
-					<Box sx={{ mb: 3 }}>
-						<Typography
-							variant="subtitle2"
-							color="text.secondary"
-							sx={{ mb: 1 }}
-						>
-							Plan Default Pricing
-						</Typography>
-						<Card
-							variant="outlined"
+					{/* Pricing & Material Overrides */}
+					<Card sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
+						<Box
 							sx={{
-								p: 1.5,
 								display: "flex",
 								justifyContent: "space-between",
 								alignItems: "center",
-								bgcolor: "background.paper",
+								gap: 1,
 							}}
 						>
-							<Box>
-								<Typography variant="body2" sx={{ fontWeight: "bold" }}>
-									Global Pricing Tier
-								</Typography>
-							</Box>
+							<Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+								Default Pricing Tier
+							</Typography>
 							<ToggleButtonGroup
 								size="small"
 								value={planDefaultPricing}
 								exclusive
 								onChange={(_, val) => val && setPlanDefaultPricing(val)}
-								sx={{ height: 30 }}
+								sx={{
+									height: 28,
+									"& .MuiToggleButton-root": { px: 1.5, fontSize: "0.75rem", fontWeight: 700 },
+								}}
 							>
-								<ToggleButton value="market" sx={{ px: 2 }}>
-									<Typography variant="body2" sx={{ fontWeight: "bold" }}>
-										Market
-									</Typography>
-								</ToggleButton>
-								<ToggleButton value="corp" sx={{ px: 2 }}>
-									<Typography variant="body2" sx={{ fontWeight: "bold" }}>
-										Corp
-									</Typography>
-								</ToggleButton>
+								<ToggleButton value="market">Market</ToggleButton>
+								<ToggleButton value="corp">Corp</ToggleButton>
 							</ToggleButtonGroup>
-						</Card>
-					</Box>
+						</Box>
+						{allUniqueMaterials.length > 0 && (
+							<>
+								<Divider sx={{ borderColor: "rgba(123, 104, 238, 0.14)" }} />
+								<Typography variant="caption" color="text.secondary">
+									Material Overrides (Market / Corp)
+								</Typography>
+								<Box
+									sx={{
+										maxHeight: 150,
+										overflowY: "auto",
+										display: "grid",
+										gridTemplateColumns: "repeat(auto-fill, minmax(115px, 1fr))",
+										gap: 0.75,
+									}}
+								>
+									{allUniqueMaterials.map((ticker: string) => (
+										<Box
+											key={ticker}
+											sx={{
+												px: 0.9,
+												py: 0.45,
+												borderRadius: "6px",
+												border: "1px solid rgba(123, 104, 238, 0.18)",
+												bgcolor: "rgba(11, 11, 30, 0.55)",
+												display: "flex",
+												justifyContent: "space-between",
+												alignItems: "center",
+											}}
+										>
+											<Typography variant="caption" fontWeight={700}>
+												{ticker}
+											</Typography>
+											<ToggleButtonGroup
+												size="small"
+												value={globalMatPrices[ticker] || planDefaultPricing}
+												exclusive
+												onChange={(_, val) =>
+													val &&
+													setGlobalMatPrices((p: any) => ({ ...p, [ticker]: val }))
+												}
+												sx={{
+													height: 22,
+													"& .MuiToggleButton-root": { px: 0.8, py: 0, fontSize: "0.68rem" },
+												}}
+											>
+												<ToggleButton value="market">M</ToggleButton>
+												<ToggleButton value="corp">C</ToggleButton>
+											</ToggleButtonGroup>
+										</Box>
+									))}
+								</Box>
+							</>
+						)}
+					</Card>
+				</Box>
 
-					{/* Specific Material Price Overrides */}
+				{/* RIGHT COLUMN: Base Experts */}
+				<Card sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
 					<Box
 						sx={{
-							flexGrow: 1,
+							pb: 0.75,
+							borderBottom: "1px solid rgba(123, 104, 238, 0.18)",
 							display: "flex",
-							flexDirection: "column",
-							minHeight: 0,
+							justifyContent: "space-between",
+							alignItems: "center",
 						}}
 					>
 						<Typography
 							variant="subtitle2"
-							color="text.secondary"
-							sx={{ mb: 1 }}
+							sx={{ fontWeight: 700 }}
 						>
-							Material Specific Overrides
+							Base Experts
 						</Typography>
-						<Box
-							sx={{
-								overflowY: "auto",
-								pr: 1,
-								maxHeight: 400,
-								display: "grid",
-								gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-								gap: 1,
-							}}
+						<Typography
+							variant="caption"
+							color={
+								Object.values(experts).reduce((a: any, b: any) => a + b, 0) >= 6
+									? "warning.main"
+									: "success.main"
+							}
+							sx={{ fontWeight: 800 }}
 						>
-							{allUniqueMaterials.map((ticker: string) => (
-								<Card
-									key={ticker}
-									variant="outlined"
+							{Object.values(experts).reduce((a: any, b: any) => a + b, 0)} / 6 Assigned
+						</Typography>
+					</Box>
+					<Box sx={{ display: "flex", flexDirection: "column", gap: 0.6 }}>
+						{EXPERT_CATEGORIES.map((cat) => {
+							const val = experts[cat] || 0;
+							return (
+								<Box
+									key={cat}
 									sx={{
-										p: 1,
 										display: "flex",
-										justifyContent: "space-between",
 										alignItems: "center",
-										bgcolor: "background.paper",
+										justifyContent: "space-between",
+										px: 1,
+										py: 0.45,
+										borderRadius: "6px",
+										border: "1px solid",
+										borderColor:
+											val > 0 ? "primary.main" : "rgba(255,255,255,0.06)",
+										bgcolor:
+											val > 0
+												? alpha(theme.palette.primary.main, 0.1)
+												: "rgba(11, 11, 30, 0.45)",
 									}}
 								>
-									<Typography variant="body2" sx={{ fontWeight: "bold" }}>
-										{ticker}
+									<Typography variant="body2" sx={{ fontSize: "0.8rem", fontWeight: val > 0 ? 700 : 400 }}>
+										{cat}
 									</Typography>
-									<ToggleButtonGroup
-										size="small"
-										value={globalMatPrices[ticker] || planDefaultPricing}
-										exclusive
-										onChange={(_, val) =>
-											val &&
-											setGlobalMatPrices((p: any) => ({ ...p, [ticker]: val }))
-										}
-										sx={{ height: 26 }}
-									>
-										<ToggleButton value="market" sx={{ px: 1.5, py: 0 }}>
-											<Typography variant="body2">M</Typography>
-										</ToggleButton>
-										<ToggleButton value="corp" sx={{ px: 1.5, py: 0 }}>
-											<Typography variant="body2">C</Typography>
-										</ToggleButton>
-									</ToggleButtonGroup>
-								</Card>
-							))}
-						</Box>
+									<Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+										<Box
+											sx={{
+												display: "flex",
+												alignItems: "center",
+												border: "1px solid rgba(123, 104, 238, 0.25)",
+												borderRadius: "6px",
+												bgcolor: "rgba(11, 11, 30, 0.7)",
+											}}
+										>
+											<IconButton
+												size="small"
+												onClick={() =>
+													setExperts((p: any) => ({
+														...p,
+														[cat]: Math.max(0, val - 1),
+													}))
+												}
+												sx={{ p: 0.2 }}
+											>
+												<RemoveIcon sx={{ fontSize: 14 }} />
+											</IconButton>
+											<Typography
+												variant="caption"
+												sx={{ minWidth: 20, textAlign: "center", fontWeight: 700 }}
+											>
+												{val}
+											</Typography>
+											<IconButton
+												size="small"
+												onClick={() => {
+													if (
+														Object.values(experts).reduce(
+															(a: any, b: any) => a + b,
+															0,
+														) < 6 &&
+														val < 5
+													)
+														setExperts((p: any) => ({
+															...p,
+															[cat]: val + 1,
+														}));
+												}}
+												sx={{ p: 0.2 }}
+											>
+												<AddIcon sx={{ fontSize: 14 }} />
+											</IconButton>
+										</Box>
+										<Typography
+											variant="caption"
+											sx={{
+												width: 44,
+												textAlign: "right",
+												color: val > 0 ? "info.main" : "text.secondary",
+												fontWeight: 700,
+											}}
+										>
+											+{(EXPERT_BONUS[val] * 100).toFixed(1)}%
+										</Typography>
+									</Box>
+								</Box>
+							);
+						})}
 					</Box>
-				</Box>
+				</Card>
 			</DialogContent>
 			<DialogActions
-				sx={{ p: 2, borderTop: "1px solid", borderColor: "divider" }}
+				sx={{ px: 2, py: 1.25, borderTop: "1px solid rgba(123, 104, 238, 0.2)" }}
 			>
-				<Button onClick={onClose} variant="contained" color="primary">
-					Close
+				<Button size="small" onClick={onClose} variant="contained" color="primary">
+					Done
 				</Button>
 			</DialogActions>
 		</Dialog>
@@ -530,14 +414,13 @@ export interface AddRecipeDialogProps {
 	selected: string;
 	setSelected: (recipeId: string) => void;
 	available: any[];
-	onAdd: () => void;
+	onAdd: (recipeIdOverride?: string) => void;
 }
 
 /**
  * AddRecipeDialog Component
  *
- * Allows the user to select and add a specific production recipe to the selected
- * platform's production queue. It only shows recipes compatible with the platform.
+ * Searchable, fast recipe picker for the selected production platform.
  */
 export const AddRecipeDialog: React.FC<AddRecipeDialogProps> = ({
 	open,
@@ -546,61 +429,151 @@ export const AddRecipeDialog: React.FC<AddRecipeDialogProps> = ({
 	setSelected,
 	available,
 	onAdd,
-}) => (
-	<Dialog
-		open={open}
-		onClose={onClose}
-		fullWidth
-		slotProps={{
-			paper: { sx: { bgcolor: "background.default", backgroundImage: "none" } },
-		}}
-		sx={{ maxWidth: "sm" }}
-	>
-		<DialogTitle
-			sx={{ py: 1.5, borderBottom: "1px solid", borderColor: "divider" }}
-		>
-			Add Recipe to Queue
-		</DialogTitle>
-		<DialogContent sx={{ pt: 2, minWidth: 350 }}>
-			<Select
-				fullWidth
-				size="small"
-				value={selected || ""}
-				onChange={(e) => setSelected(e.target.value)}
-				MenuProps={{
-					slotProps: {
-						paper: {
-							sx: { bgcolor: "background.default", backgroundImage: "none" },
-						},
-					},
+}) => {
+	const [query, setQuery] = React.useState("");
+
+	React.useEffect(() => {
+		if (open) setQuery("");
+	}, [open]);
+
+	const filtered = React.useMemo(() => {
+		const seenSigs = new Set<string>();
+		const deduped: any[] = [];
+		for (const r of available) {
+			const inSig = Array.isArray(r.inputs)
+				? r.inputs.map((i: any) => `${String(i.ticker || "").toUpperCase()}:${i.amount}`).sort().join(",")
+				: String(r.inStr || "").trim().toUpperCase();
+			const outSig = Array.isArray(r.outputs)
+				? r.outputs.map((o: any) => `${String(o.ticker || "").toUpperCase()}:${o.amount}`).sort().join(",")
+				: String(r.outStr || "").trim().toUpperCase();
+			const sig = `${String(r.madeIn || "").toUpperCase()}|${inSig}=>${outSig}`;
+			if (seenSigs.has(sig)) continue;
+			seenSigs.add(sig);
+			deduped.push(r);
+		}
+		const q = query.trim().toLowerCase();
+		if (!q) return deduped;
+		return deduped.filter(
+			(r: any) =>
+				String(r.inStr || "").toLowerCase().includes(q) ||
+				String(r.outStr || "").toLowerCase().includes(q) ||
+				String(r.ticker || "").toLowerCase().includes(q) ||
+				String(r.name || "").toLowerCase().includes(q),
+		);
+	}, [available, query]);
+
+	return (
+		<Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+			<DialogTitle
+				sx={{
+					py: 1.25,
+					px: 2,
+					borderBottom: "1px solid rgba(123, 104, 238, 0.2)",
 				}}
 			>
-				{available.length === 0 ? (
-					<MenuItem value="" disabled>
-						No recipes available
-					</MenuItem>
+				Add Recipe to Queue ({available.length})
+			</DialogTitle>
+			<DialogContent sx={{ pt: 1.5, pb: 1 }}>
+				<TextField
+					fullWidth
+					size="small"
+					autoFocus
+					placeholder="Search by ticker (e.g. BSE, FE, SI, HE3)..."
+					value={query}
+					onChange={(e) => setQuery(e.target.value)}
+					sx={{ mb: 1.5, mt: 0.5 }}
+				/>
+				{filtered.length === 0 ? (
+					<Typography
+						variant="body2"
+						color="text.secondary"
+						sx={{ py: 3, textAlign: "center" }}
+					>
+						No matching recipes available for this building.
+					</Typography>
 				) : (
-					available.map((r: any) => (
-						<MenuItem key={r.id} value={r.id}>
-							{r.inStr} ➔ {r.outStr} |{" "}
-							{formatDuration(r.modifiedDuration || r.duration)}
-						</MenuItem>
-					))
+					<Box
+						sx={{
+							maxHeight: 340,
+							overflowY: "auto",
+							display: "flex",
+							flexDirection: "column",
+							gap: 0.75,
+						}}
+					>
+						{filtered.map((r: any) => {
+							const isSelected = selected === r.id;
+							return (
+								<Box
+									key={r.id}
+									onClick={() => setSelected(r.id)}
+									onDoubleClick={() => onAdd(r.id)}
+									sx={{
+										display: "flex",
+										alignItems: "center",
+										justifyContent: "space-between",
+										px: 1.25,
+										py: 0.9,
+										borderRadius: "8px",
+										cursor: "pointer",
+										border: "1px solid",
+										borderColor: isSelected
+											? "primary.main"
+											: "rgba(123, 104, 238, 0.16)",
+										bgcolor: isSelected
+											? "rgba(123, 104, 238, 0.18)"
+											: "rgba(16, 16, 32, 0.45)",
+										"&:hover": {
+											borderColor: "primary.light",
+											bgcolor: "rgba(123, 104, 238, 0.12)",
+										},
+									}}
+								>
+									<Box sx={{ minWidth: 0 }}>
+										<Typography
+											variant="body2"
+											sx={{ fontFamily: "monospace", fontWeight: 700 }}
+										>
+											{r.inStr} ➔ {r.outStr}
+										</Typography>
+										<Typography variant="caption" color="text.secondary">
+											Duration: {formatDuration(r.modifiedDuration || r.duration)}
+										</Typography>
+									</Box>
+									<Button
+										size="small"
+										variant={isSelected ? "contained" : "outlined"}
+										color="primary"
+										onClick={(e) => {
+											e.stopPropagation();
+											onAdd(r.id);
+										}}
+										sx={{ minWidth: 64, height: 26, fontSize: "0.72rem" }}
+									>
+										Add
+									</Button>
+								</Box>
+							);
+						})}
+					</Box>
 				)}
-			</Select>
-		</DialogContent>
-		<DialogActions
-			sx={{ borderTop: "1px solid", borderColor: "divider", p: 1.5 }}
-		>
-			<Button onClick={onClose}>Cancel</Button>
-			<Button
-				variant="contained"
-				color="secondary"
-				disabled={!selected}
-				onClick={onAdd}
+			</DialogContent>
+			<DialogActions
+				sx={{ borderTop: "1px solid rgba(123, 104, 238, 0.2)", p: 1.25 }}
 			>
-				Add to Queue
-			</Button>
-		</DialogActions>
-	</Dialog>
-);
+				<Button size="small" onClick={onClose}>
+					Close
+				</Button>
+				<Button
+					size="small"
+					variant="contained"
+					color="primary"
+					disabled={!selected}
+					onClick={() => onAdd()}
+				>
+					Add Selected
+				</Button>
+			</DialogActions>
+		</Dialog>
+	);
+};

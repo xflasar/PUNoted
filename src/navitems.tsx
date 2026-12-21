@@ -8,7 +8,7 @@ import AltRouteIcon from "@mui/icons-material/AltRoute";
 import {
 	AccountBalance,
 	Assignment,
-	Diversity3,
+	Architecture,
 	LocationCity,
 	Map,
 	Public,
@@ -21,6 +21,7 @@ export interface NavItem {
 	icon: React.ReactNode;
 	href: string;
 	disabled?: boolean;
+	children?: NavItem[];
 }
 
 export interface NavCategory {
@@ -65,6 +66,23 @@ export const navCategories: NavCategory[] = [
 				icon: <StorageIcon />,
 				href: "/dashboard/storage",
 			},
+			{
+				text: "Base Planner (Alpha)",
+				icon: <Architecture />,
+				href: "/dashboard/base-planner",
+				children: [
+					{
+						text: "Planet Explorer & ROI",
+						icon: <Public fontSize="small" />,
+						href: "/dashboard/base-planner?tab=explorer",
+					},
+					{
+						text: "HQ & Pricing",
+						icon: <LocationCity fontSize="small" />,
+						href: "/dashboard/base-planner?tab=hq",
+					},
+				],
+			},
 		],
 	},
 	{
@@ -96,12 +114,6 @@ export const navCategories: NavCategory[] = [
 				text: "Governance (WIP)",
 				icon: <Gavel size={20} />,
 				href: "/dashboard/governance",
-			},
-			{
-				text: "Cooperation",
-				icon: <Diversity3 />,
-				href: "/dashboard/cooperation",
-				disabled: true,
 			},
 			{
 				text: "Public Data",

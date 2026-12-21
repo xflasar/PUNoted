@@ -1,7 +1,15 @@
 import type {
 	NodeAssignedUser,
 	StaticData,
-} from "../../dashboard/cooperation/types";
+} from "../../dashboard/planner/shared/types";
+import type {
+	PlanDataPayload,
+	PlannerCollabUser,
+	PlannerCursor,
+	PlannerRole,
+} from "../../dashboard/planner/types";
+import type { EmpireInputCoverageInfo } from "../../dashboard/planner/empireAnalytics";
+import type { PlanetEnvTag } from "../../dashboard/planner/planetutils";
 
 /**
  * Properties required by the BaseManager component.
@@ -25,24 +33,72 @@ export interface BaseManagerProps {
 	planName?: string;
 	/** Optional description of the plan */
 	planDescription?: string;
-	/** Callback function triggered when the user saves or cancels, useful for standalone mode to close the view */
+	/** Callback function triggered when the user navigates back or closes */
 	onClose?: () => void;
 	/** Target CX for pricing (defaults to IC1) */
 	cx?: string;
-	/** If true, the user is viewing a plan they do not own and can only submit a suggestion */
-	isGuestMode?: boolean;
-	/** List of available suggestions for this plan */
-	suggestions?: any[];
-	/** Callback when a guest submits a suggestion */
-	onSaveSuggestion?: (suggestion: any) => void;
-	/** Callback when the owner selects a primary suggestion */
-	onSetPrimarySuggestion?: (id: string | null) => void;
-	/** Callback to delete a suggestion */
-	onDeleteSuggestion?: (id: string) => void;
-	/** The currently selected primary suggestion ID */
-	primarySuggestionId?: string | null;
 	/** Whether the base manager is in a read-only mode */
 	readOnly?: boolean;
+	/** Effective permission role for collaborative planning */
+	effectiveRole?: PlannerRole;
+	/** Optional planetary environmental tags to display in the header */
+	planetEnvTags?: PlanetEnvTag[];
+	/** Optional planetary resources for filtering extraction platforms & generating extraction recipes */
+	planetResources?: Array<{
+		ticker: string;
+		type: string | null;
+		factor: number | null;
+	}>;
+	/** Optional planetary environmental telemetry for 1:1 extra construction materials */
+	planetTelemetry?: {
+		temperature?: number | null;
+		gravity?: number | null;
+		pressure?: number | null;
+		surface?: boolean | null;
+	} | null;
+	/** Current persisted plan version number */
+	planVersion?: number;
+	/** Stable identity key that resets draft state only when loading/restoring a different version */
+	planKey?: string;
+	/** Optional live game site snapshot for Sync On diff comparison & baseline import */
+	liveBaselineData?: any;
+	/** ISO timestamp of the last save */
+	lastSavedAt?: string | null;
+	/** Whether there are unsaved local changes */
+	isDirty?: boolean;
+	/** Whether a save request is currently in flight */
+	isSaving?: boolean;
+	/** Persist planner state to backend (save / autosave / checkpoint) */
+	onSavePlanData?: (
+		payload: PlanDataPayload,
+		mode: "autosave" | "save" | "checkpoint",
+		label?: string,
+	) => Promise<void> | void;
+	/** Open the plan version history modal */
+	onOpenHistory?: () => void;
+	/** Open the share / access management modal */
+	onOpenShare?: () => void;
+	/** Open the Import / Export modal (PRUNplanner & JSON) */
+	onOpenImportExport?: () => void;
+	/** Notify parent whenever editable planner state changes locally */
+	onStateChange?: (payload: PlanDataPayload) => void;
+	/** Incoming state patch from a collaborator via WebSocket or version restore */
+	remotePatch?: {
+		payload: Partial<PlanDataPayload>;
+		nonce: number;
+	} | null;
+	/** Active online collaborators in the current plan room */
+	collabUsers?: PlannerCollabUser[];
+	/** Live remote collaborator cursor positions */
+	collabCursors?: PlannerCursor[];
+	/** Emit normalized cursor coordinates (0-100%) to collaborators */
+	onCursorMove?: (xPct: number, yPct: number, section?: string) => void;
+	/** Empire-level input sourcing choices ("produce" vs "cx_buy") shared with Chain Graph (editable even on Live plans) */
+	inputSourcingRules?: Record<string, "produce" | "cx_buy">;
+	/** Toggle input sourcing mode ("produce" vs "cx_buy") for a material ticker */
+	onSetInputSourcing?: (ticker: string, mode: "produce" | "cx_buy") => void;
+	/** Per-ticker internal empire production coverage for this plan */
+	empireInputCoverage?: Record<string, EmpireInputCoverageInfo>;
 }
 
 /**
@@ -53,54 +109,57 @@ export interface EfficiencyBreakdown {
 	workforce: number;
 	/** Bonus from assigned experts (percentage) */
 	expert: number;
-	/** Bonus from faction alignment and HQ permits (percentage) */
+	/** Bonus from faction membership and permit scaling (percentage) */
 	faction: number;
-	/** Multiplier from current planetary COGC buffs (e.g., 1.25 for 25% bonus) */
+	/** Multiplier from Chamber of Global Commerce (e.g., 1.25x or 1.0x) */
 	cogc: number;
-	/** Multiplier from planet's resource extraction factors (percentage) */
+	/** Planetary resource extraction factor or baseline efficiency (percentage) */
 	planet: number;
-	/** Final combined efficiency multiplier applied to production speed (percentage) */
+	/** Combined final efficiency multiplier (percentage) */
 	total: number;
 }
 
 /**
- * Parameters used by the calculation engine to derive base metrics.
+ * Parameters passed to the base calculation engine.
  */
 export interface EngineParams {
-	/** The current state of the player's base (platforms, infra, etc.) */
+	/** Current active base state (draft or saved) */
 	activeData: any;
-	/** Array of all available buildings in the game */
+	/** List of available building definitions */
 	activeBuildings: any[];
-	/** Requirements and luxury preferences for each worker tier */
-	activeWorkerNeeds: any;
-	/** Array of all available production recipes */
+	/** Flattened list of available production recipes */
 	activeRecipes: any[];
-	/** Map of currently satisfied worker luxuries */
+	/** Mapping of satisfied workforce luxury needs */
 	activeNeeds: Record<string, Record<string, boolean>>;
-	/** Map of assigned experts by category */
+	/** Count of experts assigned per category */
 	experts: Record<string, number>;
-	/** Currently active COGC (Chamber of Global Commerce) program */
+	/** Active planetary COGC program */
 	activeCogc: string | null;
-	/** The base planet resource factor (e.g., 100 for 100%) */
+	/** Planet efficiency factor percentage */
 	planetFactor: number;
-	/** Function to retrieve the configured price for a given material ticker */
+	/** Helper to retrieve current market or corporate price for a ticker */
 	getPrice: (ticker: string) => number;
-	/** The player's faction alignment */
+	/** Active faction name for bonus calculation */
 	faction?: string;
-	/** Number of HQ permits currently used */
+	/** Number of permits currently utilized on the planet */
 	usedPermits?: number;
-	/** Total number of HQ permits available to the player */
+	/** Maximum permits available on the planet */
 	totalPermits?: number;
+	/** Optional planetary environmental telemetry for extra construction materials */
+	planetTelemetry?: {
+		temperature?: number | null;
+		gravity?: number | null;
+		pressure?: number | null;
+		surface?: boolean | null;
+	} | null;
+	/** Optional lookup for exact material weight & volume */
+	getMatProps?: (ticker: string) => { weight: number; volume: number };
 }
 
+/**
+ * Data structure returned by the useBaseManagerData hook.
+ */
 export interface BaseManagerApiResponse {
-	/** Array of all cx prices for materials */
-	cxPrices: MaterialPrice[];
-	/** Array of all corporation prices for materials */
-	corpPrices: MaterialPrice[];
-}
-
-interface MaterialPrice {
-	ticker: string;
-	price: number;
+	cxPrices: { ticker: string; price: number }[];
+	corpPrices: { ticker: string; price: number }[];
 }

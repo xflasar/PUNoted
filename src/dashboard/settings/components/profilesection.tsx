@@ -14,11 +14,14 @@ const ProfileSection: React.FC<{
 		initialSettings.displayName || "",
 	);
 	const [fioApiKey, setFioApiKey] = useState(initialSettings.fioApiKey || "");
+	const [prunplannerApiKey, setPrunplannerApiKey] = useState(
+		initialSettings.prunplannerApiKey || "",
+	);
 	const [loading, setLoading] = useState(false);
 
 	const handleSave = async () => {
 		setLoading(true);
-		await onSave({ displayName, fioApiKey });
+		await onSave({ displayName, fioApiKey, prunplannerApiKey });
 		setLoading(false);
 	};
 
@@ -73,6 +76,23 @@ const ProfileSection: React.FC<{
 						variant="outlined"
 						size="small"
 						placeholder="Optional"
+						sx={{ flex: "1 1 150px" }}
+						InputProps={{
+							style: { fontSize: "0.85rem" },
+							startAdornment: (
+								<Key color="action" sx={{ mr: 1, fontSize: 14 }} />
+							),
+						}}
+						InputLabelProps={{ style: { fontSize: "0.85rem" } }}
+					/>
+					<TextField
+						label="PRUNplanner API Key"
+						type="password"
+						value={prunplannerApiKey}
+						onChange={(e) => setPrunplannerApiKey(e.target.value)}
+						variant="outlined"
+						size="small"
+						placeholder="Optional (Api-Key)"
 						sx={{ flex: "1 1 150px" }}
 						InputProps={{
 							style: { fontSize: "0.85rem" },

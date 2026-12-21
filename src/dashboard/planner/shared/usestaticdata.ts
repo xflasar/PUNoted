@@ -3,7 +3,6 @@ import { useState, useEffect, useCallback } from "react";
 import type { StaticData } from "../types";
 
 const CACHE_KEY = "pu_static_data_cache";
-// Make sure this matches your backend port!
 
 export const useStaticData = () => {
 	const [staticData, setStaticData] = useState<StaticData | null>(null);
@@ -15,13 +14,12 @@ export const useStaticData = () => {
 		setStaticDataError(null);
 
 		try {
-			// 1. Fetch Buildings (The one you actually built!)
+			// Fetch buildings catalog from backend
 			const buildingsRes = await fetch(`${API_BASE_URL}internal/buildings/`);
 			if (!buildingsRes.ok) throw new Error("Failed to fetch buildings.");
 			const buildings = await buildingsRes.json();
 
-			// 2. STUB the missing endpoints for now so the app doesn't crash
-			// (Replace these with actual fetch calls once you build their routers)
+			// Fetch materials catalog and recipes from backend
 			const materialsRes = await fetch(`${API_BASE_URL}internal/materials/`);
 			if (!materialsRes.ok) throw new Error("Failed to fetch materials.");
 			const materials = await materialsRes.json();
@@ -35,7 +33,7 @@ export const useStaticData = () => {
 				needs,
 			};
 
-			// 3. Save to LocalStorage
+			// Persist fetched static data to localStorage as an offline fallback
 			localStorage.setItem(
 				CACHE_KEY,
 				JSON.stringify({

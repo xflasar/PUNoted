@@ -3,7 +3,9 @@ import {
 	FACTION_BONUSES,
 	LUXURY_MULTIPLIERS,
 	WORKER_NEEDS,
+	WORKER_CONSUMPTION_PER_100,
 	PERMIT_AREAS,
+	STORAGE_BUILDING_CAPACITIES,
 } from "./constants";
 import type { EngineParams, EfficiencyBreakdown } from "./types";
 
@@ -67,6 +69,8 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 		faction = "no faction",
 		usedPermits = 1,
 		totalPermits = 1,
+		planetTelemetry = null,
+		getMatProps,
 	} = params;
 
 	const permitArea = PERMIT_AREAS[Number(activeData.permitLevel)] || 500;
@@ -126,33 +130,86 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 						(workforce[normalizeWorker(w)].supply +=
 							Number((b.supply as any)[w]) * amount),
 				);
-			if (b.storageWeight) storageMaxWeight += Number(b.storageWeight) * amount;
-			if (b.storageVolume) storageMaxVolume += Number(b.storageVolume) * amount;
+			const cap = STORAGE_BUILDING_CAPACITIES[String(b.ticker || "").toUpperCase()];
+			const addW = cap?.weight ?? Number(b.storageWeight) ?? 0;
+			const addV = cap?.volume ?? Number(b.storageVolume) ?? 0;
+			if (addW > 0) storageMaxWeight += addW * amount;
+			if (addV > 0) storageMaxVolume += addV * amount;
 		}
 	});
+
+	// Add planetary environment construction materials (MCG/AEF/INS/TSH/SEA/HSE/MGC/BL) when planet telemetry is present
+	const totalBuildingsPlaced =
+		(activeData.platforms || []).reduce(
+			(acc: number, p: any) => acc + (Number(p.amount) || 1),
+			0,
+		) +
+		(activeData.infrastructure || []).reduce(
+			(acc: number, i: any) => acc + (Number(i.amount) || 1),
+			0,
+		);
+	if (planetTelemetry && totalBuildingsPlaced > 0) {
+		const buildingStructures = totalBuildingsPlaced + 1; // +1 for Core Module (CM)
+		if (planetTelemetry.surface === false) {
+			buildMaterials.AEF =
+				(buildMaterials.AEF || 0) + Math.ceil(usedArea / 3);
+		} else {
+			buildMaterials.MCG = (buildMaterials.MCG || 0) + usedArea * 4;
+		}
+		if (
+			planetTelemetry.temperature !== null &&
+			planetTelemetry.temperature !== undefined
+		) {
+			if (planetTelemetry.temperature < -25) {
+				buildMaterials.INS = (buildMaterials.INS || 0) + usedArea * 10;
+			} else if (planetTelemetry.temperature > 75) {
+				buildMaterials.TSH = (buildMaterials.TSH || 0) + buildingStructures;
+			}
+		}
+		if (
+			planetTelemetry.pressure !== null &&
+			planetTelemetry.pressure !== undefined
+		) {
+			if (planetTelemetry.pressure < 0.25) {
+				buildMaterials.SEA = (buildMaterials.SEA || 0) + usedArea;
+			} else if (planetTelemetry.pressure > 2.0) {
+				buildMaterials.HSE = (buildMaterials.HSE || 0) + buildingStructures;
+			}
+		}
+		if (
+			planetTelemetry.gravity !== null &&
+			planetTelemetry.gravity !== undefined
+		) {
+			if (planetTelemetry.gravity < 0.25) {
+				buildMaterials.MGC = (buildMaterials.MGC || 0) + buildingStructures;
+			} else if (planetTelemetry.gravity > 2.5) {
+				buildMaterials.BL = (buildMaterials.BL || 0) + buildingStructures;
+			}
+		}
+	}
 
 	// Calculate total capital expenditure based on current material prices
 	Object.entries(buildMaterials).forEach(
 		([ticker, amt]) => (totalCapEx += amt * getPrice(ticker)),
 	);
 
-	// Determine workforce efficiency based on satisfied luxuries
+	// Determine workforce efficiency based on housing coverage and satisfied luxuries
 	Object.keys(workforce).forEach((w) => {
-		workforce[w].open = Math.max(0, workforce[w].supply - workforce[w].demand);
+		const wf = workforce[w];
+		wf.open = Math.max(0, wf.supply - wf.demand);
 		const needs = WORKER_NEEDS[w];
-		if (!needs) {
-			workforce[w].efficiency = 100;
-			return;
+		let luxMult = 1.0;
+		if (needs) {
+			let activeLux = 0;
+			needs.luxuries.forEach((l) => {
+				if (activeNeeds[w]?.[l]) activeLux++;
+			});
+			const multiplierTable = LUXURY_MULTIPLIERS[needs.luxuries.length];
+			luxMult = multiplierTable ? multiplierTable[activeLux] : 1.0;
 		}
-
-		let activeLux = 0;
-		needs.luxuries.forEach((l) => {
-			if (activeNeeds[w]?.[l]) activeLux++;
-		});
-		const multiplierTable = LUXURY_MULTIPLIERS[needs.luxuries.length];
-		workforce[w].efficiency = multiplierTable
-			? multiplierTable[activeLux] * 100
-			: 100;
+		const housingCoverage =
+			wf.demand > 0 ? Math.min(1, wf.supply / wf.demand) : 1.0;
+		wf.efficiency = luxMult * housingCoverage * 100;
 	});
 
 	const materialIO: Record<string, any> = {};
@@ -174,18 +231,22 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 		let buildingWorkforceEff = 100;
 		if (bInfo?.workers) {
 			Object.keys(bInfo.workers).forEach((w) => {
-				const eff = workforce[normalizeWorker(w)]?.efficiency || 100;
+				const eff = workforce[normalizeWorker(w)]?.efficiency ?? 100;
 				if (eff < buildingWorkforceEff) buildingWorkforceEff = eff; // Bottlenecked by lowest efficiency worker
 			});
 		}
 
-		const bCategoryLower = String(bCategory).toLowerCase().trim();
+		const bCategoryLower = String(bCategory)
+			.toLowerCase()
+			.replace(/_/g, " ")
+			.trim();
 		const activeCogcLower = activeCogc
-			? String(activeCogc).toLowerCase().trim()
+			? String(activeCogc).toLowerCase().replace(/_/g, " ").trim()
 			: "";
 
 		const expCategoryKey = Object.keys(experts).find(
-			(k) => String(k).toLowerCase().trim() === bCategoryLower,
+			(k) =>
+				String(k).toLowerCase().replace(/_/g, " ").trim() === bCategoryLower,
 		);
 		const expCount = expCategoryKey ? experts[expCategoryKey] : 0;
 		const expertBonus = EXPERT_BONUS[expCount] || 0;
@@ -218,7 +279,21 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 		// Adjust recipe durations based on calculated platform efficiency
 		const bRecipes = (p.activeRecipes || [])
 			.map((id: string) => {
-				const baseRecipe = activeRecipes.find((r) => r.id === id);
+				let baseRecipe = activeRecipes.find((r) => r.id === id);
+				// Remap synthetic DB extraction IDs ("ext-TIO") -> planet-specific "PLANET-EXT-EXT-TIO" for BaseManager!
+				if (!baseRecipe && typeof id === "string" && id.toLowerCase().startsWith("ext-")) {
+					const rawTkr = id.slice(4).trim().toUpperCase();
+					const bTicker = String(p.buildingTicker || "").trim().toUpperCase();
+					baseRecipe =
+						activeRecipes.find(
+							(r) =>
+								r.id === `PLANET-EXT-${bTicker}-${rawTkr}` ||
+								(String(r.id || "").startsWith("PLANET-EXT-") &&
+									String(r.madeIn || "").toUpperCase() === bTicker &&
+									Array.isArray(r.outputs) &&
+									r.outputs.some((o: any) => String(o?.ticker || "").toUpperCase() === rawTkr)),
+						) || undefined;
+				}
 				if (!baseRecipe) return null;
 				return {
 					...baseRecipe,
@@ -267,23 +342,58 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 		}
 	});
 
+	// Add daily workforce consumables (essentials + enabled luxuries) per 100 staffed workers
+	Object.entries(workforce).forEach(([w, wfData]: [string, any]) => {
+		const activeWorkers = Math.min(
+			Number(wfData.demand) || 0,
+			Number(wfData.supply) || 0,
+		);
+		if (activeWorkers <= 0) return;
+		const scale = activeWorkers / 100;
+		const rates = WORKER_CONSUMPTION_PER_100[w] || {};
+		const needs = WORKER_NEEDS[w];
+		if (!needs) return;
+
+		needs.essentials.forEach((ticker) => {
+			const amt = (rates[ticker] || 0) * scale;
+			if (amt <= 0) return;
+			if (!materialIO[ticker]) materialIO[ticker] = { prod: 0, cons: 0, delta: 0 };
+			materialIO[ticker].cons += amt;
+			materialIO[ticker].delta -= amt;
+		});
+
+		needs.luxuries.forEach((ticker) => {
+			if (!activeNeeds[w]?.[ticker]) return;
+			const amt = (rates[ticker] || 0) * scale;
+			if (amt <= 0) return;
+			if (!materialIO[ticker]) materialIO[ticker] = { prod: 0, cons: 0, delta: 0 };
+			materialIO[ticker].cons += amt;
+			materialIO[ticker].delta -= amt;
+		});
+	});
+
 	// Calculate aggregated profit and freight volumes
-	let totalDailyProfit = 0,
+	let grossDailyProfit = 0,
 		totalWeightImport = 0,
 		totalWeightExport = 0,
 		totalVolumeImport = 0,
 		totalVolumeExport = 0;
 	Object.entries(materialIO).forEach(([ticker, m]) => {
-		const delta = Number(m.delta) * 0.5; // Approximation factor for weight/volume (can be refined)
-		totalDailyProfit += Number(m.delta) * getPrice(ticker);
-		if (delta < 0) {
-			totalWeightImport += Math.abs(delta);
-			totalVolumeImport += Math.abs(delta);
+		const rawDelta = Number(m.delta);
+		const matProps = getMatProps ? getMatProps(ticker) : { weight: 0.5, volume: 0.5 };
+		const weightUnit = Number(matProps?.weight) || 0.5;
+		const volumeUnit = Number(matProps?.volume) || 0.5;
+		grossDailyProfit += rawDelta * getPrice(ticker);
+		if (rawDelta < 0) {
+			totalWeightImport += Math.abs(rawDelta) * weightUnit;
+			totalVolumeImport += Math.abs(rawDelta) * volumeUnit;
 		} else {
-			totalWeightExport += delta;
-			totalVolumeExport += delta;
+			totalWeightExport += rawDelta * weightUnit;
+			totalVolumeExport += rawDelta * volumeUnit;
 		}
 	});
+	const dailyRepairCost = totalCapEx > 0 ? totalCapEx / 180 : 0;
+	const totalDailyProfit = grossDailyProfit - dailyRepairCost;
 
 	const allUniqueMaterials = Array.from(
 		new Set([...Object.keys(materialIO), ...Object.keys(buildMaterials)]),
@@ -295,6 +405,8 @@ export const calculateBaseMetrics = (params: EngineParams) => {
 		storageMaxWeight,
 		storageMaxVolume,
 		totalCapEx,
+		dailyRepairCost,
+		grossDailyProfit,
 		workforce,
 		materialIO,
 		platformEfficiencies,

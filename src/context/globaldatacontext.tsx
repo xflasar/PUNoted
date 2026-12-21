@@ -25,6 +25,8 @@ import type {
 	GroupedWorkforceData,
 } from "../dashboard/production/types";
 import type { FinancialPayload } from "../dashboard/financial/types/finances";
+import type { PlannerBootstrap } from "../dashboard/planner/types";
+import { fetchPlannerBootstrap as fetchPlannerBootstrapApi } from "../dashboard/planner/api";
 import { ConsoleWrapper } from "../landingpage/styles";
 import { useShipArrivalNotifier } from "../components/common/starmap/hooks/useshiparrivalnotifier";
 
@@ -110,6 +112,9 @@ interface GlobalDataContextState {
 		countryId?: string | null;
 	};
 	refreshUserProfile: () => Promise<void>;
+	plannerBootstrap: PlannerBootstrap | null;
+	isPlannerLoading: boolean;
+	refreshPlannerBootstrap: () => Promise<PlannerBootstrap | null>;
 	handleLoginSuccess: () => void;
 	handleLogout: () => void;
 }
@@ -241,6 +246,9 @@ export const GlobalDataProvider: React.FC<{ children: ReactNode }> = ({
 	);
 	const [isFinancialLoading, setIsFinancialLoading] = useState<boolean>(false);
 	const [apiStatus, setApiStatus] = useState<"online" | "offline">("online");
+	const [plannerBootstrap, setPlannerBootstrap] =
+		useState<PlannerBootstrap | null>(null);
+	const [isPlannerLoading, setIsPlannerLoading] = useState<boolean>(false);
 
 	// --- IndexedDB ---
 	const getCachedData = useCallback(
@@ -444,6 +452,7 @@ export const GlobalDataProvider: React.FC<{ children: ReactNode }> = ({
 		setFinancialData(null);
 		setLoansData([]);
 		setCustomPrices({});
+		setPlannerBootstrap(null);
 	}, []);
 
 	// --- REST Methods ---
@@ -782,6 +791,20 @@ export const GlobalDataProvider: React.FC<{ children: ReactNode }> = ({
 		await fetchMapData();
 	}, [deleteCachedData, fetchMapData]);
 
+	const refreshPlannerBootstrap = useCallback(async (): Promise<PlannerBootstrap | null> => {
+		setIsPlannerLoading(true);
+		try {
+			const data = await fetchPlannerBootstrapApi();
+			setPlannerBootstrap(data);
+			return data;
+		} catch (error) {
+			console.warn("Failed to fetch planner bootstrap:", error);
+			return null;
+		} finally {
+			setIsPlannerLoading(false);
+		}
+	}, []);
+
 	const fetchDashboard = useCallback(
 		(partialFilters: Partial<DashboardFilter> = {}) => {
 			setIsLoading(true);
@@ -813,6 +836,7 @@ export const GlobalDataProvider: React.FC<{ children: ReactNode }> = ({
 		fetchLoansData();
 		fetchShipBlueprints();
 		fetchCorporationData();
+		refreshPlannerBootstrap();
 	}, [
 		isLoggedIn,
 		refreshUserProfile,
@@ -825,6 +849,7 @@ export const GlobalDataProvider: React.FC<{ children: ReactNode }> = ({
 		fetchCorpPrices,
 		fetchShipBlueprints,
 		fetchCorporationData,
+		refreshPlannerBootstrap,
 	]);
 
 	// --- STABLE WEBSOCKET LISTENER WITH THROTTLED MARKET BATCHING ---
@@ -1397,6 +1422,9 @@ export const GlobalDataProvider: React.FC<{ children: ReactNode }> = ({
 			isLoggedIn,
 			userMetadata,
 			refreshUserProfile,
+			plannerBootstrap,
+			isPlannerLoading,
+			refreshPlannerBootstrap,
 			handleLoginSuccess,
 			handleLogout,
 		}),
@@ -1446,6 +1474,9 @@ export const GlobalDataProvider: React.FC<{ children: ReactNode }> = ({
 			isLoggedIn,
 			userMetadata,
 			refreshUserProfile,
+			plannerBootstrap,
+			isPlannerLoading,
+			refreshPlannerBootstrap,
 			handleLoginSuccess,
 			handleLogout,
 		],
@@ -1522,6 +1553,9 @@ export const useGlobalData = (): GlobalDataContextState => {
 			refreshShipBlueprints: async () => {},
 			userSites: [],
 			refreshUserSites: async () => {},
+			plannerBootstrap: null,
+			isPlannerLoading: false,
+			refreshPlannerBootstrap: async () => null,
 		};
 	}
 

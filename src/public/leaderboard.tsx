@@ -787,10 +787,10 @@ export const ProductionLeaderboard: React.FC = () => {
 													dot={
 														isHovered
 															? {
-																	r: 4,
-																	fill: theme.palette.background.default,
-																	strokeWidth: 2,
-																}
+																r: 4,
+																fill: theme.palette.background.default,
+																strokeWidth: 2,
+															}
 															: false
 													}
 													activeDot={

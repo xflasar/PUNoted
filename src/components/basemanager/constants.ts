@@ -43,31 +43,68 @@ export const WORKER_NEEDS: Record<
 	string,
 	{ essentials: string[]; luxuries: string[] }
 > = {
-	Pioneer: { essentials: ["RAT", "DW", "O2"], luxuries: [] },
-	Settler: { essentials: ["RAT", "DW", "O2"], luxuries: ["REP"] },
-	Technician: { essentials: ["RAT", "DW", "O2"], luxuries: ["REP", "COF"] },
-	Engineer: { essentials: ["RAT", "DW", "O2"], luxuries: ["REP", "COF", "SN"] },
+	Pioneer: { essentials: ["RAT", "DW", "OVE"], luxuries: ["PWO", "COF"] },
+	Settler: {
+		essentials: ["RAT", "DW", "EXO", "PT"],
+		luxuries: ["REP", "KOM"],
+	},
+	Technician: {
+		essentials: ["RAT", "DW", "MED", "HMS", "SCN"],
+		luxuries: ["ALE", "SC"],
+	},
+	Engineer: {
+		essentials: ["MED", "FIM", "DW", "VG", "GIN"],
+		luxuries: ["WIN", "NST"],
+	},
 	Scientist: {
-		essentials: ["RAT", "DW", "O2"],
-		luxuries: ["REP", "COF", "SN", "SC"],
+		essentials: ["MED", "MEA", "DW", "LC", "WS"],
+		luxuries: ["NST", "VOD"],
+	},
+};
+
+/** Real Prosperous Universe daily consumption per 100 workers */
+export const WORKER_CONSUMPTION_PER_100: Record<
+	string,
+	Record<string, number>
+> = {
+	Pioneer: { RAT: 4, DW: 4, OVE: 0.5, PWO: 0.2, COF: 0.5 },
+	Settler: { RAT: 6, DW: 5, EXO: 0.5, PT: 0.5, REP: 0.2, KOM: 1.0 },
+	Technician: {
+		RAT: 7,
+		DW: 7.5,
+		MED: 0.5,
+		HMS: 0.5,
+		SCN: 0.1,
+		ALE: 1.0,
+		SC: 0.1,
+	},
+	Engineer: { MED: 0.5, FIM: 7, DW: 7.5, VG: 0.2, GIN: 1.0, WIN: 1.0, NST: 0.1 },
+	Scientist: {
+		MED: 0.5,
+		MEA: 7,
+		DW: 10,
+		LC: 0.2,
+		WS: 0.1,
+		NST: 0.1,
+		VOD: 1.0,
 	},
 };
 
 export const FALLBACK_NEEDS: Record<
 	string,
 	{ essentials: string[]; luxuries: string[] }
-> = {
-	Pioneer: { essentials: ["RAT", "DW", "O2"], luxuries: [] },
-	Settler: { essentials: ["RAT", "DW", "O2"], luxuries: ["REP"] },
-	Technician: { essentials: ["RAT", "DW", "O2"], luxuries: ["REP", "COF"] },
-	Engineer: { essentials: ["RAT", "DW", "O2"], luxuries: ["REP", "COF", "SN"] },
-	Scientist: {
-		essentials: ["RAT", "DW", "O2"],
-		luxuries: ["REP", "COF", "SN", "SC"],
-	},
-};
+> = WORKER_NEEDS;
 
 export const PERMIT_AREAS: Record<number, number> = { 1: 500, 2: 750, 3: 1000 };
+
+/** Official Prosperous Universe storage building capacities (weight tonnes, volume m³). */
+export const STORAGE_BUILDING_CAPACITIES: Record<string, { weight: number; volume: number }> = {
+	STA: { weight: 2500, volume: 2500 },
+	STO: { weight: 5000, volume: 5000 },
+	STV: { weight: 2500, volume: 7500 },
+	STW: { weight: 7500, volume: 2500 },
+	STE: { weight: 10000, volume: 10000 },
+};
 
 export const FALLBACK_PRICES: Record<string, { market: number; corp: number }> =
 	{
@@ -178,8 +215,8 @@ export const FALLBACK_BUILDINGS = [
 		type: "infrastructure",
 		area: 100,
 		buildReq: [{ ticker: "BSE", amount: 15 }],
-		storageWeight: 1000,
-		storageVolume: 1000,
+		storageWeight: 5000,
+		storageVolume: 5000,
 	},
 	{
 		ticker: "STA",
@@ -191,8 +228,8 @@ export const FALLBACK_BUILDINGS = [
 			{ ticker: "BDE", amount: 3 },
 			{ ticker: "BSE", amount: 1 },
 		],
-		storageWeight: 500,
-		storageVolume: 500,
+		storageWeight: 2500,
+		storageVolume: 2500,
 	},
 ] as any[];
 

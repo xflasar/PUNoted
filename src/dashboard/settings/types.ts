@@ -9,6 +9,7 @@ export interface UserSettings {
 	isVerified: boolean;
 	isSynchronized: boolean;
 	fioApiKey?: string;
+	prunplannerApiKey?: string;
 }
 
 // Global Settings Structure

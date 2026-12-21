@@ -28,6 +28,7 @@ import { fetchClient } from "./utils/apiclient";
 import FinancialOverview from "./dashboard/financial/financialoverview";
 import { API_BASE_URL } from "./config/api";
 import { BasePlanner } from "./dashboard/planner/baseplanner";
+import { PublicSectorView } from "./public/publicsectorview";
 import ContractsPage from "./dashboard/contracts/contracts";
 import BankingPage from "./dashboard/banking/banking";
 import ShippingRoutesPage from "./dashboard/ship_routes/shippingroutespage";
@@ -276,7 +277,9 @@ function App() {
 						<Route path="/galaxy-map" element={<GalaxyMap />} />
 
 						<Route path="/cx" element={<CX />} />
+						<Route path="/base-planner/:planId" element={<BasePlanner />} />
 						<Route path="/planner/:planId" element={<BasePlanner />} />
+						<Route path="/share/sector/:token" element={<PublicSectorView />} />
 						<Route
 							path="/shipment/:trackingId"
 							element={<PublicShipmentPage />}
@@ -301,11 +304,15 @@ function App() {
 								/>
 								<Route path="/dashboard/governance" element={<Governance />} />
 								<Route path="/dashboard/cx" element={<CXDashboard />} />
-								<Route
-									path="/dashboard/cooperation"
-									element={<>Cooperation (WIP)</>}
-								/>
 								<Route path="/dashboard/sites" element={<SitesPage />} />
+								<Route
+									path="/dashboard/base-planner"
+									element={<BasePlanner />}
+								/>
+								<Route
+									path="/dashboard/base-planner/:planId"
+									element={<BasePlanner />}
+								/>
 								<Route path="/dashboard/planner" element={<BasePlanner />} />
 								<Route
 									path="/dashboard/planner/:planId"
