@@ -3494,9 +3494,7 @@ export const BasePlanner: React.FC = () => {
 			planetById={planetById}
 			distancesBySystem={distancesBySystem}
 			planMetricsMap={empireAnalytics.planMetricsMap}
-			onOpenPlan={(id) =>
-				navigate(`/dashboard/base-planner/${id}?share=false`)
-			}
+			onOpenPlan={(id) => navigate(`/dashboard/base-planner/${id}?share=false`)}
 			onCreatePlan={() => setCreatePlanOpen(true)}
 			onSharePlan={(plan) =>
 				setShareModal({ open: true, mode: "plan", target: plan })
@@ -4144,7 +4142,9 @@ export const BasePlanner: React.FC = () => {
 								refreshPlannerBootstrap={refreshPlannerBootstrap}
 								setToast={setToast}
 								setGuideSourcingBySector={setGuideSourcingBySector}
-								setGuideRecipeOverridesBySector={setGuideRecipeOverridesBySector}
+								setGuideRecipeOverridesBySector={
+									setGuideRecipeOverridesBySector
+								}
 								activeBuildings={activeBuildings}
 								activeRecipes={activeRecipes}
 								empireGetPrice={empireGetPrice}
@@ -4347,7 +4347,8 @@ export const BasePlanner: React.FC = () => {
 							allGuideGroups: rankedPlanetModal.allGuideGroups,
 							expertLevel: rankedPlanetModal.expertLevel,
 							label: `${rankedPlanetModal.group.building} (${rankedPlanetModal.group.expertise})${adaptedPayload.mixedSuggestions.length > 0 ? " + Adapted Mix" : ""}`,
-							plannedByBuildingTicker: rankedPlanetModal.plannedByBuildingTicker,
+							plannedByBuildingTicker:
+								rankedPlanetModal.plannedByBuildingTicker,
 							plannedOutputTickers: rankedPlanetModal.plannedOutputTickers,
 							buyCxTickers: rankedPlanetModal.buyCxTickers,
 							fixedPayload: adaptedPayload,
