@@ -1657,9 +1657,10 @@ export function buildEmpireChainGraph(
 			}
 
 			if (rem > EPS && !hideCxBuys) {
-				const explicitlyCxBuy = inputSourcingRules[ticker] === "cx_buy";
+				// Default unmatched deficits (including workforce inputs) to CX Buy unless explicitly set to "produce"
+				const useCxBuy = inputSourcingRules[ticker] !== "produce";
 				const pct = (rem / absDef) * 100;
-				if (explicitlyCxBuy) {
+				if (useCxBuy) {
 					const pools = remCxBuyPools[ticker];
 					const ex = pools && pools.length > 0 ? pools[0].exchange : defaultCx;
 					const cxId = ensureCxNode(ex, "BUY");

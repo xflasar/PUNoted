@@ -26,6 +26,7 @@ dist-ssr
 *.sln
 *.sw?
 .history
+*.code-workspace
 
 # Local preview images and backup files
 public/cosm_corp_preview.png

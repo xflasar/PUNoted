@@ -6012,9 +6012,16 @@ export const BasePlanner: React.FC = () => {
 																	}}
 																>
 																	{ss.sector.name} ({secPlans.length}
-																	{(ss.lockedPlans?.length || 0) > 0
-																		? `+${ss.lockedPlans!.length}🔒`
-																		: ""}
+																	{(() => {
+																		const visibleIds = new Set(secPlans.map((p) => p.id));
+																		const lockedCount = (ss.lockedPlans || []).filter(
+																			(lp) =>
+																				!visibleIds.has(
+																					String(lp.id || "").replace(/^locked:/, ""),
+																				),
+																		).length;
+																		return lockedCount > 0 ? `+${lockedCount}🔒` : "";
+																	})()}
 																	)
 																</Typography>
 															</Stack>
@@ -6315,7 +6322,16 @@ export const BasePlanner: React.FC = () => {
 																				);
 																			});
 																		})()}
-																		{(ss.lockedPlans || []).map((lp) => (
+																		{(ss.lockedPlans || [])
+																			.filter(
+																				(lp) =>
+																					!secPlans.some(
+																						(p) =>
+																							p.id ===
+																							String(lp.id || "").replace(/^locked:/, ""),
+																					),
+																			)
+																			.map((lp) => (
 																			<Box
 																				key={`locked-${lp.id}`}
 																				sx={{
@@ -7533,9 +7549,19 @@ export const BasePlanner: React.FC = () => {
 											empireGetPrice,
 										);
 										// Read-only stub nodes for teammate plans the viewer cannot open (name, owner, and multiplier only)
+										const realPlanIdSet = new Set(
+											sharedRealPlans.map((p) => p.id),
+										);
 										const lockedStubEvals = (
 											focusedShared.lockedPlans || []
-										).map((st) => ({
+										)
+											.filter(
+												(st) =>
+													!realPlanIdSet.has(
+														String(st.id || "").replace(/^locked:/, ""),
+													),
+											)
+											.map((st) => ({
 											plan: {
 												id: st.id,
 												empire_id: focusedShared.empire_id,
@@ -8696,9 +8722,35 @@ export const BasePlanner: React.FC = () => {
 																		? (id: string) => {
 																				const prev = ((inlineSec as any)
 																					.coopAssignments || []) as any[];
+																				const removed = prev.find(
+																					(x) => x.id === id,
+																				);
 																				const nextList = prev.filter(
 																					(x) => x.id !== id,
 																				);
+																				const removedPlanId = removed?.planId
+																					? String(removed.planId)
+																					: "";
+																				const stillReferenced =
+																					Boolean(removedPlanId) &&
+																					nextList.some(
+																						(x) =>
+																							String(x?.planId || "") ===
+																							removedPlanId,
+																					);
+																				const nextPlanSectors = {
+																					...planSectors,
+																				};
+																				let planSectorsChanged = false;
+																				if (
+																					removedPlanId &&
+																					!stillReferenced &&
+																					nextPlanSectors[removedPlanId] ===
+																						inlineSec.id
+																				) {
+																					delete nextPlanSectors[removedPlanId];
+																					planSectorsChanged = true;
+																				}
 																				if (sharedMatch) {
 																					const managed = (
 																						plannerBootstrap?.shared_sectors ||
@@ -8728,6 +8780,9 @@ export const BasePlanner: React.FC = () => {
 																						)
 																						.catch(() => {});
 																				} else {
+																					if (planSectorsChanged) {
+																						setPlanSectors(nextPlanSectors);
+																					}
 																					setSectors((all) => {
 																						const updated = all.map((s) =>
 																							s.id === inlineSec.id
@@ -8738,9 +8793,17 @@ export const BasePlanner: React.FC = () => {
 																								: s,
 																						);
 																						if (selectedEmpire?.id) {
+																							const patch: Record<
+																								string,
+																								any
+																							> = { sectors: updated };
+																							if (planSectorsChanged) {
+																								patch.planSectors =
+																									nextPlanSectors;
+																							}
 																							void updateEmpireChainSettingsApi(
 																								selectedEmpire.id,
-																								{ sectors: updated },
+																								patch,
 																							).catch(() => {});
 																						}
 																						return updated;
