@@ -438,7 +438,7 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 			}),
 		];
 
-		// Default: RAT is missing -> triggers warning (no silent CX Buy!)
+		// When RAT is marked as "produce" (not covered internally) -> triggers warning
 		const gWarn = buildEmpireChainGraph({
 			evaluatedPlans: evaluated,
 			internalRoutes: [],
@@ -447,6 +447,7 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 			getMatProps,
 			getPrice,
 			showStorage: true,
+			inputSourcingRules: { RAT: "produce" },
 		});
 		const sellerNode = gWarn.nodes.find((n) => n.id === "base-p-sell")!;
 		expect(sellerNode.missingInputs).toHaveLength(1);
@@ -463,7 +464,7 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 		expect(cxSell.cxSellLeaderboard?.[1].ticker).toBe("MCG");
 		expect(cxSell.cxSellLeaderboard?.[1].sharePct).toBeCloseTo(20);
 
-		// Explicitly marking RAT as cx_buy clears warning and adds CX Buy node
+		// Default (unconfigured) treats RAT as CX Buy -> clears warning and adds CX Buy node
 		const gCleared = buildEmpireChainGraph({
 			evaluatedPlans: evaluated,
 			internalRoutes: [],
@@ -472,7 +473,6 @@ describe("empireChainGraph (consolidated hubs + % splits)", () => {
 			getMatProps,
 			getPrice,
 			showStorage: true,
-			inputSourcingRules: { RAT: "cx_buy" },
 		});
 		expect(gCleared.summary.missingInputBaseCount).toBe(0);
 		expect(gCleared.summary.missingInputMaterialCount).toBe(0);
