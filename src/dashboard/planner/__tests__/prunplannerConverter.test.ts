@@ -227,4 +227,37 @@ describe("prunplannerConverter", () => {
 		expect(invalid.error).toBeDefined();
 		expect(invalid.plans).toEqual([]);
 	});
+
+	it("normalizes ADVERTISING_* COGC strings on both export and import", () => {
+		const exported = toPrunplannerPlan(
+			{
+				name: "VH-331a (Live)",
+				planet_natural_id: "VH-331a",
+				planet_id: "vh-id",
+				plan_data: {
+					activeCogc: "ADVERTISING_AGRICULTURE",
+					baseData: {
+						status: "manual",
+						permitLevel: 1,
+						platforms: [],
+						infrastructure: [],
+						storage: [],
+					},
+				},
+			},
+			SAMPLE_RECIPES,
+		);
+		expect(exported.payload.plan_cogc).toBe("AGRICULTURE");
+		expect(exported.warnings).toEqual([]);
+
+		const imported = fromPrunplannerPlan(
+			{
+				...exported.payload,
+				plan_cogc: "ADVERTISING_AGRICULTURE",
+			},
+			SAMPLE_RECIPES,
+		);
+		expect(imported.planData.activeCogc).toBe("Agriculture");
+		expect(imported.warnings).toEqual([]);
+	});
 });

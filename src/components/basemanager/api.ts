@@ -16,31 +16,42 @@ export const useBaseManagerData = (cx: string = "IC1") => {
 			if (!res.ok) throw new Error("Failed to fetch base manager data.");
 			const fetchedData = await res.json();
 
-			// Transform array of objects into expected BaseManagerApiResponse
+			// Support both pivoted uppercase keys (Ticker, `${cx}-AskPrice`, ...) and legacy lowercase keys
+			const parseNum = (v: any): number => {
+				const n = Number(v);
+				return Number.isFinite(n) && n > 0 ? n : 0;
+			};
+			const rows = Array.isArray(fetchedData) ? fetchedData : [];
 			const transformedData: BaseManagerApiResponse = {
-				cxPrices: Array.isArray(fetchedData)
-					? fetchedData.map((item: any) => ({
-							ticker: item.ticker ? item.ticker.split(".")[0] : "",
-							price:
-								item.askprice !== null
-									? parseFloat(item.askprice)
-									: item.askprice_7d_avg !== null
-										? parseFloat(item.askprice_7d_avg)
-										: 0,
-						}))
-					: [],
+				cxPrices: rows
+					.map((item: any) => {
+						const rawTicker = item.Ticker ?? item.ticker ?? "";
+						const ticker = String(rawTicker).split(".")[0].trim().toUpperCase();
+						const price =
+							parseNum(item[`${cxName}-AskPrice`]) ||
+							parseNum(item[`${cxName}-Average`]) ||
+							parseNum(item[`${cxName}-7dAvg`]) ||
+							parseNum(item.askprice) ||
+							parseNum(item.askprice_7d_avg) ||
+							0;
+						return { ticker, price };
+					})
+					.filter((r) => r.ticker && r.price > 0),
 
-				corpPrices: Array.isArray(fetchedData)
-					? fetchedData.map((item: any) => ({
-							ticker: item.ticker ? item.ticker.split(".")[0] : "",
-							price:
-								item.bidprice !== null
-									? parseFloat(item.bidprice)
-									: item.bidprice_7d_avg !== null
-										? parseFloat(item.bidprice_7d_avg)
-										: 0,
-						}))
-					: [],
+				corpPrices: rows
+					.map((item: any) => {
+						const rawTicker = item.Ticker ?? item.ticker ?? "";
+						const ticker = String(rawTicker).split(".")[0].trim().toUpperCase();
+						const price =
+							parseNum(item[`${cxName}-BidPrice`]) ||
+							parseNum(item[`${cxName}-Average`]) ||
+							parseNum(item[`${cxName}-7dAvg`]) ||
+							parseNum(item.bidprice) ||
+							parseNum(item.bidprice_7d_avg) ||
+							0;
+						return { ticker, price };
+					})
+					.filter((r) => r.ticker && r.price > 0),
 			};
 
 			setData(transformedData);

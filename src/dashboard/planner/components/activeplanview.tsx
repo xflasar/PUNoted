@@ -82,6 +82,8 @@ export interface ActivePlanViewProps {
 	isSaving: boolean;
 	isShareParamTrue: boolean;
 	liveBaselineData: any;
+	materialPricingRules?: Record<string, any>;
+	onUpdateMaterialPricingRule?: (ticker: string, rule: any | null) => void;
 	liveNeedsMode: "auto" | "manual";
 	loadPlan: () => Promise<void>;
 	localResetNonce: number;
@@ -160,6 +162,8 @@ export const ActivePlanView: React.FC<ActivePlanViewProps> = ({
 	isSaving,
 	isShareParamTrue,
 	liveBaselineData,
+	materialPricingRules = {},
+	onUpdateMaterialPricingRule,
 	liveNeedsMode,
 	loadPlan,
 	localResetNonce,
@@ -562,6 +566,8 @@ export const ActivePlanView: React.FC<ActivePlanViewProps> = ({
 						planVersion={activePlan.version}
 						planKey={`${activePlan.id}:${localResetNonce}:${liveNeedsMode}`}
 						liveBaselineData={liveBaselineData}
+						materialPricingRules={materialPricingRules}
+						onUpdateMaterialPricingRule={onUpdateMaterialPricingRule}
 						lastSavedAt={activePlan.updated_at}
 						isDirty={isDirty}
 						isSaving={isSaving}

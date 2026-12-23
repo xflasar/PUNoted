@@ -159,6 +159,7 @@ import {
 import { EXPERT_BONUS } from "../../components/basemanager/constants";
 import { EmpireMarketTab } from "./components/empiremarkettab";
 import { EmpireHqPricingTab } from "./components/empirehqpricingtab";
+import { PricingPresetsManager } from "./components/pricingpresetsmanager";
 import {
 	EMPIRE_TOUR_STORAGE_KEY,
 	EmpirePlannerTour,
@@ -191,14 +192,21 @@ import { PlannerSidebar } from "./components/plannersidebar";
 import { EmpireKpiBar } from "./components/empirekpibar";
 import { InlineChainGuideTab } from "./components/inlinechainguidetab";
 import { SectorGuideDialog } from "./components/sectorguidedialog";
+import {
+	resolveChannelSplit,
+	resolveEffectivePrice,
+	resolvePlanMaterialRule,
+} from "./materialPricing";
 import type {
 	BasePlanRecord,
 	EmpireRecord,
 	EmpireSector,
 	GuideCoopAssignment,
+	MaterialPricingRule,
 	PlanDataPayload,
 	PlannerPlanet,
 	PlannerPlanetsCatalog,
+	PricingPreset,
 	SectorTransferRule,
 } from "./types";
 
@@ -454,6 +462,55 @@ export const BasePlanner: React.FC = () => {
 			{ mode: "auto" | "fixed"; cxPct: number; contractPct: number }
 		>
 	>({});
+	const [materialPricingRules, setMaterialPricingRules] = useState<
+		Record<string, MaterialPricingRule>
+	>({});
+	const [pricingPresets, setPricingPresets] = useState<PricingPreset[]>([]);
+	const [activePricingPresetId, setActivePricingPresetId] = useState<
+		string | null
+	>(null);
+	const [hqLayout, setHqLayout] = useState<{
+		hqCollapsed: boolean;
+		presetsCollapsed: boolean;
+		focused: "hq" | "presets" | null;
+	}>(() => {
+		try {
+			const raw = localStorage.getItem("punoted_hq_pricing_layout_v1");
+			if (raw) {
+				const parsed = JSON.parse(raw);
+				return {
+					hqCollapsed: Boolean(parsed.hqCollapsed),
+					presetsCollapsed: Boolean(parsed.presetsCollapsed),
+					focused:
+						parsed.focused === "hq" || parsed.focused === "presets"
+							? parsed.focused
+							: null,
+				};
+			}
+		} catch {}
+		return { hqCollapsed: false, presetsCollapsed: false, focused: null };
+	});
+	const updateHqLayout = useCallback(
+		(
+			patch: Partial<{
+				hqCollapsed: boolean;
+				presetsCollapsed: boolean;
+				focused: "hq" | "presets" | null;
+			}>,
+		) => {
+			setHqLayout((prev) => {
+				const next = { ...prev, ...patch };
+				try {
+					localStorage.setItem(
+						"punoted_hq_pricing_layout_v1",
+						JSON.stringify(next),
+					);
+				} catch {}
+				return next;
+			});
+		},
+		[],
+	);
 	const [planPriorities, setPlanPriorities] = useState<Record<string, number>>(
 		{},
 	);
@@ -624,6 +681,9 @@ export const BasePlanner: React.FC = () => {
 			string,
 			{ mode: "auto" | "fixed"; cxPct: number; contractPct: number }
 		>;
+		materialPricingRules?: Record<string, MaterialPricingRule>;
+		pricingPresets?: PricingPreset[];
+		activePricingPresetId?: string | null;
 		planPriorities?: Record<string, number>;
 		sectors?: EmpireSector[];
 		planSectors?: Record<string, string>;
@@ -654,6 +714,9 @@ export const BasePlanner: React.FC = () => {
 				setInputSourcingRules({});
 			}
 			setAllocationRules({});
+			setMaterialPricingRules({});
+			setPricingPresets([]);
+			setActivePricingPresetId(null);
 			setPlanPriorities({});
 			setSectors([]);
 			setPlanSectors({});
@@ -665,6 +728,9 @@ export const BasePlanner: React.FC = () => {
 		const cs = activeEmpireObj.chain_settings;
 		setInputSourcingRules(cs?.inputSourcingRules || {});
 		setAllocationRules(cs?.allocationRules || {});
+		setMaterialPricingRules(cs?.materialPricingRules || {});
+		setPricingPresets(cs?.pricingPresets || []);
+		setActivePricingPresetId(cs?.activePricingPresetId || null);
 		setPlanPriorities(cs?.planPriorities || {});
 		const dbSectors = cs?.sectors || [];
 		setSectors(dbSectors);
@@ -2151,12 +2217,60 @@ export const BasePlanner: React.FC = () => {
 		storageState,
 	]);
 
+	const handleUpdateMaterialPricingRule = useCallback(
+		(ticker: string, rule: MaterialPricingRule | null) => {
+			const tkr = String(ticker || "")
+				.trim()
+				.toUpperCase();
+			if (!tkr) return;
+			setMaterialPricingRules((prev) => {
+				const next = { ...prev };
+				if (!rule || rule.mode === "default") delete next[tkr];
+				else next[tkr] = rule;
+				void persistChainSettings({ materialPricingRules: next });
+				return next;
+			});
+		},
+		[persistChainSettings],
+	);
+
+	const handleSavePricingPresets = useCallback(
+		(nextPresets: PricingPreset[], nextActiveId: string | null) => {
+			setPricingPresets(nextPresets);
+			setActivePricingPresetId(nextActiveId);
+			void persistChainSettings({
+				pricingPresets: nextPresets,
+				activePricingPresetId: nextActiveId,
+			});
+		},
+		[persistChainSettings],
+	);
+
 	const empireGetPrice = useCallback(
 		(ticker: string) => {
 			const mode = selectedEmpire?.cx_settings || "market";
-			return overviewPrices[ticker]?.[mode] || 0;
+			const entry = overviewPrices[ticker];
+			const rule = resolvePlanMaterialRule({
+				ticker,
+				empireActivePresetId: activePricingPresetId,
+				empireMaterialRules: materialPricingRules,
+				presets: pricingPresets,
+			});
+			return resolveEffectivePrice({
+				ticker,
+				defaultTier: mode,
+				marketPrice: entry?.market,
+				corpPrice: entry?.corp,
+				rule,
+			});
 		},
-		[selectedEmpire, overviewPrices],
+		[
+			selectedEmpire,
+			overviewPrices,
+			materialPricingRules,
+			pricingPresets,
+			activePricingPresetId,
+		],
 	);
 
 	const empireProductionAnalysis = useMemo(
@@ -2272,6 +2386,70 @@ export const BasePlanner: React.FC = () => {
 			),
 		[empireAnalytics.evaluatedPlans, empireGetPrice],
 	);
+
+	const empireChannelSummary = useMemo(() => {
+		const defaultTier = selectedEmpire?.cx_settings || "market";
+		const sales = {
+			cxValue: 0,
+			cxVolume: 0,
+			corpValue: 0,
+			corpVolume: 0,
+			contractValue: 0,
+			contractVolume: 0,
+		};
+		const purchases = {
+			cxValue: 0,
+			cxVolume: 0,
+			corpValue: 0,
+			corpVolume: 0,
+			contractValue: 0,
+			contractVolume: 0,
+		};
+		for (const item of empireMarketAnalysis.topProfitDrivers || []) {
+			const entry = overviewPrices[item.ticker];
+			const split = resolveChannelSplit({
+				ticker: item.ticker,
+				volume: Math.max(0, item.netDelta),
+				defaultTier,
+				marketPrice: entry?.market,
+				corpPrice: entry?.corp,
+				rule: materialPricingRules[item.ticker] || null,
+			});
+			sales.cxValue += split.cx.value;
+			sales.cxVolume += split.cx.volume;
+			sales.corpValue += split.corp.value;
+			sales.corpVolume += split.corp.volume;
+			sales.contractValue += split.contract.value;
+			sales.contractVolume += split.contract.volume;
+		}
+		for (const item of empireMarketAnalysis.topCostDrivers || []) {
+			const entry = overviewPrices[item.ticker];
+			const split = resolveChannelSplit({
+				ticker: item.ticker,
+				volume: Math.abs(item.netDelta),
+				defaultTier,
+				marketPrice: entry?.market,
+				corpPrice: entry?.corp,
+				rule: materialPricingRules[item.ticker] || null,
+			});
+			purchases.cxValue += split.cx.value;
+			purchases.cxVolume += split.cx.volume;
+			purchases.corpValue += split.corp.value;
+			purchases.corpVolume += split.corp.volume;
+			purchases.contractValue += split.contract.value;
+			purchases.contractVolume += split.contract.volume;
+		}
+		const customRuleCount = Object.values(materialPricingRules).filter(
+			(r) => r && r.mode !== "default",
+		).length;
+		return { sales, purchases, customRuleCount };
+	}, [
+		empireMarketAnalysis.topProfitDrivers,
+		empireMarketAnalysis.topCostDrivers,
+		overviewPrices,
+		materialPricingRules,
+		selectedEmpire,
+	]);
 
 	// Sync Empire Faction / Permits overview controls from prevailing plans or HQ fallback
 	useEffect(() => {
@@ -3342,6 +3520,18 @@ export const BasePlanner: React.FC = () => {
 				isSaving={isSaving}
 				isShareParamTrue={isShareParamTrue}
 				liveBaselineData={liveBaselineData}
+				materialPricingRules={materialPricingRules}
+				onUpdateMaterialPricingRule={
+					canEditEmpireChainSettings
+						? handleUpdateMaterialPricingRule
+						: undefined
+				}
+				materialPricingRules={materialPricingRules}
+				onUpdateMaterialPricingRule={
+					canEditEmpireChainSettings
+						? handleUpdateMaterialPricingRule
+						: undefined
+				}
 				liveNeedsMode={liveNeedsMode}
 				loadPlan={loadPlan}
 				localResetNonce={localResetNonce}
@@ -4158,6 +4348,7 @@ export const BasePlanner: React.FC = () => {
 									cxCode={overviewCx}
 									pricingMode={selectedEmpire?.cx_settings || "market"}
 									analysis={empireMarketAnalysis}
+									channelSummary={empireChannelSummary}
 								/>
 							)}
 							{planTab === "others" && renderPlansTable(othersPlans, true)}
@@ -4190,13 +4381,98 @@ export const BasePlanner: React.FC = () => {
 								/>
 							)}
 							{planTab === "hq" && (
-								<EmpireHqPricingTab
-									cxCode={overviewCx}
-									getMatProps={getMatProps}
-									getPrice={empireGetPrice}
-									customPrices={customPrices}
-									onSaveCustomPrices={saveCustomPricesBatch}
-								/>
+								<Box
+									sx={{
+										display: "flex",
+										flexDirection: "column",
+										gap: 1.25,
+										flex: 1,
+										minHeight: 0,
+										overflow: "hidden",
+									}}
+								>
+									{hqLayout.focused !== "presets" && (
+										<EmpireHqPricingTab
+											cxCode={overviewCx}
+											getMatProps={getMatProps}
+											getPrice={empireGetPrice}
+											activePrices={overviewPrices}
+											customPrices={customPrices}
+											onSaveCustomPrices={saveCustomPricesBatch}
+											collapsed={
+												hqLayout.focused === "hq" ? false : hqLayout.hqCollapsed
+											}
+											onToggleCollapse={() =>
+												updateHqLayout({
+													hqCollapsed: !hqLayout.hqCollapsed,
+													focused: null,
+												})
+											}
+											focused={hqLayout.focused === "hq"}
+											onToggleFocus={() =>
+												updateHqLayout({
+													focused: hqLayout.focused === "hq" ? null : "hq",
+												})
+											}
+										/>
+									)}
+
+									{hqLayout.focused !== "hq" && (
+										<PricingPresetsManager
+											presets={pricingPresets}
+											activePresetId={activePricingPresetId}
+											onSavePresets={handleSavePricingPresets}
+											canEdit={canEditEmpireChainSettings}
+											availableMaterials={Array.from(
+												new Set([
+													...Object.keys(overviewPrices || {}),
+													...empireProductionAnalysis.materials.map(
+														(m) => m.ticker,
+													),
+												]),
+											).sort()}
+											activePrices={overviewPrices}
+											empires={empires.map((e) => ({
+												id: e.id,
+												label: e.name,
+												sublabel: e.role,
+											}))}
+											sectors={sectors.map((s) => ({
+												id: s.id,
+												label: s.name,
+											}))}
+											plans={empirePlans.map((p) => ({
+												id: p.id,
+												label: p.name,
+												sublabel: p.planet_natural_id || undefined,
+											}))}
+											selectedEmpireId={selectedEmpireId}
+											onToggleEmpirePreset={(empId, presetId) => {
+												if (empId === selectedEmpireId) {
+													handleSavePricingPresets(pricingPresets, presetId);
+												}
+											}}
+											collapsed={
+												hqLayout.focused === "presets"
+													? false
+													: hqLayout.presetsCollapsed
+											}
+											onToggleCollapse={() =>
+												updateHqLayout({
+													presetsCollapsed: !hqLayout.presetsCollapsed,
+													focused: null,
+												})
+											}
+											focused={hqLayout.focused === "presets"}
+											onToggleFocus={() =>
+												updateHqLayout({
+													focused:
+														hqLayout.focused === "presets" ? null : "presets",
+												})
+											}
+										/>
+									)}
+								</Box>
 							)}
 						</Box>
 					</>

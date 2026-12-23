@@ -107,6 +107,13 @@ interface GlobalDataContextState {
 		companyId?: string | null;
 		startingProfile?: string | null;
 		headquartersId?: string | null;
+		hqLevel?: number | null;
+		basePermits?: number | null;
+		usedBasePermits?: number | null;
+		additionalBasePermits?: number | null;
+		additionalProductionQueueSlots?: number | null;
+		hqPlanetId?: string | null;
+		hqSystemId?: string | null;
 		startingLocationPlanetId?: string | null;
 		startingLocationSystemId?: string | null;
 		countryId?: string | null;
@@ -359,6 +366,13 @@ export const GlobalDataProvider: React.FC<{ children: ReactNode }> = ({
 		companyId?: string | null;
 		startingProfile?: string | null;
 		headquartersId?: string | null;
+		hqLevel?: number | null;
+		basePermits?: number | null;
+		usedBasePermits?: number | null;
+		additionalBasePermits?: number | null;
+		additionalProductionQueueSlots?: number | null;
+		hqPlanetId?: string | null;
+		hqSystemId?: string | null;
 		startingLocationPlanetId?: string | null;
 		startingLocationSystemId?: string | null;
 		countryId?: string | null;
@@ -406,6 +420,24 @@ export const GlobalDataProvider: React.FC<{ children: ReactNode }> = ({
 						companyId: p.companyid ?? null,
 						startingProfile: p.startingprofile ?? null,
 						headquartersId: p.headquartersid ?? null,
+						hqLevel:
+							typeof p.headquarterslevel === "number"
+								? p.headquarterslevel
+								: null,
+						basePermits:
+							typeof p.basepermits === "number" ? p.basepermits : null,
+						usedBasePermits:
+							typeof p.usedbasepermits === "number" ? p.usedbasepermits : null,
+						additionalBasePermits:
+							typeof p.additionalbasepermits === "number"
+								? p.additionalbasepermits
+								: null,
+						additionalProductionQueueSlots:
+							typeof p.additionalproductionqueueslots === "number"
+								? p.additionalproductionqueueslots
+								: null,
+						hqPlanetId: p.hqplanetid ?? null,
+						hqSystemId: p.hqsystemid ?? null,
 						startingLocationPlanetId: p.startinglocationplanetid ?? null,
 						startingLocationSystemId: p.startinglocationsystemid ?? null,
 						countryId: p.countryid ?? null,

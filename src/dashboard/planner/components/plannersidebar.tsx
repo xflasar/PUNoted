@@ -30,6 +30,7 @@ import {
 	VisibilityOff as VisibilityOffIcon,
 } from "@mui/icons-material";
 import { respondSectorInviteApi } from "../api";
+import { formatPlanetLabel } from "../planHelpers";
 import type {
 	BasePlanRecord,
 	EmpireRecord,
@@ -781,7 +782,10 @@ export const PlannerSidebar: React.FC<PlannerSidebarProps> = ({
 																noWrap
 																sx={{ fontSize: "0.68rem", lineHeight: 1.1 }}
 															>
-																{plan.planet_natural_id || plan.planet_id}
+																{formatPlanetLabel(
+																	plan.planet_natural_id || plan.planet_id,
+																	plan.planet_name,
+																)}
 															</Typography>
 															{sectors.length > 0 &&
 																canEditEmpireChainSettings &&
@@ -1391,7 +1395,13 @@ export const PlannerSidebar: React.FC<PlannerSidebarProps> = ({
 																										color: "#f8fafc",
 																									}}
 																								>
-																									{planetKey}
+																									{formatPlanetLabel(
+																										plansOnPlanet[0]
+																											?.planet_natural_id ||
+																											planetKey,
+																										plansOnPlanet[0]
+																											?.planet_name,
+																									)}
 																								</Typography>
 																								<Typography
 																									variant="caption"
@@ -2074,7 +2084,12 @@ export const PlannerSidebar: React.FC<PlannerSidebarProps> = ({
 																									mb: 0.25,
 																								}}
 																							>
-																								{pKey} ({peers.length})
+																								{formatPlanetLabel(
+																									peers[0]?.planet_natural_id ||
+																										pKey,
+																									peers[0]?.planet_name,
+																								)}{" "}
+																								({peers.length})
 																							</Typography>
 																							<Stack spacing={0.25}>
 																								{peers.map((sp) => {
@@ -2426,7 +2441,10 @@ export const PlannerSidebar: React.FC<PlannerSidebarProps> = ({
 															noWrap
 															sx={{ fontSize: "0.68rem", display: "block" }}
 														>
-															{sp.planet_natural_id || ""}
+															{formatPlanetLabel(
+																sp.planet_natural_id,
+																sp.planet_name,
+															)}
 															{sp.owner_name ? ` · by ${sp.owner_name}` : ""}
 														</Typography>
 													</Box>

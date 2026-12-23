@@ -112,12 +112,49 @@ export interface GuideCoopAssignment {
 	note?: string;
 }
 
+export type PricingMode = "default" | "weighted" | "fixed";
+
+export interface PricingChannelSide {
+	weightUnit?: "pct" | "units";
+	cxUnit?: "pct" | "units";
+	corpUnit?: "pct" | "units";
+	contractUnit?: "pct" | "units";
+	cx?: number;
+	corp?: number;
+	contract?: number;
+	fixedPrice?: number;
+}
+
+export interface MaterialPricingRule {
+	mode: PricingMode;
+	cxPct?: number;
+	corpPct?: number;
+	contractPct?: number;
+	fixedPrice?: number;
+	weightUnit?: "pct" | "units";
+	buy?: PricingChannelSide;
+	sell?: PricingChannelSide;
+}
+
+export interface PricingPreset {
+	id: string;
+	name: string;
+	defaultTier: "market" | "corp";
+	rules: Record<string, MaterialPricingRule>;
+	updatedAt?: string;
+}
+
 export interface EmpireChainSettings {
 	inputSourcingRules: Record<string, "produce" | "cx_buy">;
 	allocationRules: Record<
 		string,
 		{ mode: "auto" | "fixed"; cxPct: number; contractPct: number }
 	>;
+	materialPricingRules?: Record<string, MaterialPricingRule>;
+	pricingPresets?: PricingPreset[];
+	activePricingPresetId?: string | null;
+	sectorPricingPresetIds?: Record<string, string>;
+	planPricingPresetIds?: Record<string, string>;
 	planPriorities: Record<string, number>;
 	sectors?: EmpireSector[];
 	/** planId -> sectorId (missing key = Unassigned / No Sector). */
@@ -154,6 +191,8 @@ export interface PlanDataPayload {
 	totalPermits: number;
 	planDefaultPricing: "market" | "corp";
 	globalMatPrices: Record<string, "market" | "corp">;
+	materialPricingRules?: Record<string, MaterialPricingRule>;
+	pricingPresetId?: string | null;
 	ioDisplayMode: "profit" | "importExport";
 	planMultiplier?: number;
 	assignedOperators?: Array<{ name: string; accountId?: string | null }>;

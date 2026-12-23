@@ -25,6 +25,18 @@ export interface OperatorEntry {
 	accountId?: string | null;
 }
 
+export function formatPlanetLabel(
+	naturalId?: string | null,
+	name?: string | null,
+): string {
+	const nat = String(naturalId || "").trim();
+	const nm = String(name || "").trim();
+	if (nm && nat && nm.toLowerCase() !== nat.toLowerCase()) {
+		return `${nm} (${nat})`;
+	}
+	return nm || nat || "";
+}
+
 export function resolveAutoActiveNeeds(
 	plan: BasePlanRecord,
 	storageState?: StorageState | null,

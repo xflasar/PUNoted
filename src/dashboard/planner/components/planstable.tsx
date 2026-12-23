@@ -23,6 +23,7 @@ import {
 	Share as ShareIcon,
 } from "@mui/icons-material";
 import { formatCurrency } from "../../../components/basemanager/helpers";
+import { formatPlanetLabel } from "../planHelpers";
 import {
 	buildPlanMetricsSummary,
 	getPlanetEnvironmentTags,
@@ -193,11 +194,10 @@ export const PlansTable: React.FC<PlansTableProps> = ({
 												fontWeight={600}
 												sx={{ whiteSpace: "nowrap" }}
 											>
-												{plan.planet_natural_id || plan.planet_id}
-												{plan.planet_name &&
-												plan.planet_name !== plan.planet_natural_id
-													? ` · ${plan.planet_name}`
-													: ""}
+												{formatPlanetLabel(
+													plan.planet_natural_id || plan.planet_id,
+													plan.planet_name,
+												)}
 											</Typography>
 											{dist && (
 												<Chip

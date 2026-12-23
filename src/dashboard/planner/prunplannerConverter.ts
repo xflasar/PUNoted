@@ -3,6 +3,7 @@ import {
 	EXPERT_CATEGORIES,
 	WORKER_NEEDS,
 } from "../../components/basemanager/constants";
+import { normalizeCogcProgram } from "./planetutils";
 import type { BasePlanRecord, PlanDataPayload } from "./types";
 
 export const VALID_INFRA_TICKERS = new Set([
@@ -334,8 +335,11 @@ export function fromPrunplannerPlan(
 		: "---";
 	let activeCogc: string | null = null;
 	if (rawCogc && rawCogc !== "---" && rawCogc !== "NONE") {
+		const normalizedCogc = normalizeCogcProgram(rawCogc);
 		if (COGC_TO_PUNOTED[rawCogc]) {
 			activeCogc = COGC_TO_PUNOTED[rawCogc];
+		} else if (normalizedCogc) {
+			activeCogc = normalizedCogc;
 		} else if (WORKFORCE_COGC_SET.has(rawCogc)) {
 			warnings.push(
 				`Workforce COGC '${rawCogc}' is not supported in PUNoted; cleared to No COGC.`,
@@ -524,8 +528,10 @@ export function toPrunplannerPlan(
 
 	let planCogc = "---";
 	if (data.activeCogc) {
-		const mapped =
-			PUNOTED_TO_COGC[String(data.activeCogc).trim().toLowerCase()];
+		const normalized = normalizeCogcProgram(data.activeCogc);
+		const mapped = normalized
+			? PUNOTED_TO_COGC[normalized.toLowerCase()]
+			: PUNOTED_TO_COGC[String(data.activeCogc).trim().toLowerCase()];
 		if (mapped) {
 			planCogc = mapped;
 		} else {

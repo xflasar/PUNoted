@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import {
 	Box,
+	Button,
 	Chip,
 	InputAdornment,
 	Paper,
@@ -61,6 +62,25 @@ export const EmpireProductionTab: React.FC<EmpireProductionTabProps> = ({
 	const [collapsedCats, setCollapsedCats] = useState<Record<string, boolean>>(
 		{},
 	);
+	const [breakdownExpanded, setBreakdownExpanded] = useState<boolean>(() => {
+		try {
+			return localStorage.getItem("punoted_mat_breakdown_expanded") !== "0";
+		} catch {
+			return true;
+		}
+	});
+	const toggleBreakdownExpanded = () => {
+		setBreakdownExpanded((prev) => {
+			const next = !prev;
+			try {
+				localStorage.setItem(
+					"punoted_mat_breakdown_expanded",
+					next ? "1" : "0",
+				);
+			} catch {}
+			return next;
+		});
+	};
 
 	const filteredMaterials = useMemo(() => {
 		const q = search.trim().toLowerCase();
@@ -300,8 +320,8 @@ export const EmpireProductionTab: React.FC<EmpireProductionTabProps> = ({
 								display: "flex",
 								flexWrap: "wrap",
 								gap: 0.45,
-								maxHeight: 72,
-								overflowY: "auto",
+								maxHeight: breakdownExpanded ? "none" : 160,
+								overflowY: breakdownExpanded ? "visible" : "auto",
 							}}
 						>
 							{slices.map((sl) => {
@@ -382,6 +402,8 @@ export const EmpireProductionTab: React.FC<EmpireProductionTabProps> = ({
 				flexDirection: "column",
 				gap: 1,
 				minWidth: 0,
+				overflowY: "auto",
+				pr: 0.25,
 			}}
 		>
 			{/* Dual Pie Charts: Profit (Surplus) vs Expense (Deficit + Repair) */}
@@ -496,6 +518,25 @@ export const EmpireProductionTab: React.FC<EmpireProductionTabProps> = ({
 									Units / day
 								</ToggleButton>
 							</ToggleButtonGroup>
+							<Button
+								size="small"
+								variant="outlined"
+								onClick={toggleBreakdownExpanded}
+								sx={{
+									px: 0.85,
+									py: 0.2,
+									minWidth: 0,
+									fontSize: "0.66rem",
+									fontWeight: 700,
+									textTransform: "none",
+									lineHeight: 1.5,
+									borderColor: breakdownExpanded
+										? "primary.main"
+										: "rgba(255,255,255,0.2)",
+								}}
+							>
+								{breakdownExpanded ? "Compact" : "Show all"}
+							</Button>
 						</Stack>
 					</Box>
 
@@ -632,8 +673,8 @@ export const EmpireProductionTab: React.FC<EmpireProductionTabProps> = ({
 				component={Paper}
 				variant="outlined"
 				sx={{
-					flex: 1,
-					minHeight: 0,
+					flex: "1 0 360px",
+					minHeight: 360,
 					bgcolor: "rgba(14, 14, 30, 0.72)",
 					overflowY: "auto",
 					overflowX: "hidden",

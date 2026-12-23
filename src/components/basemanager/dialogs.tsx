@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
 	Dialog,
 	DialogTitle,
@@ -30,6 +30,16 @@ import {
 } from "@mui/icons-material";
 import { EXPERT_CATEGORIES, EXPERT_BONUS, FACTIONS } from "./constants";
 import { formatDuration } from "./helpers";
+import { PricingTierCardGrid } from "./pricingtiercardgrid";
+import {
+	formatPricingBadge,
+	normalizeWeightsTo100,
+	resolveEffectivePrice,
+} from "../../dashboard/planner/materialPricing";
+import type {
+	MaterialPricingRule,
+	PricingMode,
+} from "../../dashboard/planner/types";
 
 /**
  * Props for the SettingsDialog component.
@@ -58,6 +68,12 @@ export interface SettingsDialogProps {
 	setExperts: React.Dispatch<React.SetStateAction<Record<string, number>>>;
 	liveBaselineData?: any;
 	onPullLiveBaseline?: () => void;
+	materialPricingRules?: Record<string, MaterialPricingRule>;
+	onUpdateMaterialPricingRule?: (
+		ticker: string,
+		rule: MaterialPricingRule | null,
+	) => void;
+	activePrices?: Record<string, { market: number; corp: number }>;
 }
 
 /**
@@ -89,14 +105,43 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 	setExperts,
 	liveBaselineData,
 	onPullLiveBaseline,
+	materialPricingRules = {},
+	onUpdateMaterialPricingRule,
+	activePrices = {},
 }) => {
 	const theme = useTheme();
+	const [editingTicker, setEditingTicker] = useState<string | null>(null);
+	const editRule: MaterialPricingRule = (editingTicker &&
+		materialPricingRules[editingTicker]) || {
+		mode: "default",
+	};
+	const editPrices = editingTicker
+		? activePrices[editingTicker] || { market: 0, corp: 0 }
+		: { market: 0, corp: 0 };
+	const editLegacyTier = editingTicker
+		? globalMatPrices[editingTicker] || planDefaultPricing
+		: planDefaultPricing;
+	const previewEffective = editingTicker
+		? resolveEffectivePrice({
+				ticker: editingTicker,
+				defaultTier: planDefaultPricing,
+				marketPrice: editPrices.market,
+				corpPrice: editPrices.corp,
+				rule: editRule,
+				legacyOverrideTier: editLegacyTier,
+			})
+		: 0;
+	const weightSum =
+		(Number(editRule.cxPct) || 0) +
+		(Number(editRule.corpPct) || 0) +
+		(Number(editRule.contractPct) || 0);
+	const isWeightValid = Math.abs(weightSum - 100) <= 0.5;
 	return (
-		<Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
+		<Dialog open={open} onClose={onClose} fullWidth maxWidth="lg">
 			<DialogTitle
 				sx={{
-					py: 1.25,
-					px: 2,
+					py: 1.5,
+					px: 2.5,
 					borderBottom: "1px solid rgba(123, 104, 238, 0.2)",
 					display: "flex",
 					alignItems: "center",
@@ -112,20 +157,28 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 			</DialogTitle>
 			<DialogContent
 				sx={{
-					pt: 2,
-					pb: 1.5,
-					px: 2,
+					pt: "18px !important",
+					pb: 2,
+					px: 2.5,
 					display: "grid",
-					gridTemplateColumns: { xs: "1fr", md: "1fr 1.05fr" },
+					gridTemplateColumns: { xs: "1fr", md: "minmax(260px, 0.8fr) 1.6fr" },
 					gap: 2,
+					alignItems: "stretch",
+					overflowY: "auto",
+					maxHeight: "calc(88vh - 120px)",
 				}}
 			>
-				{/* LEFT COLUMN: Operation Mode, Faction/Permits, Pricing */}
-				<Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-					{/* Faction & HQ Permits */}
-					<Card
-						sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1.25 }}
-					>
+				{/* ROW 1 LEFT: HQ Faction & Permits */}
+				<Card
+					sx={{
+						p: 1.75,
+						display: "flex",
+						flexDirection: "column",
+						justifyContent: "space-between",
+						gap: 1.5,
+					}}
+				>
+					<Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
 						<Typography
 							variant="caption"
 							color="text.secondary"
@@ -155,151 +208,58 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 								))}
 							</Select>
 						</FormControl>
-						<Box
-							sx={{
-								display: "flex",
-								alignItems: "center",
-								justifyContent: "space-between",
-							}}
-						>
-							<Typography variant="body2" color="text.secondary">
-								HQ Permits (Used / Total)
-							</Typography>
-							<Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-								<TextField
-									type="number"
-									size="small"
-									disabled={readOnly}
-									value={usedPermits}
-									onChange={(e) =>
-										setUsedPermits(Math.max(0, parseInt(e.target.value) || 0))
-									}
-									slotProps={{
-										htmlInput: {
-											style: { textAlign: "center", width: 42, padding: "4px" },
-										},
-									}}
-								/>
-								<Typography variant="body2" color="text.secondary">
-									/
-								</Typography>
-								<TextField
-									type="number"
-									size="small"
-									disabled={readOnly}
-									value={totalPermits}
-									onChange={(e) =>
-										setTotalPermits(Math.max(1, parseInt(e.target.value) || 1))
-									}
-									slotProps={{
-										htmlInput: {
-											style: { textAlign: "center", width: 42, padding: "4px" },
-										},
-									}}
-								/>
-							</Box>
-						</Box>
-					</Card>
-
-					{/* Pricing & Material Overrides */}
-					<Card
-						sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}
+					</Box>
+					<Box
+						sx={{
+							display: "flex",
+							alignItems: "center",
+							justifyContent: "space-between",
+							pt: 0.5,
+						}}
 					>
-						<Box
-							sx={{
-								display: "flex",
-								justifyContent: "space-between",
-								alignItems: "center",
-								gap: 1,
-							}}
-						>
-							<Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-								Default Pricing Tier
-							</Typography>
-							<ToggleButtonGroup
+						<Typography variant="body2" color="text.secondary">
+							HQ Permits (Used / Total)
+						</Typography>
+						<Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+							<TextField
+								type="number"
 								size="small"
-								value={planDefaultPricing}
-								exclusive
-								onChange={(_, val) => val && setPlanDefaultPricing(val)}
-								sx={{
-									height: 28,
-									"& .MuiToggleButton-root": {
-										px: 1.5,
-										fontSize: "0.75rem",
-										fontWeight: 700,
+								disabled={readOnly}
+								value={usedPermits}
+								onChange={(e) =>
+									setUsedPermits(Math.max(0, parseInt(e.target.value) || 0))
+								}
+								slotProps={{
+									htmlInput: {
+										style: { textAlign: "center", width: 42, padding: "4px" },
 									},
 								}}
-							>
-								<ToggleButton value="market">Market</ToggleButton>
-								<ToggleButton value="corp">Corp</ToggleButton>
-							</ToggleButtonGroup>
+							/>
+							<Typography variant="body2" color="text.secondary">
+								/
+							</Typography>
+							<TextField
+								type="number"
+								size="small"
+								disabled={readOnly}
+								value={totalPermits}
+								onChange={(e) =>
+									setTotalPermits(Math.max(1, parseInt(e.target.value) || 1))
+								}
+								slotProps={{
+									htmlInput: {
+										style: { textAlign: "center", width: 42, padding: "4px" },
+									},
+								}}
+							/>
 						</Box>
-						{allUniqueMaterials.length > 0 && (
-							<>
-								<Divider sx={{ borderColor: "rgba(123, 104, 238, 0.14)" }} />
-								<Typography variant="caption" color="text.secondary">
-									Material Overrides (Market / Corp)
-								</Typography>
-								<Box
-									sx={{
-										maxHeight: 150,
-										overflowY: "auto",
-										display: "grid",
-										gridTemplateColumns:
-											"repeat(auto-fill, minmax(115px, 1fr))",
-										gap: 0.75,
-									}}
-								>
-									{allUniqueMaterials.map((ticker: string) => (
-										<Box
-											key={ticker}
-											sx={{
-												px: 0.9,
-												py: 0.45,
-												borderRadius: "6px",
-												border: "1px solid rgba(123, 104, 238, 0.18)",
-												bgcolor: "rgba(11, 11, 30, 0.55)",
-												display: "flex",
-												justifyContent: "space-between",
-												alignItems: "center",
-											}}
-										>
-											<Typography variant="caption" fontWeight={700}>
-												{ticker}
-											</Typography>
-											<ToggleButtonGroup
-												size="small"
-												value={globalMatPrices[ticker] || planDefaultPricing}
-												exclusive
-												onChange={(_, val) =>
-													val &&
-													setGlobalMatPrices((p: any) => ({
-														...p,
-														[ticker]: val,
-													}))
-												}
-												sx={{
-													height: 22,
-													"& .MuiToggleButton-root": {
-														px: 0.8,
-														py: 0,
-														fontSize: "0.68rem",
-													},
-												}}
-											>
-												<ToggleButton value="market">M</ToggleButton>
-												<ToggleButton value="corp">C</ToggleButton>
-											</ToggleButtonGroup>
-										</Box>
-									))}
-								</Box>
-							</>
-						)}
-					</Card>
-				</Box>
+					</Box>
+				</Card>
 
-				{/* RIGHT COLUMN: Base Experts */}
-				<Card sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
+				{/* ROW 1 RIGHT: Base Experts (3-column compact grid — only 3 rows tall) */}
+				<Card
+					sx={{ p: 1.75, display: "flex", flexDirection: "column", gap: 1.25 }}
+				>
 					<Box
 						sx={{
 							pb: 0.75,
@@ -325,7 +285,17 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 							Assigned
 						</Typography>
 					</Box>
-					<Box sx={{ display: "flex", flexDirection: "column", gap: 0.6 }}>
+					<Box
+						sx={{
+							display: "grid",
+							gridTemplateColumns: {
+								xs: "1fr",
+								sm: "repeat(2, minmax(0, 1fr))",
+								lg: "repeat(3, minmax(0, 1fr))",
+							},
+							gap: 0.75,
+						}}
+					>
 						{EXPERT_CATEGORIES.map((cat) => {
 							const val = experts[cat] || 0;
 							return (
@@ -335,8 +305,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 										display: "flex",
 										alignItems: "center",
 										justifyContent: "space-between",
+										gap: 0.75,
 										px: 1,
-										py: 0.45,
+										py: 0.5,
 										borderRadius: "6px",
 										border: "1px solid",
 										borderColor:
@@ -349,11 +320,24 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 								>
 									<Typography
 										variant="body2"
-										sx={{ fontSize: "0.8rem", fontWeight: val > 0 ? 700 : 400 }}
+										noWrap
+										title={cat}
+										sx={{
+											fontSize: "0.78rem",
+											fontWeight: val > 0 ? 700 : 400,
+											minWidth: 0,
+										}}
 									>
 										{cat}
 									</Typography>
-									<Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+									<Box
+										sx={{
+											display: "flex",
+											alignItems: "center",
+											gap: 0.6,
+											flexShrink: 0,
+										}}
+									>
 										<Box
 											sx={{
 												display: "flex",
@@ -373,12 +357,12 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 												}
 												sx={{ p: 0.2 }}
 											>
-												<RemoveIcon sx={{ fontSize: 14 }} />
+												<RemoveIcon sx={{ fontSize: 13 }} />
 											</IconButton>
 											<Typography
 												variant="caption"
 												sx={{
-													minWidth: 20,
+													minWidth: 16,
 													textAlign: "center",
 													fontWeight: 700,
 												}}
@@ -402,16 +386,17 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 												}}
 												sx={{ p: 0.2 }}
 											>
-												<AddIcon sx={{ fontSize: 14 }} />
+												<AddIcon sx={{ fontSize: 13 }} />
 											</IconButton>
 										</Box>
 										<Typography
 											variant="caption"
 											sx={{
-												width: 44,
+												width: 38,
 												textAlign: "right",
 												color: val > 0 ? "info.main" : "text.secondary",
 												fontWeight: 700,
+												fontSize: "0.7rem",
 											}}
 										>
 											+{(EXPERT_BONUS[val] * 100).toFixed(1)}%
@@ -422,10 +407,23 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 						})}
 					</Box>
 				</Card>
+
+				{/* ROW 2 FULL WIDTH: Responsive Compact Card Grid (Option A) */}
+				<PricingTierCardGrid
+					readOnly={readOnly}
+					planDefaultPricing={planDefaultPricing}
+					setPlanDefaultPricing={setPlanDefaultPricing}
+					allUniqueMaterials={allUniqueMaterials}
+					globalMatPrices={globalMatPrices}
+					setGlobalMatPrices={setGlobalMatPrices}
+					materialPricingRules={materialPricingRules}
+					onUpdateMaterialPricingRule={onUpdateMaterialPricingRule}
+					activePrices={activePrices}
+				/>
 			</DialogContent>
 			<DialogActions
 				sx={{
-					px: 2,
+					px: 2.5,
 					py: 1.25,
 					borderTop: "1px solid rgba(123, 104, 238, 0.2)",
 				}}

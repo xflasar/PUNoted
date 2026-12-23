@@ -18,10 +18,31 @@ import MaterialBadge from "../../../cosm/components/materialbadge";
 import { formatCurrency } from "../../../components/basemanager/helpers";
 import type { EmpireMarketAnalysis } from "../empireAnalytics";
 
+export interface PricingChannelSummary {
+	sales: {
+		cxValue: number;
+		cxVolume: number;
+		corpValue: number;
+		corpVolume: number;
+		contractValue: number;
+		contractVolume: number;
+	};
+	purchases: {
+		cxValue: number;
+		cxVolume: number;
+		corpValue: number;
+		corpVolume: number;
+		contractValue: number;
+		contractVolume: number;
+	};
+	customRuleCount: number;
+}
+
 export interface EmpireMarketTabProps {
 	cxCode: string;
 	pricingMode: "market" | "corp";
 	analysis: EmpireMarketAnalysis;
+	channelSummary?: PricingChannelSummary | null;
 }
 
 type SortKey = "profit" | "margin" | "roi";
@@ -49,9 +70,13 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 	cxCode,
 	pricingMode,
 	analysis,
+	channelSummary = null,
 }) => {
 	const [sortKey, setSortKey] = useState<SortKey>("profit");
 	const [sortAsc, setSortAsc] = useState(false);
+	const [channelView, setChannelView] = useState<"sales" | "purchases">(
+		"sales",
+	);
 
 	const totalEconomicTurnover =
 		analysis.externalSalesRevenue + analysis.internalCoveredValue;
@@ -219,6 +244,191 @@ export const EmpireMarketTab: React.FC<EmpireMarketTabProps> = ({
 					Sales − Purchases − Repairs = Net Profit / d
 				</Typography>
 			</Paper>
+
+			{/* Pricing Channel Breakdown (CX / CORP / Contract) */}
+			{channelSummary &&
+				(() => {
+					const active = channelSummary[channelView];
+					const totalVal =
+						active.cxValue + active.corpValue + active.contractValue;
+					const rows = [
+						{
+							key: "cx",
+							label: "CX (Live Market)",
+							value: active.cxValue,
+							volume: active.cxVolume,
+							color: "#38bdf8",
+						},
+						{
+							key: "corp",
+							label: "CORP",
+							value: active.corpValue,
+							volume: active.corpVolume,
+							color: "#a78bfa",
+						},
+						{
+							key: "contract",
+							label: "Contract / Fixed",
+							value: active.contractValue,
+							volume: active.contractVolume,
+							color: "#fbbf24",
+						},
+					];
+					return (
+						<Paper
+							variant="outlined"
+							sx={{
+								p: 1.25,
+								bgcolor: "rgba(14, 14, 30, 0.72)",
+								display: "flex",
+								flexDirection: "column",
+								gap: 0.9,
+							}}
+						>
+							<Box
+								sx={{
+									display: "flex",
+									alignItems: "center",
+									justifyContent: "space-between",
+									flexWrap: "wrap",
+									gap: 1,
+								}}
+							>
+								<Stack direction="row" spacing={1} alignItems="center">
+									<Typography
+										variant="caption"
+										fontWeight={800}
+										sx={{ letterSpacing: 0.4, textTransform: "uppercase" }}
+									>
+										Pricing Channel Split ({channelView})
+									</Typography>
+									{channelSummary.customRuleCount > 0 && (
+										<Chip
+											size="small"
+											label={`${channelSummary.customRuleCount} custom rule${channelSummary.customRuleCount === 1 ? "" : "s"}`}
+											sx={{
+												height: 18,
+												fontSize: "0.66rem",
+												fontWeight: 700,
+												bgcolor: "rgba(139,124,246,0.2)",
+												color: "#c4b5fd",
+											}}
+										/>
+									)}
+								</Stack>
+								<Stack direction="row" spacing={0.5}>
+									{(["sales", "purchases"] as const).map((mode) => (
+										<Chip
+											key={mode}
+											size="small"
+											clickable
+											label={mode === "sales" ? "Sales" : "Purchases"}
+											color={channelView === mode ? "primary" : "default"}
+											variant={channelView === mode ? "filled" : "outlined"}
+											onClick={() => setChannelView(mode)}
+											sx={{ height: 22, fontSize: "0.68rem", fontWeight: 700 }}
+										/>
+									))}
+								</Stack>
+							</Box>
+							<Box
+								sx={{
+									display: "flex",
+									width: "100%",
+									height: 10,
+									borderRadius: 99,
+									overflow: "hidden",
+									bgcolor: "rgba(255,255,255,0.06)",
+								}}
+							>
+								{totalVal > 0 &&
+									rows.map((r) => {
+										const pct = (r.value / totalVal) * 100;
+										if (pct <= 0.1) return null;
+										return (
+											<Tooltip
+												key={r.key}
+												title={`${r.label}: ${formatCurrency(r.value)}/d (${pct.toFixed(1)}%)`}
+											>
+												<Box
+													sx={{
+														width: `${pct}%`,
+														height: "100%",
+														bgcolor: r.color,
+													}}
+												/>
+											</Tooltip>
+										);
+									})}
+							</Box>
+							<Box
+								sx={{
+									display: "grid",
+									gridTemplateColumns: {
+										xs: "1fr",
+										sm: "repeat(3, minmax(0, 1fr))",
+									},
+									gap: 1,
+								}}
+							>
+								{rows.map((r) => {
+									const pct = totalVal > 0 ? (r.value / totalVal) * 100 : 0;
+									return (
+										<Box
+											key={r.key}
+											sx={{
+												px: 1,
+												py: 0.6,
+												borderRadius: 1,
+												border: "1px solid rgba(255,255,255,0.08)",
+												borderLeft: `3px solid ${r.color}`,
+												bgcolor: "rgba(10,12,24,0.6)",
+												display: "flex",
+												justifyContent: "space-between",
+												alignItems: "center",
+												gap: 1,
+											}}
+										>
+											<Box>
+												<Typography
+													variant="caption"
+													fontWeight={700}
+													display="block"
+												>
+													{r.label}
+												</Typography>
+												<Typography
+													variant="caption"
+													color="text.secondary"
+													sx={numSx}
+												>
+													{r.volume.toFixed(1)} u/d
+												</Typography>
+											</Box>
+											<Box sx={{ textAlign: "right" }}>
+												<Typography
+													variant="caption"
+													fontWeight={800}
+													display="block"
+													sx={{ color: r.color, ...numSx }}
+												>
+													{pct.toFixed(1)}%
+												</Typography>
+												<Typography
+													variant="caption"
+													color="text.secondary"
+													sx={numSx}
+												>
+													{formatCurrency(r.value)}/d
+												</Typography>
+											</Box>
+										</Box>
+									);
+								})}
+							</Box>
+						</Paper>
+					);
+				})()}
 
 			{/* Financial KPI Grid */}
 			<Box

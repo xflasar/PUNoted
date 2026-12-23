@@ -62,6 +62,10 @@ export interface BaseManagerProps {
 	planKey?: string;
 	/** Optional live game site snapshot for Sync On diff comparison & baseline import */
 	liveBaselineData?: any;
+	/** Optional multi-channel weighted/fixed material pricing rules (empire-scoped). */
+	materialPricingRules?: Record<string, any>;
+	/** Persist a material pricing rule update (`null` clears back to default). */
+	onUpdateMaterialPricingRule?: (ticker: string, rule: any | null) => void;
 	/** ISO timestamp of the last save */
 	lastSavedAt?: string | null;
 	/** Whether there are unsaved local changes */

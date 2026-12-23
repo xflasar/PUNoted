@@ -53,6 +53,7 @@ import { useBaseManagerData } from "./api";
 import { TopMetricsGrid } from "./topmetricsgrid";
 import { ProductionGrid } from "./productiongrid";
 import { SettingsDialog, AddRecipeDialog } from "./dialogs";
+import { resolveEffectivePrice } from "../../dashboard/planner/materialPricing";
 
 const CURSOR_COLORS = [
 	"#4caf50",
@@ -97,6 +98,8 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 	planVersion,
 	planKey,
 	liveBaselineData = null,
+	materialPricingRules = {},
+	onUpdateMaterialPricingRule,
 	lastSavedAt,
 	isDirty = false,
 	isSaving = false,
@@ -340,10 +343,15 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 	 */
 	const getPrice = useCallback(
 		(ticker: string) =>
-			activePrices[ticker]
-				? activePrices[ticker][globalMatPrices[ticker] || planDefaultPricing]
-				: 0,
-		[activePrices, globalMatPrices, planDefaultPricing],
+			resolveEffectivePrice({
+				ticker,
+				defaultTier: planDefaultPricing,
+				marketPrice: activePrices[ticker]?.market,
+				corpPrice: activePrices[ticker]?.corp,
+				rule: materialPricingRules[ticker] || null,
+				legacyOverrideTier: globalMatPrices[ticker] || planDefaultPricing,
+			}),
+		[activePrices, globalMatPrices, planDefaultPricing, materialPricingRules],
 	);
 
 	/**
@@ -1510,6 +1518,9 @@ export const BaseManager: React.FC<BaseManagerProps> = ({
 				allUniqueMaterials={metrics.allUniqueMaterials}
 				globalMatPrices={globalMatPrices}
 				setGlobalMatPrices={(next) => setGlobalMatPrices(next as any)}
+				materialPricingRules={materialPricingRules}
+				onUpdateMaterialPricingRule={onUpdateMaterialPricingRule}
+				activePrices={activePrices}
 				activeFaction={activeFaction}
 				setActiveFaction={(next) => {
 					if (readOnly) return;
